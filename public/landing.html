@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="GymPASS: la plataforma simple para administrar tu gimnasio, controlar accesos y hacer crecer tu negocio." />
+    <meta name="theme-color" content="#071b2b" />
+    <title>GymPASS · Tu gimnasio, en movimiento</title>
+    <link rel="icon" type="image/svg+xml" href="/gympass-mark.svg" />
+    <style>
+      :root {
+        --ink: #071b2b;
+        --ink-soft: #294253;
+        --muted: #6f8490;
+        --line: #dce8e9;
+        --paper: #f7fbfa;
+        --white: #fff;
+        --mint: #13e0bb;
+        --mint-dark: #00b89a;
+        --lime: #c9f35a;
+        --orange: #ff8b49;
+        --shadow: 0 22px 70px rgba(8, 40, 52, .12);
+        --radius: 24px;
+        --max: 1180px;
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--paper);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      body.locked { overflow: hidden; }
+      a { color: inherit; text-decoration: none; }
+      button, input { font: inherit; }
+      button { cursor: pointer; }
+      img { max-width: 100%; display: block; }
+      .wrap { width: min(var(--max), calc(100% - 48px)); margin-inline: auto; }
+      .eyebrow {
+        display: inline-flex; align-items: center; gap: 9px; color: var(--mint-dark);
+        font-size: 11px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase;
+      }
+      .eyebrow::before { content: ""; width: 25px; height: 2px; background: currentColor; }
+      .section-heading { max-width: 690px; }
+      .section-heading h2 { margin: 17px 0 14px; font-size: clamp(32px, 4vw, 52px); line-height: .99; letter-spacing: -.055em; }
+      .section-heading p { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .section { padding: 115px 0; }
+
+      .topbar { height: 34px; color: #d6ebe7; background: #04131e; font-size: 11px; }
+      .topbar .wrap { height: 100%; display: flex; align-items: center; justify-content: space-between; }
+      .topbar strong { color: var(--mint); font-weight: 800; }
+      .topbar-links { display: flex; gap: 19px; color: #9ab6bc; }
+      .topbar-links a:hover { color: var(--white); }
+
+      .site-header { position: absolute; z-index: 20; inset: 34px 0 auto; color: var(--white); }
+      .nav { height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 30px; }
+      .brand img { width: 144px; }
+      .nav-menu { display: flex; align-items: center; gap: 30px; color: #d2e7e4; font-size: 13px; font-weight: 700; }
+      .nav-menu a { transition: color .2s ease; }
+      .nav-menu a:hover { color: var(--mint); }
+      .nav-actions { display: flex; align-items: center; gap: 18px; font-size: 13px; font-weight: 700; }
+      .login-link { color: #d2e7e4; }
+      .login-link:hover { color: var(--mint); }
+      .button {
+        display: inline-flex; justify-content: center; align-items: center; gap: 10px; border: 0; border-radius: 999px;
+        padding: 15px 22px; color: var(--ink); background: var(--mint); font-size: 13px; font-weight: 850;
+        box-shadow: 0 12px 28px rgba(19, 224, 187, .2); transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+      }
+      .button:hover { transform: translateY(-2px); background: #3bf0cb; box-shadow: 0 17px 35px rgba(19, 224, 187, .32); }
+      .button.secondary { color: var(--white); background: transparent; border: 1px solid rgba(255,255,255,.33); box-shadow: none; }
+      .button.secondary:hover { background: rgba(255,255,255,.12); }
+      .button.dark { color: var(--white); background: var(--ink); box-shadow: 0 14px 28px rgba(7,27,43,.17); }
+      .button.dark:hover { background: #15394b; }
+      .button.ghost { padding: 12px 0; color: var(--ink); background: transparent; box-shadow: none; }
+      .button.ghost:hover { color: var(--mint-dark); background: transparent; box-shadow: none; }
+      .button svg { width: 16px; height: 16px; }
+      .menu-toggle { display: none; width: 44px; height: 44px; border: 1px solid rgba(255,255,255,.24); border-radius: 50%; color: var(--white); background: transparent; }
+
+      .hero { position: relative; min-height: 795px; display: flex; align-items: center; overflow: hidden; color: var(--white); background: var(--ink); }
+      .hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(3,19,29,.96) 0%, rgba(3,19,29,.78) 43%, rgba(3,19,29,.26) 100%), url('/login-photo.jpg') 69% center / cover no-repeat; }
+      .hero::after { content: ""; position: absolute; width: 650px; height: 650px; right: -230px; top: -170px; border-radius: 50%; background: radial-gradient(circle, rgba(19,224,187,.2), transparent 67%); }
+      .hero .wrap { position: relative; z-index: 1; padding-top: 86px; }
+      .hero-copy { width: min(620px, 100%); }
+      .hero .eyebrow { color: var(--mint); }
+      .hero h1 { margin: 19px 0 23px; max-width: 610px; font-size: clamp(48px, 6.3vw, 80px); line-height: .94; letter-spacing: -.075em; }
+      .hero h1 em { color: var(--mint); font-style: normal; }
+      .hero-copy > p { max-width: 500px; margin: 0; color: #c8d9dc; font-size: 18px; line-height: 1.65; }
+      .hero-actions { display: flex; align-items: center; gap: 21px; margin-top: 33px; }
+      .play-link { display: inline-flex; align-items: center; gap: 10px; color: #d6e7e6; font-size: 13px; font-weight: 800; }
+      .play-link:hover { color: var(--mint); }
+      .play-icon { display: grid; place-items: center; width: 35px; height: 35px; border: 1px solid rgba(255,255,255,.4); border-radius: 50%; }
+      .play-icon svg { width: 12px; margin-left: 2px; }
+      .hero-note { display: flex; align-items: center; gap: 13px; margin-top: 62px; color: #b6cccf; font-size: 12px; }
+      .avatars { display: flex; }
+      .avatar { width: 29px; height: 29px; margin-left: -8px; border: 2px solid var(--ink); border-radius: 50%; object-fit: cover; background: #b9c8bd; }
+      .avatar:first-child { margin-left: 0; }
+      .avatar.one { background: linear-gradient(150deg, #e2a581, #4d6570); }
+      .avatar.two { background: linear-gradient(150deg, #d2a58d, #304c67); }
+      .avatar.three { background: linear-gradient(150deg, #ecc4a7, #8cbd9c); }
+      .hero-card { position: absolute; z-index: 1; right: 4%; bottom: 77px; width: 232px; padding: 19px; border: 1px solid rgba(255,255,255,.2); border-radius: 18px; background: rgba(7,27,43,.73); box-shadow: 0 20px 60px rgba(0,0,0,.25); backdrop-filter: blur(16px); }
+      .hero-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 23px; color: #a8c2c3; font-size: 10px; font-weight: 800; }
+      .live-dot { display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 4px rgba(19,224,187,.13); }
+      .hero-card strong { display: block; margin-bottom: 5px; font-size: 30px; letter-spacing: -.06em; }
+      .hero-card p { margin: 0 0 18px; color: #a8c2c3; font-size: 11px; }
+      .mini-bars { display: flex; align-items: end; gap: 5px; height: 44px; }
+      .mini-bars i { flex: 1; border-radius: 3px 3px 0 0; background: var(--mint); opacity: .9; }
+      .mini-bars i:nth-child(1) { height: 38%; opacity: .35; } .mini-bars i:nth-child(2) { height: 57%; opacity: .5; } .mini-bars i:nth-child(3) { height: 47%; opacity: .55; } .mini-bars i:nth-child(4) { height: 78%; opacity: .68; } .mini-bars i:nth-child(5) { height: 64%; opacity: .72; } .mini-bars i:nth-child(6) { height: 94%; }
+      .hero-bottom { position: absolute; z-index: 2; right: 0; bottom: 0; left: 0; height: 58px; background: var(--mint); color: var(--ink); }
+      .hero-bottom .wrap { height: 100%; display: flex; align-items: center; justify-content: space-between; padding-top: 0; }
+      .hero-bottom p { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+      .hero-bottom .button { padding: 10px 17px; color: var(--white); background: var(--ink); box-shadow: none; font-size: 11px; }
+
+      .logos { padding: 28px 0; border-bottom: 1px solid var(--line); background: var(--white); }
+      .logos .wrap { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+      .logos p { margin: 0; color: #8ba0a5; font-size: 10px; font-weight: 850; letter-spacing: .13em; text-transform: uppercase; }
+      .logo-list { display: flex; align-items: center; gap: clamp(20px, 5vw, 65px); color: #91a6a8; font-size: 15px; font-weight: 900; letter-spacing: -.04em; }
+      .logo-list span:nth-child(2) { font-size: 18px; font-weight: 500; letter-spacing: .03em; } .logo-list span:nth-child(3) { font-weight: 500; } .logo-list span:nth-child(4) { font-size: 20px; letter-spacing: .1em; }
+
+      .features { background: var(--white); }
+      .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 58px; }
+      .feature-card { min-height: 273px; padding: 28px; border: 1px solid var(--line); border-radius: var(--radius); background: #fbfefd; transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+      .feature-card:hover { transform: translateY(-7px); border-color: rgba(19,224,187,.5); box-shadow: var(--shadow); }
+      .icon-box { display: grid; place-items: center; width: 47px; height: 47px; margin-bottom: 39px; border-radius: 14px; color: var(--ink); background: var(--mint); }
+      .feature-card:nth-child(2) .icon-box { background: var(--lime); } .feature-card:nth-child(3) .icon-box { background: #ffd39e; }
+      .icon-box svg { width: 22px; }
+      .feature-card h3 { margin: 0 0 10px; font-size: 20px; letter-spacing: -.04em; }
+      .feature-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+      .showcase { overflow: hidden; background: var(--paper); }
+      .showcase-grid { display: grid; grid-template-columns: .82fr 1.18fr; align-items: center; gap: 95px; }
+      .showcase-visual { position: relative; min-height: 510px; }
+      .showcase-photo { position: absolute; top: 40px; left: 0; width: 79%; height: 420px; object-fit: cover; object-position: 55% center; border-radius: 26px; box-shadow: var(--shadow); }
+      .showcase-photo::after { content: ""; position: absolute; inset: 0; }
+      .metric-card { position: absolute; right: 0; bottom: 17px; width: 204px; padding: 20px; border-radius: 18px; color: var(--white); background: var(--ink); box-shadow: 0 24px 45px rgba(7,27,43,.22); }
+      .metric-card::before { content: ""; position: absolute; top: -23px; left: -27px; width: 74px; height: 74px; border: 1px solid var(--mint); border-radius: 50%; opacity: .65; }
+      .metric-card small { color: #9ab9bb; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+      .metric-card strong { display: block; margin: 9px 0 2px; color: var(--mint); font-size: 35px; letter-spacing: -.08em; }
+      .metric-card span { color: #b8cbcc; font-size: 11px; }
+      .check-list { display: grid; gap: 17px; margin: 31px 0 36px; padding: 0; list-style: none; }
+      .check-list li { display: flex; align-items: center; gap: 12px; color: var(--ink-soft); font-size: 14px; font-weight: 700; }
+      .check { display: grid; place-items: center; flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%; color: var(--ink); background: var(--mint); }
+      .check svg { width: 12px; }
+
+      .steps { color: var(--white); background: var(--ink); }
+      .steps .section-heading p { color: #a8c2c3; }
+      .step-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 66px; }
+      .step { position: relative; padding: 0 40px 0 0; }
+      .step:not(:last-child)::after { content: ""; position: absolute; top: 29px; right: 30px; width: calc(100% - 100px); height: 1px; background: rgba(255,255,255,.2); }
+      .step-number { display: grid; place-items: center; width: 59px; height: 59px; margin-bottom: 30px; border: 1px solid var(--mint); border-radius: 50%; color: var(--mint); font-size: 16px; font-weight: 900; }
+      .step h3 { margin: 0 0 12px; font-size: 20px; letter-spacing: -.04em; }
+      .step p { max-width: 270px; margin: 0; color: #a8c2c3; font-size: 14px; line-height: 1.7; }
+
+      .plans { background: var(--white); }
+      .plans-head { display: flex; align-items: end; justify-content: space-between; gap: 30px; }
+      .billing { display: flex; align-items: center; gap: 12px; padding: 5px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; font-weight: 800; }
+      .billing button { padding: 10px 14px; border: 0; border-radius: 999px; color: var(--muted); background: transparent; font-size: 12px; font-weight: 800; }
+      .billing button.active { color: var(--ink); background: var(--lime); }
+      .save-pill { color: var(--mint-dark); font-size: 10px; font-weight: 900; }
+      .plan-grid { display: grid; grid-template-columns: repeat(3, 1fr); align-items: stretch; gap: 17px; margin-top: 56px; }
+      .plan { position: relative; display: flex; flex-direction: column; padding: 30px; border: 1px solid var(--line); border-radius: 22px; }
+      .plan.popular { border: 2px solid var(--mint); box-shadow: var(--shadow); }
+      .popular-label { position: absolute; top: -14px; left: 25px; padding: 7px 12px; border-radius: 99px; color: var(--ink); background: var(--mint); font-size: 10px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+      .plan h3 { margin: 0 0 9px; font-size: 20px; letter-spacing: -.04em; }
+      .plan > p { min-height: 48px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+      .price { display: flex; align-items: baseline; gap: 4px; margin: 28px 0 23px; }
+      .price strong { font-size: 43px; letter-spacing: -.08em; } .price span { color: var(--muted); font-size: 12px; }
+      .plan .button { width: 100%; margin-bottom: 27px; }
+      .plan:not(.popular) .button { color: var(--ink); background: transparent; border: 1px solid var(--line); box-shadow: none; }
+      .plan:not(.popular) .button:hover { border-color: var(--mint); background: #ecfffa; }
+      .plan ul { display: grid; gap: 13px; margin: 0; padding: 23px 0 0; border-top: 1px solid var(--line); list-style: none; }
+      .plan li { display: flex; align-items: center; gap: 9px; color: var(--ink-soft); font-size: 12px; }
+      .plan li svg { flex: 0 0 auto; width: 14px; color: var(--mint-dark); }
+      .plan-foot { margin-top: auto; }
+
+      .testimonial { background: #e9f7f2; }
+      .testimonial-grid { display: grid; grid-template-columns: 1fr 1.18fr; align-items: center; gap: 100px; }
+      .quote { position: relative; margin: 0; padding-top: 47px; font-size: clamp(25px, 3.3vw, 39px); line-height: 1.12; letter-spacing: -.055em; }
+      .quote::before { content: "“"; position: absolute; top: -22px; left: -7px; color: var(--mint); font-family: Georgia, serif; font-size: 100px; line-height: 1; }
+      .quote-author { display: flex; align-items: center; gap: 12px; margin-top: 29px; }
+      .author-pic { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(145deg, #dba483, #234a52 75%); }
+      .quote-author strong { display: block; font-size: 13px; } .quote-author span { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+      .quote-visual { position: relative; min-height: 390px; }
+      .quote-visual::before { content: ""; position: absolute; inset: 0 0 0 17%; border-radius: 22px; background: var(--lime); }
+      .quote-visual img { position: absolute; right: 10%; bottom: 0; width: 83%; height: 420px; object-fit: cover; object-position: 72% center; border-radius: 21px 21px 0 0; mix-blend-mode: multiply; filter: saturate(.82) contrast(1.07); }
+
+      .faq { background: var(--white); }
+      .faq-layout { display: grid; grid-template-columns: .75fr 1.25fr; gap: 100px; }
+      .faq-list { border-top: 1px solid var(--line); }
+      .faq-item { border-bottom: 1px solid var(--line); }
+      .faq-question { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; padding: 23px 0; border: 0; color: var(--ink); background: transparent; text-align: left; font-size: 15px; font-weight: 800; }
+      .faq-question svg { flex: 0 0 auto; width: 18px; transition: transform .2s ease; }
+      .faq-answer { max-height: 0; overflow: hidden; color: var(--muted); font-size: 13px; line-height: 1.7; transition: max-height .25s ease, padding .25s ease; }
+      .faq-item.open .faq-answer { max-height: 150px; padding: 0 40px 22px 0; }
+      .faq-item.open .faq-question svg { transform: rotate(45deg); color: var(--mint-dark); }
+
+      .final-cta { position: relative; overflow: hidden; color: var(--white); background: var(--ink); }
+      .final-cta::before { content: ""; position: absolute; width: 540px; height: 540px; right: -70px; top: -230px; border-radius: 50%; border: 1px solid rgba(19,224,187,.35); box-shadow: 0 0 0 45px rgba(19,224,187,.05), 0 0 0 90px rgba(19,224,187,.03); }
+      .final-cta .wrap { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 35px; }
+      .final-cta h2 { max-width: 640px; margin: 0; font-size: clamp(35px, 5vw, 59px); line-height: .97; letter-spacing: -.06em; }
+      .final-cta h2 span { color: var(--mint); }
+      .final-cta .button { flex: 0 0 auto; padding: 18px 27px; }
+
+      footer { padding: 51px 0 26px; color: #c3d3d2; background: #04131e; }
+      .footer-main { display: flex; align-items: start; justify-content: space-between; gap: 50px; padding-bottom: 57px; }
+      .footer-brand { max-width: 240px; }
+      .footer-brand img { width: 130px; margin-bottom: 17px; }
+      .footer-brand p { margin: 0; color: #7f9aa0; font-size: 12px; line-height: 1.65; }
+      .footer-links { display: flex; gap: clamp(40px, 8vw, 110px); }
+      .footer-column h4 { margin: 0 0 18px; color: var(--white); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; }
+      .footer-column a { display: block; margin-bottom: 12px; color: #7f9aa0; font-size: 12px; }
+      .footer-column a:hover { color: var(--mint); }
+      .footer-bottom { display: flex; justify-content: space-between; gap: 20px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.12); color: #66828a; font-size: 10px; }
+      .footer-bottom div { display: flex; gap: 20px; }
+
+      .modal { position: fixed; z-index: 40; inset: 0; display: none; place-items: center; padding: 24px; background: rgba(4,19,30,.77); backdrop-filter: blur(8px); }
+      .modal.visible { display: grid; }
+      .modal-card { position: relative; width: min(530px, 100%); padding: 34px; border-radius: 22px; background: var(--white); box-shadow: 0 35px 100px rgba(0,0,0,.25); }
+      .modal-card h2 { margin: 0 0 9px; font-size: 29px; letter-spacing: -.055em; }
+      .modal-card > p { margin: 0 0 25px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+      .modal-close { position: absolute; top: 17px; right: 17px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; color: var(--ink); background: #eef6f4; }
+      .modal-form { display: grid; gap: 14px; }
+      .modal-form label { display: grid; gap: 7px; color: var(--ink-soft); font-size: 11px; font-weight: 800; }
+      .modal-form input { width: 100%; padding: 13px 14px; border: 1px solid var(--line); border-radius: 10px; outline: 0; color: var(--ink); background: #fbfefd; font-size: 13px; }
+      .modal-form input:focus { border-color: var(--mint-dark); box-shadow: 0 0 0 3px rgba(19,224,187,.13); }
+      .modal-form .button { margin-top: 8px; }
+      .success-message { display: none; padding: 15px; border-radius: 12px; color: #075b4d; background: #dcfff4; font-size: 13px; line-height: 1.5; }
+      .success-message.show { display: block; }
+
+      .reveal { opacity: 0; transform: translateY(22px); transition: opacity .65s ease, transform .65s ease; }
+      .reveal.shown { opacity: 1; transform: none; }
+      @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } .reveal { opacity: 1; transform: none; } }
+
+      @media (max-width: 900px) {
+        .nav-menu, .nav-actions { display: none; }
+        .menu-toggle { display: grid; place-items: center; }
+        .site-header.menu-open { background: rgba(4,19,30,.98); }
+        .site-header.menu-open .nav { height: auto; min-height: 82px; flex-wrap: wrap; }
+        .site-header.menu-open .nav-menu, .site-header.menu-open .nav-actions { display: flex; width: 100%; }
+        .site-header.menu-open .nav-menu { flex-direction: column; align-items: start; gap: 0; padding: 14px 0 11px; border-top: 1px solid rgba(255,255,255,.15); }
+        .site-header.menu-open .nav-menu a { width: 100%; padding: 13px 0; }
+        .site-header.menu-open .nav-actions { padding-bottom: 23px; }
+        .hero { min-height: 750px; }
+        .hero-card { right: 3%; bottom: 99px; transform: scale(.8); transform-origin: bottom right; }
+        .showcase-grid, .testimonial-grid, .faq-layout { grid-template-columns: 1fr; gap: 50px; }
+        .showcase-visual { min-height: 430px; max-width: 590px; }
+        .faq-layout { gap: 45px; }
+        .quote-visual { max-width: 590px; }
+      }
+      @media (max-width: 680px) {
+        .wrap { width: min(var(--max), calc(100% - 34px)); }
+        .topbar-links { display: none; }
+        .topbar .wrap { justify-content: center; }
+        .site-header { inset: 34px 0 auto; }
+        .brand img { width: 126px; }
+        .hero { min-height: 760px; align-items: start; }
+        .hero .wrap { padding-top: 172px; }
+        .hero::before { background-position: 70% center; }
+        .hero h1 { font-size: clamp(44px, 14vw, 65px); }
+        .hero-copy > p { font-size: 16px; }
+        .hero-actions { align-items: start; flex-direction: column; gap: 19px; }
+        .hero-note { margin-top: 38px; }
+        .hero-card { display: none; }
+        .hero-bottom { height: auto; padding: 15px 0; }
+        .hero-bottom .wrap { align-items: start; flex-direction: column; gap: 11px; }
+        .logos .wrap { align-items: start; flex-direction: column; }
+        .logo-list { flex-wrap: wrap; gap: 12px 25px; }
+        .section { padding: 78px 0; }
+        .feature-grid, .plan-grid { grid-template-columns: 1fr; }
+        .feature-card { min-height: auto; }
+        .icon-box { margin-bottom: 24px; }
+        .showcase-photo { width: 85%; height: 350px; }
+        .showcase-visual { min-height: 390px; }
+        .metric-card { right: 0; bottom: 0; }
+        .step-grid { grid-template-columns: 1fr; gap: 42px; margin-top: 45px; }
+        .step { padding: 0; }
+        .step:not(:last-child)::after { top: 70px; right: auto; left: 29px; width: 1px; height: 32px; }
+        .plans-head, .final-cta .wrap { align-items: start; flex-direction: column; }
+        .billing { align-self: start; }
+        .quote-visual { min-height: 300px; }
+        .quote-visual img { height: 330px; }
+        .footer-main, .footer-bottom { align-items: start; flex-direction: column; }
+        .footer-links { width: 100%; justify-content: space-between; gap: 20px; }
+        .footer-bottom div { flex-wrap: wrap; gap: 10px 16px; }
+        .modal-card { padding: 29px 22px 24px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="wrap">
+        <span><strong>Nuevo:</strong> lleva tu gimnasio al siguiente nivel.</span>
+        <div class="topbar-links"><a href="#faq">Centro de ayuda</a><a href="#contacto">Habla con ventas</a></div>
+      </div>
+    </div>
+
+    <header class="site-header" id="site-header">
+      <div class="wrap nav">
+        <a class="brand" href="#inicio" aria-label="GymPASS inicio"><img src="/gympass-logo-white.svg" alt="GymPASS" /></a>
+        <nav class="nav-menu" aria-label="Navegación principal">
+          <a href="#solucion">La solución</a><a href="#como-funciona">Cómo funciona</a><a href="#planes">Planes</a><a href="#faq">Preguntas</a>
+        </nav>
+        <div class="nav-actions"><a class="login-link" href="/">Iniciar sesión</a><button class="button" data-open-modal>Solicitar demo <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button></div>
+        <button class="menu-toggle" id="menu-toggle" aria-label="Abrir menú" aria-expanded="false"><svg viewBox="0 0 24 24" width="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" id="inicio">
+        <div class="wrap">
+          <div class="hero-copy reveal shown">
+            <span class="eyebrow">Gestión que te pone en movimiento</span>
+            <h1>Tu gimnasio.<br /><em>Más fuerte.</em><br />Más simple.</h1>
+            <p>GymPASS reúne accesos, socios y pagos en un solo lugar para que puedas dedicarte a lo que realmente importa: hacer crecer tu comunidad.</p>
+            <div class="hero-actions"><button class="button" data-open-modal>Quiero una demo <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button><a class="play-link" href="#como-funciona"><span class="play-icon"><svg viewBox="0 0 12 14" fill="currentColor"><path d="m1 1 10 6-10 6V1Z" /></svg></span>Descubre cómo funciona</a></div>
+            <div class="hero-note"><div class="avatars"><span class="avatar one"></span><span class="avatar two"></span><span class="avatar three"></span></div><span>La herramienta que ya acompaña a gimnasios que no paran.</span></div>
+          </div>
+          <aside class="hero-card" aria-label="Actividad en vivo"><div class="hero-card-top"><span><i class="live-dot"></i> EN VIVO</span><span>HOY, 08:42</span></div><strong>128</strong><p>personas entrenando ahora</p><div class="mini-bars"><i></i><i></i><i></i><i></i><i></i><i></i></div></aside>
+        </div>
+        <div class="hero-bottom"><div class="wrap"><p>Todo lo que necesitas para que tu operación fluya.</p><a class="button" href="#solucion">Conoce la plataforma <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10h11M10 5l5 5-5 5" /></svg></a></div></div>
+      </section>
+
+      <section class="logos" aria-label="Gimnasios que confían en GymPASS"><div class="wrap"><p>Una plataforma para cada etapa</p><div class="logo-list"><span>FITBOX</span><span>move.</span><span>ATLAS GYM</span><span>º/24</span></div></div></section>
+
+      <section class="section features" id="solucion">
+        <div class="wrap"><div class="section-heading reveal"><span class="eyebrow">Todo en un mismo lugar</span><h2>Menos administración.<br />Más energía para tu gimnasio.</h2><p>Una plataforma pensada para equipos reales: fácil de usar, rápida de aprender y lista para acompañar tu ritmo.</p></div>
+          <div class="feature-grid">
+            <article class="feature-card reveal"><div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10m5 10V4m6 16v-7m5 7V7" /><path d="M2 20h20" /></svg></div><h3>Decide con claridad</h3><p>Entiende qué pasa en tu gimnasio con información simple y actualizada al instante.</p></article>
+            <article class="feature-card reveal"><div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3h5v5M8 21H3v-5M21 3l-7 7M3 21l7-7" /><circle cx="12" cy="12" r="3" /></svg></div><h3>Accesos sin fricción</h3><p>Registra entradas y salidas en segundos. Tus socios entran y tu equipo respira.</p></article>
+            <article class="feature-card reveal"><div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5m0 14h16" /><path d="m7 15 3-4 3 2 5-7" /><path d="M18 6h1v1" /></svg></div><h3>Crece a tu manera</h3><p>Organiza socios, planes y cobros desde una sola vista que se adapta a tu operación.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section showcase"><div class="wrap showcase-grid"><div class="showcase-visual reveal"><img class="showcase-photo" src="/login-photo.jpg" alt="Recepción de un gimnasio con GymPASS" /><div class="metric-card"><small>Retención mensual</small><strong>+24%</strong><span>comparado con el mes anterior</span></div></div><div class="section-heading reveal"><span class="eyebrow">La diferencia se nota</span><h2>La operación bajo control. El equipo enfocado.</h2><p>Desde la recepción hasta la dirección, GymPASS le da a cada persona la información que necesita en el momento justo.</p><ul class="check-list"><li><span class="check"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m3 8 3 3 7-7" /></svg></span>Registra accesos incluso cuando no hay internet.</li><li><span class="check"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m3 8 3 3 7-7" /></svg></span>Conoce a tus socios y su progreso.</li><li><span class="check"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m3 8 3 3 7-7" /></svg></span>Protege tus datos con respaldos automáticos.</li></ul><button class="button dark" data-open-modal>Ver GymPASS en acción <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button></div></div></section>
+
+      <section class="section steps" id="como-funciona"><div class="wrap"><div class="section-heading reveal"><span class="eyebrow">Así de simple</span><h2>Empieza en tres movimientos.</h2><p>Tu equipo ya sabe de gimnasios. GymPASS se encarga de que la tecnología no estorbe.</p></div><div class="step-grid"><article class="step reveal"><div class="step-number">01</div><h3>Configura tu espacio</h3><p>Personaliza tu gimnasio, tus planes y los permisos de tu equipo en minutos.</p></article><article class="step reveal"><div class="step-number">02</div><h3>Invita a tu comunidad</h3><p>Carga tus socios y empieza a registrar cada visita con credenciales digitales.</p></article><article class="step reveal"><div class="step-number">03</div><h3>Hazlo crecer</h3><p>Usa los datos de tu operación para tomar mejores decisiones cada semana.</p></article></div></div></section>
+
+      <section class="section plans" id="planes"><div class="wrap"><div class="plans-head"><div class="section-heading reveal"><span class="eyebrow">Planes para avanzar</span><h2>Elige el ritmo de tu gimnasio.</h2><p>Empieza con lo esencial y suma herramientas cuando las necesites. Sin letra pequeña.</p></div><div class="billing" aria-label="Frecuencia de pago"><button class="active" data-billing="monthly">Mensual</button><button data-billing="yearly">Anual</button><span class="save-pill">AHORRA 20%</span></div></div><div class="plan-grid"><article class="plan reveal"><h3>Inicio</h3><p>Para gimnasios que están dando sus primeros pasos.</p><div class="price"><strong data-monthly="29" data-yearly="23">$29</strong><span>/ mes</span></div><a class="button" href="#contacto">Comenzar ahora</a><div class="plan-foot"><ul><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Hasta 100 socios</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Control de accesos</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Soporte por email</li></ul></div></article><article class="plan popular reveal"><span class="popular-label">Más elegido</span><h3>Impulso</h3><p>Para equipos que quieren crecer con una visión completa.</p><div class="price"><strong data-monthly="59" data-yearly="47">$59</strong><span>/ mes</span></div><a class="button" data-open-modal href="#contacto">Quiero Impulso</a><div class="plan-foot"><ul><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Socios ilimitados</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Reportes y métricas</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Respaldos automáticos</li></ul></div></article><article class="plan reveal"><h3>Escala</h3><p>Para operaciones que necesitan más potencia y control.</p><div class="price"><strong>Hablemos</strong></div><a class="button" data-open-modal href="#contacto">Hablar con ventas</a><div class="plan-foot"><ul><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Múltiples sedes</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Permisos avanzados</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Acompañamiento dedicado</li></ul></div></article></div></div></section>
+
+      <section class="section testimonial"><div class="wrap testimonial-grid"><div class="reveal"><span class="eyebrow">Historias que motivan</span><blockquote class="quote">“Ahora sé qué pasa en mi gimnasio incluso cuando no estoy ahí. Eso cambió por completo mi forma de dirigir.”</blockquote><div class="quote-author"><span class="author-pic"></span><div><strong>Mariana Torres</strong><span>Directora · Atlas Gym</span></div></div></div><div class="quote-visual reveal"><img src="/login-photo.jpg" alt="Equipo trabajando en la recepción de un gimnasio" /></div></div></section>
+
+      <section class="section faq" id="faq"><div class="wrap faq-layout"><div class="section-heading reveal"><span class="eyebrow">¿Tienes dudas?</span><h2>Todo claro antes de empezar.</h2><p>Si no encuentras lo que buscas, nuestro equipo está listo para ayudarte.</p><a class="button ghost" href="#contacto">Hablar con nosotros <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10h11M10 5l5 5-5 5" /></svg></a></div><div class="faq-list reveal"><div class="faq-item open"><button class="faq-question">¿Necesito instalar algo?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" /></svg></button><div class="faq-answer">No necesariamente. Puedes usar GymPASS desde tu navegador y, si lo necesitas, también contamos con una aplicación de escritorio para trabajar con más comodidad.</div></div><div class="faq-item"><button class="faq-question">¿Puedo importar mis socios actuales?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" /></svg></button><div class="faq-answer">Sí. Te ayudamos a cargar tu base actual para que puedas empezar sin perder tu historial ni el trabajo que ya has hecho.</div></div><div class="faq-item"><button class="faq-question">¿Qué pasa si me quedo sin internet?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" /></svg></button><div class="faq-answer">GymPASS puede seguir registrando accesos sin conexión y sincroniza la información automáticamente cuando tu conexión vuelve.</div></div><div class="faq-item"><button class="faq-question">¿Cuánto tarda la puesta en marcha?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" /></svg></button><div class="faq-answer">La mayoría de los gimnasios puede comenzar el mismo día. El tiempo depende de la cantidad de socios y del nivel de personalización que necesites.</div></div></div></div></section>
+
+      <section class="section final-cta" id="contacto"><div class="wrap"><h2>Tu próximo gran <span>avance</span> empieza hoy.</h2><button class="button" data-open-modal>Solicitar una demo <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button></div></section>
+    </main>
+
+    <footer><div class="wrap"><div class="footer-main"><div class="footer-brand"><img src="/gympass-logo-white.svg" alt="GymPASS" /><p>La plataforma que convierte la gestión de tu gimnasio en movimiento.</p></div><div class="footer-links"><div class="footer-column"><h4>Producto</h4><a href="#solucion">La solución</a><a href="#planes">Planes</a><a href="#como-funciona">Cómo funciona</a></div><div class="footer-column"><h4>Compañía</h4><a href="#contacto">Contacto</a><a href="#faq">Ayuda</a><a href="/privacidad.html">Privacidad</a></div><div class="footer-column"><h4>Social</h4><a href="#contacto">Instagram</a><a href="#contacto">Facebook</a><a href="#contacto">LinkedIn</a></div></div></div><div class="footer-bottom"><span>© 2026 GymPASS. Hecho para gimnasios que no paran.</span><div><a href="/privacidad.html">Política de privacidad</a><a href="/">Iniciar sesión</a></div></div></div></footer>
+
+    <div class="modal" id="demo-modal" aria-hidden="true"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" data-close-modal aria-label="Cerrar"><svg viewBox="0 0 24 24" width="17" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18" /></svg></button><h2 id="modal-title">Hablemos de tu gimnasio.</h2><p>Déjanos tus datos y una persona de nuestro equipo te contactará para mostrarte GymPASS en acción.</p><form class="modal-form" id="demo-form"><label>Tu nombre<input name="name" required placeholder="Ej. Mariana Torres" /></label><label>Correo de trabajo<input name="email" type="email" required placeholder="tu@gimnasio.com" /></label><label>Nombre del gimnasio<input name="gym" required placeholder="Ej. Atlas Gym" /></label><button class="button dark" type="submit">Solicitar mi demo <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button></form><div class="success-message" id="success-message">¡Listo! Recibimos tus datos. Nos pondremos en contacto contigo muy pronto.</div></div></div>
+
+    <script>
+      const header = document.querySelector('#site-header');
+      const menuToggle = document.querySelector('#menu-toggle');
+      menuToggle?.addEventListener('click', () => {
+        const open = header.classList.toggle('menu-open');
+        menuToggle.setAttribute('aria-expanded', String(open));
+      });
+      document.querySelectorAll('.nav-menu a').forEach(link => link.addEventListener('click', () => {
+        header.classList.remove('menu-open'); menuToggle?.setAttribute('aria-expanded', 'false');
+      }));
+
+      const modal = document.querySelector('#demo-modal');
+      const openModal = () => { modal.classList.add('visible'); modal.setAttribute('aria-hidden', 'false'); document.body.classList.add('locked'); modal.querySelector('input')?.focus(); };
+      const closeModal = () => { modal.classList.remove('visible'); modal.setAttribute('aria-hidden', 'true'); document.body.classList.remove('locked'); };
+      document.querySelectorAll('[data-open-modal]').forEach(button => button.addEventListener('click', event => { if (button.tagName === 'A') event.preventDefault(); openModal(); }));
+      document.querySelectorAll('[data-close-modal]').forEach(button => button.addEventListener('click', closeModal));
+      modal.addEventListener('click', event => { if (event.target === modal) closeModal(); });
+      document.addEventListener('keydown', event => { if (event.key === 'Escape' && modal.classList.contains('visible')) closeModal(); });
+      document.querySelector('#demo-form').addEventListener('submit', event => { event.preventDefault(); event.currentTarget.style.display = 'none'; document.querySelector('#success-message').classList.add('show'); });
+
+      document.querySelectorAll('.faq-question').forEach(button => button.addEventListener('click', () => button.parentElement.classList.toggle('open')));
+      document.querySelectorAll('[data-billing]').forEach(button => button.addEventListener('click', () => {
+        document.querySelectorAll('[data-billing]').forEach(item => item.classList.remove('active')); button.classList.add('active');
+        const yearly = button.dataset.billing === 'yearly';
+        document.querySelectorAll('[data-monthly]').forEach(price => { price.textContent = '$' + (yearly ? price.dataset.yearly : price.dataset.monthly); });
+      }));
+
+      const observer = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add('shown'); observer.unobserve(entry.target); } }), { threshold: .12 });
+      document.querySelectorAll('.reveal:not(.shown)').forEach(element => observer.observe(element));
+    </script>
+  </body>
+</html>
