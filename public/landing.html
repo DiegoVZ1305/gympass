@@ -57,7 +57,8 @@
 
       .site-header { position: absolute; z-index: 20; inset: 34px 0 auto; color: var(--white); }
       .nav { height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 30px; }
-      .brand img { width: 144px; }
+      .brand { display: block; width: 148px; height: 39px; overflow: hidden; border-radius: 7px; background: var(--white); }
+      .brand img { width: 148px; height: 39px; object-fit: cover; object-position: 50% 46%; }
       .nav-menu { display: flex; align-items: center; gap: 30px; color: #d2e7e4; font-size: 13px; font-weight: 700; }
       .nav-menu a { transition: color .2s ease; }
       .nav-menu a:hover { color: var(--mint); }
@@ -155,10 +156,6 @@
 
       .plans { background: var(--white); }
       .plans-head { display: flex; align-items: end; justify-content: space-between; gap: 30px; }
-      .billing { display: flex; align-items: center; gap: 12px; padding: 5px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; font-weight: 800; }
-      .billing button { padding: 10px 14px; border: 0; border-radius: 999px; color: var(--muted); background: transparent; font-size: 12px; font-weight: 800; }
-      .billing button.active { color: var(--ink); background: var(--lime); }
-      .save-pill { color: var(--mint-dark); font-size: 10px; font-weight: 900; }
       .plan-grid { display: grid; grid-template-columns: repeat(3, 1fr); align-items: stretch; gap: 17px; margin-top: 56px; }
       .plan { position: relative; display: flex; flex-direction: column; padding: 30px; border: 1px solid var(--line); border-radius: 22px; }
       .plan.popular { border: 2px solid var(--mint); box-shadow: var(--shadow); }
@@ -206,7 +203,7 @@
       footer { padding: 51px 0 26px; color: #c3d3d2; background: #04131e; }
       .footer-main { display: flex; align-items: start; justify-content: space-between; gap: 50px; padding-bottom: 57px; }
       .footer-brand { max-width: 240px; }
-      .footer-brand img { width: 130px; margin-bottom: 17px; }
+      .footer-brand img { width: 142px; height: 38px; margin-bottom: 17px; object-fit: cover; object-position: 50% 46%; border-radius: 6px; background: var(--white); }
       .footer-brand p { margin: 0; color: #7f9aa0; font-size: 12px; line-height: 1.65; }
       .footer-links { display: flex; gap: clamp(40px, 8vw, 110px); }
       .footer-column h4 { margin: 0 0 18px; color: var(--white); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; }
@@ -254,7 +251,7 @@
         .topbar-links { display: none; }
         .topbar .wrap { justify-content: center; }
         .site-header { inset: 34px 0 auto; }
-        .brand img { width: 126px; }
+        .brand, .brand img { width: 130px; }
         .hero { min-height: 760px; align-items: start; }
         .hero .wrap { padding-top: 172px; }
         .hero::before { background-position: 70% center; }
@@ -278,7 +275,6 @@
         .step { padding: 0; }
         .step:not(:last-child)::after { top: 70px; right: auto; left: 29px; width: 1px; height: 32px; }
         .plans-head, .final-cta .wrap { align-items: start; flex-direction: column; }
-        .billing { align-self: start; }
         .quote-visual { min-height: 300px; }
         .quote-visual img { height: 330px; }
         .footer-main, .footer-bottom { align-items: start; flex-direction: column; }
@@ -298,7 +294,7 @@
 
     <header class="site-header" id="site-header">
       <div class="wrap nav">
-        <a class="brand" href="#inicio" aria-label="GymPASS inicio"><img src="/gympass-logo-white.svg" alt="GymPASS" /></a>
+        <a class="brand" href="#inicio" aria-label="GymPASS inicio"><img src="/gympass-logo-custom.jpg" alt="GymPASS" /></a>
         <nav class="nav-menu" aria-label="Navegación principal">
           <a href="#solucion">La solución</a><a href="#como-funciona">Cómo funciona</a><a href="#planes">Planes</a><a href="#faq">Preguntas</a>
         </nav>
@@ -338,7 +334,7 @@
 
       <section class="section steps" id="como-funciona"><div class="wrap"><div class="section-heading reveal"><span class="eyebrow">Así de simple</span><h2>Empieza en tres movimientos.</h2><p>Tu equipo ya sabe de gimnasios. GymPASS se encarga de que la tecnología no estorbe.</p></div><div class="step-grid"><article class="step reveal"><div class="step-number">01</div><h3>Configura tu espacio</h3><p>Personaliza tu gimnasio, tus planes y los permisos de tu equipo en minutos.</p></article><article class="step reveal"><div class="step-number">02</div><h3>Invita a tu comunidad</h3><p>Carga tus socios y empieza a registrar cada visita con credenciales digitales.</p></article><article class="step reveal"><div class="step-number">03</div><h3>Hazlo crecer</h3><p>Usa los datos de tu operación para tomar mejores decisiones cada semana.</p></article></div></div></section>
 
-      <section class="section plans" id="planes"><div class="wrap"><div class="plans-head"><div class="section-heading reveal"><span class="eyebrow">Planes para avanzar</span><h2>Elige el ritmo de tu gimnasio.</h2><p>Empieza con lo esencial y suma herramientas cuando las necesites. Sin letra pequeña.</p></div><div class="billing" aria-label="Frecuencia de pago"><button class="active" data-billing="monthly">Mensual</button><button data-billing="yearly">Anual</button><span class="save-pill">AHORRA 20%</span></div></div><div class="plan-grid"><article class="plan reveal"><h3>Inicio</h3><p>Para gimnasios que están dando sus primeros pasos.</p><div class="price"><strong data-monthly="29" data-yearly="23">$29</strong><span>/ mes</span></div><a class="button" href="#contacto">Comenzar ahora</a><div class="plan-foot"><ul><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Hasta 100 socios</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Control de accesos</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Soporte por email</li></ul></div></article><article class="plan popular reveal"><span class="popular-label">Más elegido</span><h3>Impulso</h3><p>Para equipos que quieren crecer con una visión completa.</p><div class="price"><strong data-monthly="59" data-yearly="47">$59</strong><span>/ mes</span></div><a class="button" data-open-modal href="#contacto">Quiero Impulso</a><div class="plan-foot"><ul><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Socios ilimitados</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Reportes y métricas</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Respaldos automáticos</li></ul></div></article><article class="plan reveal"><h3>Escala</h3><p>Para operaciones que necesitan más potencia y control.</p><div class="price"><strong>Hablemos</strong></div><a class="button" data-open-modal href="#contacto">Hablar con ventas</a><div class="plan-foot"><ul><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Múltiples sedes</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Permisos avanzados</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Acompañamiento dedicado</li></ul></div></article></div></div></section>
+      <section class="section plans" id="planes"><div class="wrap"><div class="plans-head"><div class="section-heading reveal"><span class="eyebrow">Planes para avanzar</span><h2>Elige cómo quieres trabajar.</h2><p>Todos los planes están pensados para que tu gimnasio funcione mejor. Elige entre gestión conectada o una instalación local.</p></div></div><div class="plan-grid"><article class="plan reveal"><h3>Plan mensual</h3><p>Gestión conectada para operar con libertad desde cualquier lugar.</p><div class="price"><strong>190 Bs</strong><span>/ mes</span></div><a class="button" href="#contacto">Comenzar ahora</a><div class="plan-foot"><ul><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Acceso desde todos tus dispositivos</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Datos sincronizados en la nube</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Soporte y actualizaciones</li></ul></div></article><article class="plan popular reveal"><span class="popular-label">Más conveniente</span><h3>Plan anual</h3><p>La experiencia completa de GymPASS con el mejor valor para tu negocio.</p><div class="price"><strong>1.500 Bs</strong><span>/ año</span></div><a class="button" data-open-modal href="#contacto">Elegir plan anual</a><div class="plan-foot"><ul><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Acceso desde todos tus dispositivos</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Información disponible cuando quieras</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Respaldos y sincronización automática</li></ul></div></article><article class="plan reveal"><h3>Pago único local</h3><p>Una instalación independiente para trabajar en un único dispositivo.</p><div class="price"><strong>2.500 Bs</strong><span>único</span></div><a class="button" data-open-modal href="#contacto">Solicitar instalación</a><div class="plan-foot"><ul><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Uso local en un solo dispositivo</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Ideal para operar sin conexión</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Sin pagos mensuales</li></ul></div></article></div></div></section>
 
       <section class="section testimonial"><div class="wrap testimonial-grid"><div class="reveal"><span class="eyebrow">Historias que motivan</span><blockquote class="quote">“Ahora sé qué pasa en mi gimnasio incluso cuando no estoy ahí. Eso cambió por completo mi forma de dirigir.”</blockquote><div class="quote-author"><span class="author-pic"></span><div><strong>Mariana Torres</strong><span>Directora · Atlas Gym</span></div></div></div><div class="quote-visual reveal"><img src="/login-photo.jpg" alt="Equipo trabajando en la recepción de un gimnasio" /></div></div></section>
 
@@ -347,7 +343,7 @@
       <section class="section final-cta" id="contacto"><div class="wrap"><h2>Tu próximo gran <span>avance</span> empieza hoy.</h2><button class="button" data-open-modal>Solicitar una demo <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button></div></section>
     </main>
 
-    <footer><div class="wrap"><div class="footer-main"><div class="footer-brand"><img src="/gympass-logo-white.svg" alt="GymPASS" /><p>La plataforma que convierte la gestión de tu gimnasio en movimiento.</p></div><div class="footer-links"><div class="footer-column"><h4>Producto</h4><a href="#solucion">La solución</a><a href="#planes">Planes</a><a href="#como-funciona">Cómo funciona</a></div><div class="footer-column"><h4>Compañía</h4><a href="#contacto">Contacto</a><a href="#faq">Ayuda</a><a href="/privacidad.html">Privacidad</a></div><div class="footer-column"><h4>Social</h4><a href="#contacto">Instagram</a><a href="#contacto">Facebook</a><a href="#contacto">LinkedIn</a></div></div></div><div class="footer-bottom"><span>© 2026 GymPASS. Hecho para gimnasios que no paran.</span><div><a href="/privacidad.html">Política de privacidad</a><a href="/">Iniciar sesión</a></div></div></div></footer>
+      <footer><div class="wrap"><div class="footer-main"><div class="footer-brand"><img src="/gympass-logo-custom.jpg" alt="GymPASS" /><p>La plataforma que convierte la gestión de tu gimnasio en movimiento.</p></div><div class="footer-links"><div class="footer-column"><h4>Producto</h4><a href="#solucion">La solución</a><a href="#planes">Planes</a><a href="#como-funciona">Cómo funciona</a></div><div class="footer-column"><h4>Compañía</h4><a href="#contacto">Contacto</a><a href="#faq">Ayuda</a><a href="/privacidad.html">Privacidad</a></div><div class="footer-column"><h4>Social</h4><a href="#contacto">Instagram</a><a href="#contacto">Facebook</a><a href="#contacto">LinkedIn</a></div></div></div><div class="footer-bottom"><span>© 2026 GymPASS. Hecho para gimnasios que no paran.</span><div><a href="/privacidad.html">Política de privacidad</a><a href="/">Iniciar sesión</a></div></div></div></footer>
 
     <div class="modal" id="demo-modal" aria-hidden="true"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" data-close-modal aria-label="Cerrar"><svg viewBox="0 0 24 24" width="17" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18" /></svg></button><h2 id="modal-title">Hablemos de tu gimnasio.</h2><p>Déjanos tus datos y una persona de nuestro equipo te contactará para mostrarte GymPASS en acción.</p><form class="modal-form" id="demo-form"><label>Tu nombre<input name="name" required placeholder="Ej. Mariana Torres" /></label><label>Correo de trabajo<input name="email" type="email" required placeholder="tu@gimnasio.com" /></label><label>Nombre del gimnasio<input name="gym" required placeholder="Ej. Atlas Gym" /></label><button class="button dark" type="submit">Solicitar mi demo <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button></form><div class="success-message" id="success-message">¡Listo! Recibimos tus datos. Nos pondremos en contacto contigo muy pronto.</div></div></div>
 
@@ -372,12 +368,6 @@
       document.querySelector('#demo-form').addEventListener('submit', event => { event.preventDefault(); event.currentTarget.style.display = 'none'; document.querySelector('#success-message').classList.add('show'); });
 
       document.querySelectorAll('.faq-question').forEach(button => button.addEventListener('click', () => button.parentElement.classList.toggle('open')));
-      document.querySelectorAll('[data-billing]').forEach(button => button.addEventListener('click', () => {
-        document.querySelectorAll('[data-billing]').forEach(item => item.classList.remove('active')); button.classList.add('active');
-        const yearly = button.dataset.billing === 'yearly';
-        document.querySelectorAll('[data-monthly]').forEach(price => { price.textContent = '$' + (yearly ? price.dataset.yearly : price.dataset.monthly); });
-      }));
-
       const observer = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add('shown'); observer.unobserve(entry.target); } }), { threshold: .12 });
       document.querySelectorAll('.reveal:not(.shown)').forEach(element => observer.observe(element));
     </script>
