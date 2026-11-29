@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 184" width="300" height="184" role="img" aria-label="Credencial digital de socio con codigo QR">
+  <defs><style>.t{font-family:Inter,"Segoe UI",system-ui,sans-serif}.b{font-weight:700}.x{font-weight:800}</style></defs>
+  <rect x="1" y="1" width="298" height="182" rx="18" fill="#17323f" stroke="#2f5160"/>
+  <text class="t x" x="26" y="40" fill="#ffffff" font-size="13">Credencial de socio</text>
+  <text class="t" x="26" y="56" fill="#8ca1a7" font-size="9">Gimnasio Atlas · GymPASS</text>
+
+  <circle cx="40" cy="92" r="16" fill="#e9f3ef"/>
+  <text class="t x" x="40" y="97" fill="#1f7d6b" font-size="12" text-anchor="middle">YA</text>
+  <text class="t x" x="66" y="89" fill="#ffffff" font-size="13">Yair Antelo</text>
+  <text class="t b" x="66" y="104" fill="#7fd0bb" font-size="9">Plan mensual · activo</text>
+
+  <rect x="26" y="126" width="132" height="34" rx="12" fill="#0d2430"/>
+  <text class="t b" x="40" y="140" fill="#7f9aa0" font-size="7.5">VENCE</text>
+  <text class="t b" x="40" y="153" fill="#cfe3e0" font-size="10">18 de diciembre</text>
+
+  <rect x="186" y="42" width="92" height="92" rx="12" fill="#f7fbfa"/>
+  <g fill="#0d2430">
+    <rect x="198" y="54" width="20" height="20" rx="2"/><rect x="204" y="60" width="8" height="8" rx="1" fill="#f7fbfa"/>
+    <rect x="246" y="54" width="20" height="20" rx="2"/><rect x="252" y="60" width="8" height="8" rx="1" fill="#f7fbfa"/>
+    <rect x="198" y="102" width="20" height="20" rx="2"/><rect x="204" y="108" width="8" height="8" rx="1" fill="#f7fbfa"/>
+    <rect x="226" y="54" width="8" height="8"/><rect x="226" y="68" width="8" height="8"/>
+    <rect x="246" y="86" width="8" height="8"/><rect x="260" y="98" width="8" height="8"/>
+    <rect x="226" y="102" width="8" height="8"/><rect x="246" y="114" width="8" height="8"/>
+    <rect x="260" y="68" width="8" height="8"/><rect x="226" y="86" width="8" height="8"/>
+  </g>
+  <text class="t" x="232" y="150" fill="#7f9aa0" font-size="8" text-anchor="middle">Escanea para entrar</text>
+</svg>

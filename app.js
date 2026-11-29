@@ -12,6 +12,7 @@ startPlatform({
   port,
   host: '127.0.0.1',
   publicOrigin: process.env.PUBLIC_ORIGIN,
+  landingHosts: process.env.GYMPASS_LANDING_HOSTS,
   maxOpen: Number(process.env.GYMPASS_MAX_OPEN || 32),
   trustedProxies: process.env.GYMPASS_TRUSTED_PROXIES,
 })

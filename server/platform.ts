@@ -28,7 +28,7 @@ type Options = {
   port?: number;
   host?: string;
   publicOrigin?: string;
-  landingHost?: string;
+  landingHosts?: string;
   allowHttp?: boolean;
   maxOpen?: number;
   trustedProxies?: string;
@@ -37,8 +37,15 @@ type Options = {
 export async function startPlatform(options: Options) {
   const host = options.host || '127.0.0.1';
   const origin = options.publicOrigin?.replace(/\/$/, '');
-  const landingHost = (options.landingHost || 'landing.gympass.site').trim().toLowerCase();
-  if (!/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(landingHost)) throw Error('Hostname de landing inválido.');
+  const landingHosts = new Set(
+    (options.landingHosts || 'landing.gympass.site,info.gympass.site')
+      .split(',')
+      .map((name) => name.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  if (!landingHosts.size) throw Error('Configura al menos un hostname de landing.');
+  for (const name of landingHosts)
+    if (!/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(name)) throw Error('Hostname de landing inválido: ' + name);
   if (!options.allowHttp && (!origin || new URL(origin).protocol !== 'https:' || new URL(origin).origin !== origin))
     throw Error('Configura PUBLIC_ORIGIN con el dominio HTTPS de la plataforma.');
   if (options.allowHttp && !['127.0.0.1', '::1', 'localhost'].includes(host))
@@ -374,7 +381,7 @@ export async function startPlatform(options: Options) {
       }
       if (method !== 'GET' && method !== 'HEAD') throw new ApiError(404, 'Ruta no encontrada.');
       const requestHost = String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
-      const publicPath = requestHost === landingHost && url.pathname === '/' ? '/landing.html' : url.pathname;
+      const publicPath = landingHosts.has(requestHost) && url.pathname === '/' ? '/landing.html' : url.pathname;
       const asset = await staticAsset(
         resolve(root, 'dist'),
         decodeURIComponent(publicPath),

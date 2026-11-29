@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 200" width="360" height="200" role="img" aria-label="Informe semanal de asistencia e ingresos">
+  <defs><style>.t{font-family:Inter,"Segoe UI",system-ui,sans-serif}.b{font-weight:700}.x{font-weight:800}</style>
+    <clipPath id="c3"><rect width="360" height="200" rx="16"/></clipPath></defs>
+  <g clip-path="url(#c3)">
+    <rect width="360" height="200" fill="#f7fbfa"/>
+    <rect width="360" height="30" fill="#0d2430"/>
+    <circle cx="16" cy="15" r="3.5" fill="#3f5a64"/><circle cx="28" cy="15" r="3.5" fill="#3f5a64"/>
+    <text class="t b" x="46" y="19" fill="#cfe3e0" font-size="9">Asistencia e informes</text>
+
+    <rect x="16" y="44" width="104" height="52" rx="12" fill="#ffffff" stroke="#dce8e9"/>
+    <text class="t b" x="28" y="62" fill="#6f8490" font-size="7.5" letter-spacing=".5">VISITAS</text>
+    <text class="t x" x="28" y="84" fill="#0d2430" font-size="20" letter-spacing="-.8">1.248</text>
+
+    <rect x="128" y="44" width="104" height="52" rx="12" fill="#ffffff" stroke="#dce8e9"/>
+    <text class="t b" x="140" y="62" fill="#6f8490" font-size="7.5" letter-spacing=".5">SOCIOS ACTIVOS</text>
+    <text class="t x" x="140" y="84" fill="#0d2430" font-size="20" letter-spacing="-.8">312</text>
+
+    <rect x="240" y="44" width="104" height="52" rx="12" fill="#e9f3ef" stroke="#cfe3dc"/>
+    <text class="t b" x="252" y="62" fill="#4d6f69" font-size="7.5" letter-spacing=".5">RENOVACIONES</text>
+    <text class="t x" x="252" y="84" fill="#1f7d6b" font-size="20" letter-spacing="-.8">+24%</text>
+
+    <rect x="16" y="108" width="328" height="76" rx="12" fill="#ffffff" stroke="#dce8e9"/>
+    <text class="t x" x="30" y="126" fill="#0d2430" font-size="10">Asistencia de la semana</text>
+    <polyline points="34,166 78,152 122,158 166,138 210,144 254,124 298,130 330,118" fill="none" stroke="#2f9e86" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="34,172 78,168 122,170 166,160 210,164 254,152 298,156 330,150" fill="none" stroke="#d7e3bc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="254" cy="124" r="3.5" fill="#2f9e86"/>
+    <g class="t" fill="#90a6ab" font-size="7">
+      <text x="34" y="180">Lun</text><text x="78" y="180">Mar</text><text x="122" y="180">Mie</text><text x="166" y="180">Jue</text>
+      <text x="210" y="180">Vie</text><text x="254" y="180">Sab</text><text x="298" y="180">Dom</text>
+    </g>
+  </g>
+</svg>

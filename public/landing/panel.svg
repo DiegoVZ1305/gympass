@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 560" width="880" height="560" role="img" aria-label="Panel de GymPASS con el resumen del dia">
+  <defs>
+    <style>
+      .t { font-family: Inter, "Segoe UI", system-ui, sans-serif; }
+      .b { font-weight: 700; }
+      .x { font-weight: 800; }
+    </style>
+    <clipPath id="frame"><rect width="880" height="560" rx="18"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="880" height="560" fill="#f7fbfa"/>
+
+    <rect width="880" height="44" fill="#0d2430"/>
+    <circle cx="26" cy="22" r="5" fill="#3f5a64"/><circle cx="44" cy="22" r="5" fill="#3f5a64"/><circle cx="62" cy="22" r="5" fill="#3f5a64"/>
+    <rect x="320" y="12" width="240" height="20" rx="10" fill="#17323f"/>
+    <text class="t" x="440" y="26" fill="#86a3a9" font-size="10" text-anchor="middle">Buscar un socio o ir a una pantalla</text>
+
+    <rect y="44" width="196" height="516" fill="#0d2430"/>
+    <text class="t x" x="26" y="82" fill="#ffffff" font-size="14">Gimnasio Atlas</text>
+    <text class="t" x="26" y="100" fill="#7f9aa0" font-size="9.5">Administradora</text>
+
+    <rect x="14" y="120" width="168" height="34" rx="11" fill="#2f9e86"/>
+    <rect x="26" y="130" width="13" height="13" rx="3" fill="none" stroke="#07211c" stroke-width="1.6"/>
+    <text class="t b" x="46" y="141" fill="#07211c" font-size="11.5">Inicio</text>
+
+    <g fill="#9fb6bb" class="t" font-size="11.5">
+      <text x="46" y="180">Recepcion</text>
+      <text x="46" y="214">Socios</text>
+      <text x="46" y="248">Caja y planes</text>
+      <text x="46" y="282">Asistencia e informes</text>
+      <text x="46" y="316">Configuracion</text>
+    </g>
+    <g fill="none" stroke="#5c767d" stroke-width="1.6">
+      <rect x="26" y="169" width="13" height="13" rx="3"/>
+      <circle cx="32.5" cy="206" r="4"/><path d="M26 213c1.5-3 11-3 12.5 0"/>
+      <rect x="26" y="237" width="13" height="11" rx="2"/>
+      <path d="M26 281v-11M31 281v-7M36 281v-14"/>
+      <circle cx="32.5" cy="311" r="5.5"/>
+    </g>
+
+    <rect x="14" y="470" width="168" height="62" rx="14" fill="#17323f"/>
+    <circle cx="36" cy="493" r="4" fill="#7fd0bb"/>
+    <text class="t b" x="48" y="497" fill="#cfe3e0" font-size="9.5">Servidor central</text>
+    <text class="t" x="28" y="516" fill="#7f9aa0" font-size="9">Sincronizado hace 2 min</text>
+
+    <text class="t x" x="228" y="92" fill="#0d2430" font-size="23" letter-spacing="-.6">Hoy en tu gimnasio</text>
+    <text class="t" x="228" y="114" fill="#6f8490" font-size="11">Mira quien esta entrenando ahora y registra cada entrada.</text>
+    <rect x="652" y="72" width="200" height="38" rx="19" fill="#2f9e86"/>
+    <text class="t x" x="752" y="96" fill="#07211c" font-size="11.5" text-anchor="middle">Registrar entrada o salida</text>
+
+    <rect x="228" y="142" width="196" height="94" rx="16" fill="#ffffff" stroke="#dce8e9"/>
+    <text class="t b" x="248" y="170" fill="#6f8490" font-size="9.5" letter-spacing=".6">DENTRO AHORA</text>
+    <text class="t x" x="248" y="206" fill="#0d2430" font-size="32" letter-spacing="-1.4">38</text>
+    <text class="t" x="292" y="206" fill="#6f8490" font-size="10">personas</text>
+    <text class="t b" x="248" y="224" fill="#1f7d6b" font-size="9.5">+6 que ayer a esta hora</text>
+
+    <rect x="440" y="142" width="196" height="94" rx="16" fill="#ffffff" stroke="#dce8e9"/>
+    <text class="t b" x="460" y="170" fill="#6f8490" font-size="9.5" letter-spacing=".6">LLEGADAS DE HOY</text>
+    <text class="t x" x="460" y="206" fill="#0d2430" font-size="32" letter-spacing="-1.4">164</text>
+    <text class="t b" x="460" y="224" fill="#1f7d6b" font-size="9.5">Pico a las 19:00</text>
+
+    <rect x="652" y="142" width="200" height="94" rx="16" fill="#e9f3ef" stroke="#cfe3dc"/>
+    <text class="t b" x="672" y="170" fill="#4d6f69" font-size="9.5" letter-spacing=".6">PLANES POR VENCER</text>
+    <text class="t x" x="672" y="206" fill="#0d2430" font-size="32" letter-spacing="-1.4">12</text>
+    <text class="t b" x="672" y="224" fill="#1f7d6b" font-size="9.5">Avisar en un clic</text>
+
+    <rect x="228" y="252" width="408" height="190" rx="16" fill="#ffffff" stroke="#dce8e9"/>
+    <text class="t x" x="248" y="280" fill="#0d2430" font-size="13">Visitas por hora</text>
+    <text class="t" x="248" y="296" fill="#6f8490" font-size="9.5">Lunes 24 de noviembre</text>
+    <rect x="250" y="390" width="22" height="30" rx="5" fill="#d7e3bc"/>
+    <rect x="284" y="372" width="22" height="48" rx="5" fill="#d7e3bc"/>
+    <rect x="318" y="354" width="22" height="66" rx="5" fill="#bcdcd0"/>
+    <rect x="352" y="378" width="22" height="42" rx="5" fill="#d7e3bc"/>
+    <rect x="386" y="340" width="22" height="80" rx="5" fill="#bcdcd0"/>
+    <rect x="420" y="322" width="22" height="98" rx="5" fill="#7fd0bb"/>
+    <rect x="454" y="352" width="22" height="68" rx="5" fill="#bcdcd0"/>
+    <rect x="488" y="334" width="22" height="86" rx="5" fill="#7fd0bb"/>
+    <rect x="522" y="312" width="22" height="108" rx="5" fill="#2f9e86"/>
+    <rect x="556" y="344" width="22" height="76" rx="5" fill="#bcdcd0"/>
+    <rect x="590" y="376" width="22" height="44" rx="5" fill="#d7e3bc"/>
+    <line x1="248" y1="420" x2="616" y2="420" stroke="#dce8e9"/>
+    <g class="t" fill="#90a6ab" font-size="8.5">
+      <text x="261" y="434" text-anchor="middle">07</text>
+      <text x="329" y="434" text-anchor="middle">10</text>
+      <text x="397" y="434" text-anchor="middle">13</text>
+      <text x="465" y="434" text-anchor="middle">16</text>
+      <text x="533" y="434" text-anchor="middle">19</text>
+      <text x="601" y="434" text-anchor="middle">22</text>
+    </g>
+
+    <rect x="652" y="252" width="200" height="190" rx="16" fill="#ffffff" stroke="#dce8e9"/>
+    <text class="t x" x="672" y="280" fill="#0d2430" font-size="13">Ultimos accesos</text>
+    <circle cx="682" cy="306" r="11" fill="#e9f3ef"/><text class="t x" x="682" y="310" fill="#1f7d6b" font-size="9" text-anchor="middle">YA</text>
+    <text class="t b" x="702" y="304" fill="#0d2430" font-size="10.5">Yair Antelo</text>
+    <text class="t" x="702" y="316" fill="#8ca1a7" font-size="8.5">Entrada · 18:56</text>
+    <circle cx="682" cy="344" r="11" fill="#e9f3ef"/><text class="t x" x="682" y="348" fill="#1f7d6b" font-size="9" text-anchor="middle">MP</text>
+    <text class="t b" x="702" y="342" fill="#0d2430" font-size="10.5">Mateo Paz</text>
+    <text class="t" x="702" y="354" fill="#8ca1a7" font-size="8.5">Entrada · 19:02</text>
+    <circle cx="682" cy="382" r="11" fill="#e9f3ef"/><text class="t x" x="682" y="386" fill="#1f7d6b" font-size="9" text-anchor="middle">DR</text>
+    <text class="t b" x="702" y="380" fill="#0d2430" font-size="10.5">Diego Rojas</text>
+    <text class="t" x="702" y="392" fill="#8ca1a7" font-size="8.5">Salida · 19:14</text>
+    <circle cx="682" cy="420" r="11" fill="#f3efe7"/><text class="t x" x="682" y="424" fill="#8a6a45" font-size="9" text-anchor="middle">SL</text>
+    <text class="t b" x="702" y="418" fill="#0d2430" font-size="10.5">Sofia Lima</text>
+    <text class="t" x="702" y="430" fill="#b08a5e" font-size="8.5">Plan vencido · avisar</text>
+
+    <rect x="228" y="458" width="624" height="66" rx="16" fill="#0d2430"/>
+    <text class="t b" x="252" y="484" fill="#cfe3e0" font-size="11">Todo registrado, tambien sin internet.</text>
+    <text class="t" x="252" y="502" fill="#7f9aa0" font-size="9.5">Las entradas se guardan en el equipo y se sincronizan solas.</text>
+    <rect x="712" y="474" width="118" height="34" rx="17" fill="#17323f"/>
+    <text class="t b" x="771" y="495" fill="#7fd0bb" font-size="10" text-anchor="middle">Ver historial</text>
+  </g>
+  <rect x=".5" y=".5" width="879" height="559" rx="18" fill="none" stroke="#dce8e9"/>
+</svg>
