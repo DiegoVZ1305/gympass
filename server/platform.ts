@@ -381,7 +381,13 @@ export async function startPlatform(options: Options) {
       }
       if (method !== 'GET' && method !== 'HEAD') throw new ApiError(404, 'Ruta no encontrada.');
       const requestHost = String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
-      const publicPath = landingHosts.has(requestHost) && url.pathname === '/' ? '/landing.html' : url.pathname;
+      // La landing se publica en /info del dominio principal y en la raiz de los hosts de landing.
+      // Tiene que resolverse antes de staticAsset, que cae a index.html en las rutas sin extension.
+      const landingRequest =
+        url.pathname === '/info' ||
+        url.pathname === '/info/' ||
+        (landingHosts.has(requestHost) && url.pathname === '/');
+      const publicPath = landingRequest ? '/landing.html' : url.pathname;
       const asset = await staticAsset(
         resolve(root, 'dist'),
         decodeURIComponent(publicPath),

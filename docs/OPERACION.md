@@ -8,7 +8,10 @@
 | `GYMPASS_DATA_DIR` | Directorio persistente absoluto, fuera de `public_html` y del código. |
 | `PORT` | Puerto asignado por cPanel. |
 | `GYMPASS_MAX_OPEN` | Máximo de gimnasios abiertos simultáneamente; predeterminado 32. |
+| `GYMPASS_LANDING_HOSTS` | Nombres, separados por comas, que sirven la landing en su raiz; predeterminado `landing.gympass.site,info.gympass.site`. |
 | `GYMPASS_TRUSTED_PROXIES` | IP o redes CIDR de proxies confiables, separadas por comas; vacío por defecto. |
+
+La landing publica se sirve en `https://gympass.site/info`. La misma pagina responde en la raiz de los nombres de `GYMPASS_LANDING_HOSTS`, si alguno llega a existir como subdominio. El resto de rutas entrega la aplicacion.
 
 La protección del login cuenta fallos por cuenta normalizada y por combinación de cuenta y cliente. Web y móvil comparten el límite de 30 intentos fallidos en 15 minutos. Los accesos correctos no consumen el cupo. Los intentos simultáneos también se reservan y las respuestas 429 incluyen `Retry-After`.
 
