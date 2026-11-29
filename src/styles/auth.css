@@ -157,3 +157,27 @@
 .auth-card > .connection-status { margin-bottom: 16px; }
 .server-access { margin-top: 18px; }
 @media (max-width: 600px) { .topbar { flex-wrap: wrap; } .topbar-right { flex-wrap: wrap; } .topbar-right .connection-status { font-size: 11px; } }
+/* Aviso legal del login del gimnasio, con el enlace a la pagina de informacion. */
+.auth-layout .auth-card .auth-legal {
+  margin: 18px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.auth-layout .auth-card .auth-legal a {
+  color: var(--brand-base);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* Aviso legal del acceso a la plataforma: discreto, pero con el enlace siempre visible. */
+.auth-layout .auth-card .legal-note {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.auth-layout .auth-card .legal-note a {
+  color: var(--brand-base);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

@@ -449,6 +449,18 @@ export default function Platform() {
                 )}
               </>
             )}
+            <p className="helper legal-note">
+              GymPASS está en fase beta. Al entrar aceptas los{' '}
+              <a href="/privacidad.html" target="_blank" rel="noopener noreferrer">
+                términos de uso y la política de privacidad
+              </a>
+              , que explican qué hacemos con los datos y en qué casos el servicio puede cerrarse. ¿No
+              conoces GymPASS todavía?{' '}
+              <a href="/info" target="_blank" rel="noopener noreferrer">
+                Mira qué hace y cuánto cuesta
+              </a>
+              .
+            </p>
             {!linkToken && <AppDownloads />}
           </div>
         </main>

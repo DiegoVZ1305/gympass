@@ -161,6 +161,17 @@ export default function Auth({
             </span>
           </div>
           <AppDownloads />
+          <p className="helper auth-legal">
+            Al entrar aceptas los{' '}
+            <a href="/privacidad.html" target="_blank" rel="noopener noreferrer">
+              términos de uso y la política de privacidad
+            </a>
+            . ¿No conoces GymPASS todavía?{' '}
+            <a href="/info" target="_blank" rel="noopener noreferrer">
+              Mira qué hace y cuánto cuesta
+            </a>
+            .
+          </p>
         </div>
         <p className="auth-bottom">
           Menos fricción. Más tranquilidad. <ArrowRight size={15} />
