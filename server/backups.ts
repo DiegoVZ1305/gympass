@@ -16,6 +16,8 @@ import {
   openSync,
   readSync,
   unlinkSync,
+  linkSync,
+  copyFileSync,
 } from 'node:fs';
 import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
 import { ApiError } from '../lib/service.ts';
@@ -37,6 +39,29 @@ const assets = [
   'backup-settings.json',
   'network-host.json',
 ];
+/**
+ * Las fotos y los logos se escriben una sola vez, con un nombre único, y nunca se sobrescriben:
+ * la copia puede enlazarlos en vez de duplicarlos. Así catorce respaldos de un gimnasio ocupan
+ * los megabytes de uno, y cada copia conserva su archivo aunque la ficha cambie de foto.
+ */
+const linkedAssets = new Set(['photos', 'branding', 'backgrounds']);
+/** Replica un árbol ya validado enlazando cada archivo; copia si el enlace no es posible. */
+function linkTree(source: string, destination: string) {
+  mkdirSync(destination, { recursive: true });
+  for (const entry of readdirSync(source, { withFileTypes: true })) {
+    const from = join(source, entry.name),
+      to = join(destination, entry.name);
+    if (entry.isDirectory()) linkTree(from, to);
+    else if (entry.isFile()) {
+      try {
+        linkSync(from, to);
+      } catch {
+        // Otro sistema de archivos o demasiados enlaces: la copia sigue siendo correcta.
+        copyFileSync(from, to);
+      }
+    }
+  }
+}
 const idPattern = /^gympass-\d{13}-[a-f\d-]{36}$/;
 type Kind = 'automatic' | 'manual' | 'before-update' | 'before-restore';
 export type Manifest = {
@@ -210,7 +235,8 @@ export function createBackup(raw: DatabaseSync, source: string, dir: string, kin
       const path = join(dirname(source), item);
       if (existsSync(path)) {
         safeTreeIfDirectory(path);
-        cpSync(path, join(destination, item), { recursive: true, errorOnExist: true, force: false });
+        if (linkedAssets.has(item) && statSync(path).isDirectory()) linkTree(path, join(destination, item));
+        else cpSync(path, join(destination, item), { recursive: true, errorOnExist: true, force: false });
       }
     }
     const files = Object.fromEntries(safeTree(destination).map((file) => [file, digest(join(destination, file))]));
