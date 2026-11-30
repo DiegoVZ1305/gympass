@@ -62,9 +62,10 @@
         </section>
       </div>
 
-      <!-- Los cuatro frentes: lista a la izquierda, detalle y captura a la derecha. -->
-      <section class="slab" id="solucion">
-        <div class="wrap">
+      <!-- Los cuatro frentes: la losa se queda fija y el detalle cambia al bajar. -->
+      <div class="pin-track" id="solucion" data-modo="cambia" style="--pantallas: 5">
+        <section class="slab pin">
+          <div class="wrap pin-wrap">
           <div class="slab-head reveal">
             <p class="eyebrow">Una sola plataforma <i></i><span>GymPASS</span></p>
             <h2 class="section-title">Cuatro frentes<br />de tu operación</h2>
@@ -142,63 +143,69 @@
               </div>
             </div>
           </div>
-        </div>
-      </section>
+          </div>
+        </section>
+      </div>
 
-      <section class="slab ink-2" id="como-funciona">
-        <div class="wrap">
+      <div class="pin-track ink-2" id="como-funciona" data-modo="entra" style="--pantallas: 3.4">
+        <section class="slab ink-2 pin">
+        <div class="wrap pin-wrap">
           <div class="slab-head reveal">
             <p class="eyebrow">Así de simple <i></i><span>Puesta en marcha</span></p>
             <h2 class="section-title">Empieza en tres<br />movimientos</h2>
             <p class="section-lead">Tu equipo ya sabe de gimnasios. GymPASS se encarga de que la tecnología no estorbe.</p>
           </div>
           <div class="step-grid">
-            <article class="step reveal">
+            <article class="step" data-paso>
               <div class="step-number">01</div>
               <h3>Configura tu espacio</h3>
               <p>Personaliza tu gimnasio, tus planes y los permisos de tu equipo en minutos.</p>
             </article>
-            <article class="step reveal">
+            <article class="step" data-paso>
               <div class="step-number">02</div>
               <h3>Invita a tu comunidad</h3>
               <p>Carga tus socios y empieza a registrar cada visita con credenciales digitales.</p>
             </article>
-            <article class="step reveal">
+            <article class="step" data-paso>
               <div class="step-number">03</div>
               <h3>Hazlo crecer</h3>
               <p>Usa los datos de tu operación para tomar mejores decisiones cada semana.</p>
             </article>
           </div>
         </div>
-      </section>
+        </section>
+      </div>
 
-      <section class="slab" id="app">
-        <div class="wrap app-grid">
+      <div class="pin-track" id="app" data-modo="entra" style="--pantallas: 3.4">
+        <section class="slab pin">
+        <div class="wrap pin-wrap app-grid">
           <div class="reveal">
             <p class="eyebrow">En el teléfono <i></i><span>Y en el escritorio</span></p>
             <h2 class="section-title">GymPASS<br />donde estés</h2>
             <p class="section-lead">La misma información del mostrador, en la mano de quien dirige. Abre el navegador, instala la aplicación de escritorio o lleva el Android contigo.</p>
             <ul class="app-list">
-              <li><small>01</small><div><strong>Registra desde el móvil</strong><p>Entradas y salidas con el teléfono, sin ocupar la computadora de recepción.</p></div></li>
-              <li><small>02</small><div><strong>El resumen del día</strong><p>Cuántos entrenan ahora, quién llegó y qué se cobró, en una sola pantalla.</p></div></li>
-              <li><small>03</small><div><strong>Funciona sin conexión</strong><p>Si se cae el internet sigue registrando y sincroniza solo cuando vuelve.</p></div></li>
+              <li data-paso><small>01</small><div><strong>Registra desde el móvil</strong><p>Entradas y salidas con el teléfono, sin ocupar la computadora de recepción.</p></div></li>
+              <li data-paso><small>02</small><div><strong>El resumen del día</strong><p>Cuántos entrenan ahora, quién llegó y qué se cobró, en una sola pantalla.</p></div></li>
+              <li data-paso><small>03</small><div><strong>Funciona sin conexión</strong><p>Si se cae el internet sigue registrando y sincroniza solo cuando vuelve.</p></div></li>
             </ul>
           </div>
           <div class="app-phone reveal">
             <img src="/landing/movil.png" width="390" height="656" loading="lazy" alt="GymPASS en el teléfono, con el resumen del día y el botón para registrar una entrada o salida" />
           </div>
         </div>
-      </section>
+        </section>
+      </div>
 
-      <section class="slab ink-3" id="planes">
-        <div class="wrap">
+      <div class="pin-track ink-3" id="planes" data-modo="entra" style="--pantallas: 3.4">
+        <section class="slab ink-3 pin">
+        <div class="wrap pin-wrap">
           <div class="slab-head reveal">
             <p class="eyebrow">Planes <i></i><span>Precios en bolivianos</span></p>
             <h2 class="section-title">Elige cómo<br />quieres<br />trabajar</h2>
             <p class="section-lead">Todos los planes están pensados para que tu gimnasio funcione mejor. Elige entre gestión conectada o una instalación local.</p>
           </div>
           <div class="plan-grid">
-            <article class="plan reveal">
+            <article class="plan" data-paso>
               <h3>Plan mensual</h3>
               <p>Gestión conectada para operar con libertad desde cualquier lugar.</p>
               <div class="price"><strong>190 Bs</strong><span>/ mes</span></div>
@@ -209,7 +216,7 @@
                 <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Soporte y actualizaciones</li>
               </ul>
             </article>
-            <article class="plan popular reveal">
+            <article class="plan popular" data-paso>
               <span class="popular-label">Más conveniente</span>
               <h3>Plan anual</h3>
               <p>La experiencia completa de GymPASS con el mejor valor para tu negocio.</p>
@@ -221,7 +228,7 @@
                 <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Respaldos y sincronización automática</li>
               </ul>
             </article>
-            <article class="plan reveal">
+            <article class="plan" data-paso>
               <h3>Pago único local</h3>
               <p>Una instalación independiente para trabajar en un único dispositivo.</p>
               <div class="price"><strong>2.500 Bs</strong><span>único</span></div>
@@ -234,7 +241,8 @@
             </article>
           </div>
         </div>
-      </section>
+        </section>
+      </div>
 
       <section class="slab">
         <div class="wrap quote-grid">

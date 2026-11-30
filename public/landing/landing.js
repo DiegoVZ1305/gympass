@@ -27,29 +27,42 @@ const indicador = document.querySelector('#hero-scroll');
 const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 
 const limitar = valor => Math.min(1, Math.max(0, valor));
-// Entra y sale con una curva suave para que ninguna palabra parpadee al cambiar.
-const asomar = t => (t <= 0 || t >= 1 ? 0 : Math.sin(Math.PI * t) ** 0.7);
+const suave = x => x * x * (3 - 2 * x);
 
-const PASO = 0.135;
-const DURACION = 0.14;
-const ENUNCIADO_INICIO = 0.6;
-const ENUNCIADO_TRAMO = 0.16;
+// Cuánto ha recorrido una pista anclada, de 0 a 1.
+const avanceDe = pista => {
+  const recorrido = pista.offsetHeight - innerHeight;
+  return recorrido > 0 ? limitar(-pista.getBoundingClientRect().top / recorrido) : 0;
+};
+
+// Una banda con entrada, meseta y salida: la palabra termina de entrar, se
+// queda quieta un buen rato y solo entonces cede el sitio a la siguiente.
+const RAMPA = 0.26;
+const banda = (avance, inicio, ancho) => {
+  const t = (avance - inicio) / ancho;
+  if (t <= 0 || t >= 1) return 0;
+  if (t < RAMPA) return suave(t / RAMPA);
+  if (t > 1 - RAMPA) return suave((1 - t) / RAMPA);
+  return 1;
+};
+
+const PASO = 0.165;
+const ANCHO = 0.175;
+const ENUNCIADO_INICIO = 0.615;
+const ENUNCIADO_TRAMO = 0.1;
 
 const pintarHero = () => {
-  const recorrido = track.offsetHeight - innerHeight;
-  const avance = recorrido > 0 ? limitar((-track.getBoundingClientRect().top) / recorrido) : 1;
+  const avance = avanceDe(track);
 
   palabras.forEach((palabra, indice) => {
     // La primera palabra arranca ya entrada para que la portada nunca se vea vacía.
-    const inicio = -0.06 + indice * PASO;
-    const t = (avance - inicio) / DURACION;
-    const opacidad = asomar(t);
+    const opacidad = banda(avance, -0.05 + indice * PASO, ANCHO);
     palabra.style.opacity = String(opacidad);
     palabra.style.visibility = opacidad < 0.01 ? 'hidden' : 'visible';
-    palabra.style.transform = `translateY(${(0.5 - limitar(t)) * 56}px) scale(${0.96 + opacidad * 0.04})`;
+    palabra.style.transform = `translateY(${(1 - opacidad) * 26}px) scale(${0.97 + opacidad * 0.03})`;
   });
 
-  telon.style.opacity = String(limitar((avance - 0.5) / 0.14) * 0.94);
+  telon.style.opacity = String(limitar((avance - 0.55) / 0.08) * 0.94);
 
   const aparicion = limitar((avance - ENUNCIADO_INICIO) / ENUNCIADO_TRAMO);
   enunciado.style.opacity = String(aparicion);
@@ -60,28 +73,6 @@ const pintarHero = () => {
   indicador.style.opacity = String(1 - limitar(avance / 0.06));
 };
 
-const aplicarModoHero = () => {
-  if (sinMovimiento.matches) {
-    document.documentElement.classList.remove('con-track');
-    for (const elemento of [...palabras, enunciado, telon, indicador]) elemento.removeAttribute('style');
-    return;
-  }
-  document.documentElement.classList.add('con-track');
-  pintarHero();
-};
-
-if (track && enunciado) {
-  let pendiente = false;
-  addEventListener('scroll', () => {
-    if (sinMovimiento.matches || pendiente) return;
-    pendiente = true;
-    requestAnimationFrame(() => { pendiente = false; pintarHero(); });
-  }, { passive: true });
-  addEventListener('resize', aplicarModoHero, { passive: true });
-  sinMovimiento.addEventListener('change', aplicarModoHero);
-  aplicarModoHero();
-}
-
 // ---- Frentes de la plataforma --------------------------------------------
 const frentes = [...document.querySelectorAll('.frente-row')];
 const mostrarFrente = elegido => {
@@ -91,19 +82,96 @@ const mostrarFrente = elegido => {
     document.querySelector('#' + frente.getAttribute('aria-controls')).hidden = !activo;
   });
 };
+
+// ---- Losas ancladas -------------------------------------------------------
+// Cada `pin-track` se queda fija mientras su contenido avanza: los frentes van
+// cambiando de detalle y las demás secciones van dejando entrar sus partes. El
+// anclaje pide pantalla de sobra; por debajo de eso todo fluye y se ve entero.
+// Quien decide si una losa se ancla es el CSS, según el sitio que haya en la
+// pantalla. Aquí solo se lee esa decisión, y se relee al cambiar el tamaño:
+// preguntarla en cada fotograma costaría un recálculo de estilos.
+const pistas = [...document.querySelectorAll('.pin-track')];
+const revisarAnclajes = () => {
+  for (const pista of pistas) {
+    const losa = pista.firstElementChild;
+    const fija = !sinMovimiento.matches && losa && getComputedStyle(losa).position === 'sticky';
+    pista.dataset.anclada = fija ? '1' : '0';
+  }
+};
+const estaAnclada = pista => pista.dataset.anclada === '1';
+const HASTA = 0.86; // El último paso se queda un rato antes de soltar la losa.
+
+const frenteTocado = (pista, indice) => {
+  if (pista.dataset.indice === String(indice)) return;
+  pista.dataset.indice = String(indice);
+  mostrarFrente(frentes[indice]);
+};
+
+const pintarPistas = () => {
+  for (const pista of pistas) {
+    const pasos = [...pista.querySelectorAll('[data-paso]')];
+    if (!estaAnclada(pista)) {
+      for (const paso of pasos) paso.classList.add('activo');
+      continue;
+    }
+    const avance = avanceDe(pista);
+    if (pista.dataset.modo === 'cambia') {
+      frenteTocado(pista, Math.min(frentes.length - 1, Math.floor((avance / HASTA) * frentes.length)));
+    } else {
+      pasos.forEach((paso, indice) => paso.classList.toggle('activo', avance >= (indice / pasos.length) * HASTA));
+    }
+  }
+};
+
+// Pulsar un frente lleva el scroll a su tramo: así la lista y la página no se
+// contradicen mientras la losa está anclada.
+const irAlFrente = indice => {
+  const pista = document.querySelector('#solucion');
+  if (!pista || !estaAnclada(pista)) return mostrarFrente(frentes[indice]);
+  const recorrido = pista.offsetHeight - innerHeight;
+  scrollTo({ top: pista.offsetTop + recorrido * ((indice + 0.45) / frentes.length) * HASTA, behavior: 'smooth' });
+};
+
 frentes.forEach((frente, indice) => {
-  frente.addEventListener('click', () => mostrarFrente(frente));
+  frente.addEventListener('click', () => irAlFrente(indice));
   // Con el teclado la lista se recorre con las flechas, como pide el patrón de pestañas.
   frente.addEventListener('keydown', evento => {
     const salto = evento.key === 'ArrowDown' || evento.key === 'ArrowRight' ? 1
       : evento.key === 'ArrowUp' || evento.key === 'ArrowLeft' ? -1 : 0;
     if (!salto) return;
     evento.preventDefault();
-    const siguiente = frentes[(indice + salto + frentes.length) % frentes.length];
-    siguiente.focus();
-    mostrarFrente(siguiente);
+    const siguiente = (indice + salto + frentes.length) % frentes.length;
+    frentes[siguiente].focus();
+    irAlFrente(siguiente);
   });
 });
+
+const pintar = () => { pintarHero(); pintarPistas(); };
+
+const aplicarModoHero = () => {
+  if (sinMovimiento.matches) {
+    document.documentElement.classList.remove('con-track');
+    for (const elemento of [...palabras, enunciado, telon, indicador]) elemento.removeAttribute('style');
+    revisarAnclajes();
+    pintarPistas();
+    return;
+  }
+  document.documentElement.classList.add('con-track');
+  revisarAnclajes();
+  pintar();
+};
+
+if (track && enunciado) {
+  let pendiente = false;
+  addEventListener('scroll', () => {
+    if (sinMovimiento.matches || pendiente) return;
+    pendiente = true;
+    requestAnimationFrame(() => { pendiente = false; pintar(); });
+  }, { passive: true });
+  addEventListener('resize', aplicarModoHero, { passive: true });
+  sinMovimiento.addEventListener('change', aplicarModoHero);
+  aplicarModoHero();
+}
 
 // ---- Modal de contacto ----------------------------------------------------
 const modal = document.querySelector('#demo-modal');

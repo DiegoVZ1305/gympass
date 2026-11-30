@@ -34,8 +34,10 @@
 
 * { box-sizing: border-box; }
 /* El resplandor del telefono se sale a proposito: aqui se recorta para que
-   nunca aparezca una barra horizontal. */
-html { scroll-behavior: smooth; overflow-x: hidden; }
+   nunca aparezca una barra horizontal. Tiene que ser `clip` y no `hidden`:
+   `hidden` convertiria la raiz en contenedor de scroll y las losas ancladas
+   dejarian de quedarse fijas. */
+html { scroll-behavior: smooth; overflow-x: clip; }
 body {
   margin: 0;
   background: var(--ink);
@@ -44,13 +46,15 @@ body {
   font-size: 16px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 body.locked { overflow: hidden; }
 a { color: inherit; text-decoration: none; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; }
 img { max-width: 100%; display: block; }
+figure { margin: 0; }
+[hidden] { display: none !important; }
 svg { display: block; }
 ::selection { background: var(--mint); color: #000; }
 :focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
@@ -153,7 +157,7 @@ svg { display: block; }
   display: flex; align-items: center; justify-content: center;
   overflow: hidden; background: var(--ink);
 }
-.con-track #hero-track { height: 300vh; }
+.con-track #hero-track { height: 420vh; }
 .con-track .hero { position: sticky; top: 0; height: 100svh; min-height: 0; }
 .hero-photo {
   position: absolute; inset: 0; width: 100%; height: 100%;
@@ -224,12 +228,67 @@ svg { display: block; }
 
 /* ---------- Losas de seccion ---------- */
 .slab { position: relative; border-top: 1px solid var(--line); padding: clamp(72px, 9vw, 130px) 0; }
-.slab.ink-2 { background: var(--ink-2); }
-.slab.ink-3 { background: var(--ink-3); }
+.ink-2 { background: var(--ink-2); }
+.ink-3 { background: var(--ink-3); }
 .slab-head { max-width: 760px; }
 
 .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .3, 1); }
 .reveal.shown { opacity: 1; transform: none; }
+
+/* ---------- Secciones ancladas ----------
+   Una `pin-track` ocupa varias pantallas de scroll: la losa se queda fija
+   arriba y su contenido avanza paso a paso antes de soltar la pagina. Solo
+   se enciende con JS y donde hay sitio de sobra; en cualquier otro caso las
+   secciones fluyen seguidas con todo su contenido a la vista. */
+.pin-track { position: relative; }
+.pin-wrap { display: flex; flex-direction: column; justify-content: center; }
+/* El cambio de frente se nota aunque la lista no se mueva. */
+.frente-panel:not([hidden]) { animation: panel-entra .45s ease both; }
+@keyframes panel-entra { from { opacity: 0; transform: translateY(16px); } }
+
+@media (min-width: 920px) and (min-height: 820px) {
+  .con-track .pin-track:not(#planes) { height: calc(var(--pantallas, 3) * 100vh); border-top: 1px solid var(--line); }
+  .con-track .pin-track:not(#planes) > .pin {
+    position: sticky; top: 0; height: 100svh; overflow: hidden;
+    border-top: 0; padding: 96px 0 44px;
+  }
+  .con-track .pin-track:not(#planes) > .pin > .pin-wrap { height: 100%; }
+
+  /* Los pasos de una losa anclada entran de uno en uno y se quedan. */
+  .con-track [data-paso] {
+    opacity: .14; transform: translateY(24px);
+    transition: opacity .55s ease, transform .55s cubic-bezier(.2, .7, .3, 1);
+  }
+  .con-track [data-paso].activo { opacity: 1; transform: none; }
+
+  /* Frentes: el detalle cambia dentro del alto fijo, sin empujar la lista. */
+  .con-track .pin .section-title { font-size: clamp(1.4rem, .3rem + 3.4vw, 2.6rem); margin-top: 14px; }
+  .con-track #solucion .frentes { flex: 1; min-height: 0; margin-top: 34px; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .con-track #solucion .frente-detail { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+  .con-track #solucion .frente-panel:not([hidden]) { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+  .con-track #solucion .shot-frame { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .con-track #solucion .shot-stage { flex: 1; min-height: 0; aspect-ratio: auto; }
+
+  .con-track .pin .step-grid, .con-track .pin .plan-grid { margin-top: 38px; }
+  .con-track .pin .app-list { margin-top: 32px; }
+  .con-track .pin .section-lead { margin-top: 16px; }
+
+  /* Dentro de una losa anclada no hay mas alto que el de la pantalla: los
+     bloques se aprietan un poco para que nada quede cortado abajo. */
+  .con-track .pin .frente-specs { margin-top: 20px; }
+  .con-track .pin .frente-specs li { padding: 9px 0; }
+  .con-track .pin .shot-frame { margin-top: 22px; }
+  /* Unos pixeles de respiro: el marco flexible redondea hacia arriba. */
+  .con-track .pin .frente-panel { padding-bottom: 14px; }
+  .con-track .pin .shot-stage { padding: 0; aspect-ratio: auto; }
+  .con-track .pin .shot-stage img {
+    width: 100%; height: 100%; max-width: none; max-height: none;
+    object-fit: cover; object-position: top center; border-radius: 0;
+  }
+  .con-track .pin .plan { padding: 30px 28px; }
+  .con-track .pin .plan ul { margin-top: 22px; padding-top: 20px; }
+  .con-track .pin .price { margin: 20px 0 20px; }
+}
 
 /* ---------- Frentes (lista + detalle) ---------- */
 .frentes { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 56px; margin-top: 64px; align-items: start; }
@@ -261,8 +320,8 @@ svg { display: block; }
   letter-spacing: .02em; font-size: clamp(1.25rem, 1rem + 1.2vw, 2rem); line-height: 1.14;
 }
 .frente-panel > p { color: var(--text); margin: 16px 0 0; max-width: 60ch; }
-.frente-specs { display: flex; flex-wrap: wrap; gap: 0 48px; margin: 26px 0 0; padding: 0; list-style: none; }
-.frente-specs li { padding: 12px 0; border-bottom: 1px solid var(--line-soft); flex: 1 1 170px; }
+.frente-specs { display: flex; flex-wrap: wrap; gap: 0 32px; margin: 26px 0 0; padding: 0; list-style: none; }
+.frente-specs li { padding: 12px 0; border-bottom: 1px solid var(--line-soft); flex: 1 1 140px; }
 .frente-specs span {
   display: block; font-family: var(--brand); font-size: 9px; letter-spacing: .18em;
   text-transform: uppercase; color: var(--text-dim);
@@ -278,7 +337,7 @@ svg { display: block; }
 .shot-bar i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .18); }
 .shot-bar i:first-child { background: rgba(14, 255, 199, .55); }
 /* Las capturas tienen tamanos distintos: el escenario las iguala sin estirarlas. */
-.shot-stage { aspect-ratio: 16 / 9; display: grid; place-items: center; padding: 20px; background: #000; }
+.shot-stage { aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 20px; background: #000; }
 .shot-stage img { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 4px; }
 
 .frente-cta { margin: 34px 0 0; }
@@ -451,4 +510,13 @@ footer { border-top: 1px solid var(--line); background: #060608; padding: clamp(
   html { scroll-behavior: auto; }
   * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
   .reveal { opacity: 1; transform: none; }
+}
+
+@media (min-width: 1140px) and (min-height: 1000px) {
+  .con-track #planes { height: calc(var(--pantallas, 3) * 100vh); border-top: 1px solid var(--line); }
+  .con-track #planes > .pin {
+    position: sticky; top: 0; height: 100svh; overflow: hidden;
+    border-top: 0; padding: 96px 0 44px;
+  }
+  .con-track #planes > .pin > .pin-wrap { height: 100%; }
 }
