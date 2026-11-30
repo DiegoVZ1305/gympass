@@ -79,6 +79,7 @@ const mostrarFrente = elegido => {
   frentes.forEach(frente => {
     const activo = frente === elegido;
     frente.setAttribute('aria-selected', String(activo));
+    frente.style.setProperty('--paso', activo ? '1' : '0');
     document.querySelector('#' + frente.getAttribute('aria-controls')).hidden = !activo;
   });
 };
@@ -107,6 +108,14 @@ const frenteTocado = (pista, indice) => {
   mostrarFrente(frentes[indice]);
 };
 
+// El riel de cada fila enseña cuánto queda del frente que se está leyendo:
+// lleno en los ya vistos, vacío en los que faltan.
+const pintarRieles = (indice, resto) => {
+  frentes.forEach((frente, i) => {
+    frente.style.setProperty('--paso', String(i < indice ? 1 : i === indice ? resto : 0));
+  });
+};
+
 const pintarPistas = () => {
   for (const pista of pistas) {
     const pasos = [...pista.querySelectorAll('[data-paso]')];
@@ -116,7 +125,10 @@ const pintarPistas = () => {
     }
     const avance = avanceDe(pista);
     if (pista.dataset.modo === 'cambia') {
-      frenteTocado(pista, Math.min(frentes.length - 1, Math.floor((avance / HASTA) * frentes.length)));
+      const recorrido = (avance / HASTA) * frentes.length;
+      const indice = Math.min(frentes.length - 1, Math.floor(recorrido));
+      frenteTocado(pista, indice);
+      pintarRieles(indice, limitar(recorrido - indice));
     } else {
       pasos.forEach((paso, indice) => paso.classList.toggle('activo', avance >= (indice / pasos.length) * HASTA));
     }
