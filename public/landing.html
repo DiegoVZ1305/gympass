@@ -3,340 +3,349 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="GymPASS: la plataforma simple para administrar tu gimnasio, controlar accesos y hacer crecer tu negocio." />
-    <meta name="theme-color" content="#0d2430" />
-    <title>GymPASS · Tu gimnasio, en movimiento</title>
+    <meta name="description" content="GymPASS: accesos, socios y caja de tu gimnasio en un solo sistema. Credenciales QR, panel en vivo e informes, incluso sin internet." />
+    <meta name="theme-color" content="#080808" />
+    <title>GymPASS · Tu gimnasio en movimiento</title>
     <link rel="icon" type="image/svg+xml" href="/gympass-mark.svg" />
-    <style>
-      :root {
-        --ink: #0d2430;
-        --ink-soft: #2b4654;
-        --muted: #6f8490;
-        --line: #dfe9e8;
-        --paper: #f6faf9;
-        --white: #fff;
-        /* Verde de marca en tono apagado: nada de neon. */
-        --mint: #2f9e86;
-        --mint-dark: #1f7d6b;
-        --mint-light: #7fd0bb;
-        --mint-tint: #e9f3ef;
-        --lime: #d7e3bc;
-        --sand: #f0e3cf;
-        --orange: #c98a56;
-        --shadow: 0 22px 70px rgba(8, 40, 52, .1);
-        --radius: 24px;
-        --max: 1180px;
-      }
-
-      * { box-sizing: border-box; }
-      html { scroll-behavior: smooth; }
-      body {
-        margin: 0;
-        color: var(--ink);
-        background: var(--paper);
-        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        -webkit-font-smoothing: antialiased;
-      }
-      body.locked { overflow: hidden; }
-      a { color: inherit; text-decoration: none; }
-      button, input { font: inherit; }
-      button { cursor: pointer; }
-      img { max-width: 100%; display: block; }
-      .wrap { width: min(var(--max), calc(100% - 48px)); margin-inline: auto; }
-      .eyebrow {
-        display: inline-flex; align-items: center; gap: 9px; color: var(--mint-dark);
-        font-size: 11px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase;
-      }
-      .eyebrow::before { content: ""; width: 25px; height: 2px; background: currentColor; }
-      .section-heading { max-width: 690px; }
-      .section-heading h2 { margin: 17px 0 14px; font-size: clamp(32px, 4vw, 52px); line-height: .99; letter-spacing: -.055em; }
-      .section-heading p { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
-      .section { padding: 115px 0; }
-
-      /* Fija arriba: acompana el scroll y se opaca al salir del hero. */
-      .site-header { position: fixed; z-index: 20; inset: 0 0 auto; color: var(--white); transition: background .25s ease, box-shadow .25s ease; }
-      .site-header.scrolled { background: rgba(13,36,48,.93); box-shadow: 0 1px 0 rgba(255,255,255,.08), 0 14px 34px rgba(8,26,34,.16); backdrop-filter: blur(12px); }
-      section[id] { scroll-margin-top: 92px; }
-      .nav { height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 30px; }
-      .brand { display: block; width: 152px; }
-      .brand img { width: 152px; height: auto; }
-      .nav-menu { display: flex; align-items: center; gap: 30px; color: #d2e7e4; font-size: 13px; font-weight: 700; }
-      .nav-menu a { transition: color .2s ease; }
-      .nav-menu a:hover { color: var(--mint-light); }
-      .nav-actions { display: flex; align-items: center; gap: 18px; font-size: 13px; font-weight: 700; }
-      .login-link { color: #d2e7e4; }
-      .login-link:hover { color: var(--mint-light); }
-      .button {
-        display: inline-flex; justify-content: center; align-items: center; gap: 10px; border: 0; border-radius: 999px;
-        padding: 15px 22px; color: var(--ink); background: var(--mint); font-size: 13px; font-weight: 850;
-        box-shadow: 0 12px 28px rgba(31,125,107,.16); transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
-      }
-      .button:hover { transform: translateY(-2px); background: #36ae95; box-shadow: 0 17px 35px rgba(31,125,107,.24); }
-      .button.secondary { color: var(--white); background: transparent; border: 1px solid rgba(255,255,255,.33); box-shadow: none; }
-      .button.secondary:hover { background: rgba(255,255,255,.12); }
-      .button.dark { color: var(--white); background: var(--ink); box-shadow: 0 14px 28px rgba(7,27,43,.17); }
-      .button.dark:hover { background: #15394b; }
-      .button.ghost { padding: 12px 0; color: var(--ink); background: transparent; box-shadow: none; }
-      .button.ghost:hover { color: var(--mint-dark); background: transparent; box-shadow: none; }
-      .button svg { width: 16px; height: 16px; }
-      .menu-toggle { display: none; width: 44px; height: 44px; border: 1px solid rgba(255,255,255,.24); border-radius: 50%; color: var(--white); background: transparent; }
-
-      .hero { position: relative; min-height: 795px; display: flex; align-items: center; overflow: hidden; color: var(--white); background: var(--ink); }
-      .hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(3,19,29,.96) 0%, rgba(3,19,29,.78) 43%, rgba(3,19,29,.26) 100%), url('/login-photo.jpg') 69% center / cover no-repeat; }
-      .hero::after { content: ""; position: absolute; width: 650px; height: 650px; right: -230px; top: -170px; border-radius: 50%; background: radial-gradient(circle, rgba(127,208,187,.13), transparent 67%); }
-      .hero .wrap { position: relative; z-index: 1; padding-top: 86px; }
-      .hero-copy { width: min(620px, 100%); }
-      .hero .eyebrow { color: var(--mint-light); }
-      .hero h1 { margin: 19px 0 23px; max-width: 610px; font-size: clamp(48px, 6.3vw, 80px); line-height: .94; letter-spacing: -.075em; }
-      .hero h1 em { color: var(--mint-light); font-style: normal; }
-      .hero-copy > p { max-width: 500px; margin: 0; color: #c8d9dc; font-size: 18px; line-height: 1.65; }
-      .hero-actions { display: flex; align-items: center; gap: 21px; margin-top: 33px; }
-      .play-link { display: inline-flex; align-items: center; gap: 10px; color: #d6e7e6; font-size: 13px; font-weight: 800; }
-      .play-link:hover { color: var(--mint-light); }
-      .play-icon { display: grid; place-items: center; width: 35px; height: 35px; border: 1px solid rgba(255,255,255,.4); border-radius: 50%; }
-      .play-icon svg { width: 12px; margin-left: 2px; }
-      .hero-note { display: flex; align-items: center; gap: 13px; margin-top: 62px; color: #b6cccf; font-size: 12px; }
-      .avatars { display: flex; }
-      .avatar { display: grid; place-items: center; width: 29px; height: 29px; margin-left: -8px; border: 2px solid var(--ink); border-radius: 50%; color: #0d2430; font-size: 9px; font-weight: 900; letter-spacing: .02em; }
-      .avatar:first-child { margin-left: 0; }
-      .avatar.one { background: #b7d6cb; }
-      .avatar.two { background: #cdddb4; }
-      .avatar.three { background: #e0d2bc; }
-      .hero-card { position: absolute; z-index: 1; right: 4%; bottom: 46px; width: 232px; padding: 19px; border: 1px solid rgba(255,255,255,.2); border-radius: 18px; background: rgba(7,27,43,.73); box-shadow: 0 20px 60px rgba(0,0,0,.25); backdrop-filter: blur(16px); }
-      .hero-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 23px; color: #a8c2c3; font-size: 10px; font-weight: 800; }
-      .live-dot { display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: var(--mint-light); box-shadow: 0 0 0 4px rgba(127,208,187,.18); }
-      .hero-card strong { display: block; margin-bottom: 5px; font-size: 30px; letter-spacing: -.06em; }
-      .hero-card p { margin: 0 0 18px; color: #a8c2c3; font-size: 11px; }
-      .mini-bars { display: flex; align-items: end; gap: 5px; height: 44px; }
-      .mini-bars i { flex: 1; border-radius: 3px 3px 0 0; background: var(--mint-light); opacity: .85; }
-      .mini-bars i:nth-child(1) { height: 38%; opacity: .35; } .mini-bars i:nth-child(2) { height: 57%; opacity: .5; } .mini-bars i:nth-child(3) { height: 47%; opacity: .55; } .mini-bars i:nth-child(4) { height: 78%; opacity: .68; } .mini-bars i:nth-child(5) { height: 64%; opacity: .72; } .mini-bars i:nth-child(6) { height: 94%; }
-
-      .features { background: var(--white); }
-      .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 58px; }
-      .feature-card { min-height: 273px; padding: 28px; border: 1px solid var(--line); border-radius: var(--radius); background: #fbfefd; transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
-      .feature-card:hover { transform: translateY(-7px); border-color: rgba(47,158,134,.45); box-shadow: var(--shadow); }
-      .icon-box { display: grid; place-items: center; width: 47px; height: 47px; margin-bottom: 39px; border-radius: 14px; color: #0d4a3e; background: #cfe6de; }
-      .feature-card:nth-child(2) .icon-box { color: #44522c; background: var(--lime); } .feature-card:nth-child(3) .icon-box { color: #6c4f2e; background: var(--sand); }
-      .icon-box svg { width: 22px; }
-      .feature-card h3 { margin: 0 0 10px; font-size: 20px; letter-spacing: -.04em; }
-      .feature-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
-
-      .showcase { overflow: hidden; background: var(--paper); }
-      .showcase-grid { display: grid; grid-template-columns: 1.08fr .92fr; align-items: center; gap: 72px; }
-      .showcase-visual { position: relative; padding: 0 0 58px 0; }
-      .showcase-visual::before { content: ""; position: absolute; top: -34px; right: -70px; width: 240px; height: 240px; border-radius: 50%; background: var(--mint-tint); }
-      .showcase-frame { position: relative; }
-      .showcase-panel { position: relative; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); }
-      /* El marco oscuro es lo que hace que la captura se lea como un telefono. */
-      .showcase-phone { position: absolute; z-index: 2; left: -34px; bottom: -58px; width: 148px; height: auto; border: 6px solid #0d2430; border-radius: 24px; background: #0d2430; box-shadow: 0 22px 40px rgba(8,40,52,.26); }
-      .metric-card { position: absolute; z-index: 2; right: -22px; bottom: 26px; width: 198px; padding: 20px; border-radius: 18px; color: var(--white); background: var(--ink); box-shadow: 0 24px 45px rgba(13,36,48,.2); }
-      .metric-card::before { content: ""; position: absolute; top: -23px; left: -27px; width: 74px; height: 74px; border: 1px solid var(--mint-light); border-radius: 50%; opacity: .45; }
-      .metric-card small { color: #9ab9bb; font-size: 10px; font-weight: 800; text-transform: uppercase; }
-      .metric-card strong { display: block; margin: 9px 0 2px; color: var(--mint-light); font-size: 35px; letter-spacing: -.08em; }
-      .metric-card span { color: #b8cbcc; font-size: 11px; }
-      .check-list { display: grid; gap: 17px; margin: 31px 0 36px; padding: 0; list-style: none; }
-      .check-list li { display: flex; align-items: center; gap: 12px; color: var(--ink-soft); font-size: 14px; font-weight: 700; }
-      .check { display: grid; place-items: center; flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%; color: var(--ink); background: var(--mint); }
-      .check svg { width: 12px; }
-
-      .steps { color: var(--white); background: var(--ink); }
-      .steps .section-heading p { color: #a8c2c3; }
-      .step-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 66px; }
-      .step { position: relative; padding: 0 40px 0 0; }
-      .step:not(:last-child)::after { content: ""; position: absolute; top: 29px; right: 30px; width: calc(100% - 100px); height: 1px; background: rgba(255,255,255,.2); }
-      .step-number { display: grid; place-items: center; width: 59px; height: 59px; margin-bottom: 30px; border: 1px solid rgba(127,208,187,.55); border-radius: 50%; color: var(--mint-light); font-size: 16px; font-weight: 900; }
-      .step h3 { margin: 0 0 12px; font-size: 20px; letter-spacing: -.04em; }
-      .step p { max-width: 270px; margin: 0; color: #a8c2c3; font-size: 14px; line-height: 1.7; }
-      .step-shot { width: 100%; max-width: 310px; height: auto; margin-top: 26px; border: 1px solid rgba(255,255,255,.1); border-radius: 16px; box-shadow: 0 18px 38px rgba(0,0,0,.26); }
-
-      .plans { background: var(--white); }
-      .plans-head { display: flex; align-items: end; justify-content: space-between; gap: 30px; }
-      .plan-grid { display: grid; grid-template-columns: repeat(3, 1fr); align-items: stretch; gap: 17px; margin-top: 56px; }
-      .plan { position: relative; display: flex; flex-direction: column; padding: 30px; border: 1px solid var(--line); border-radius: 22px; }
-      .plan.popular { border: 2px solid var(--mint); box-shadow: var(--shadow); }
-      .popular-label { position: absolute; top: -14px; left: 25px; padding: 7px 12px; border-radius: 99px; color: var(--ink); background: var(--mint); font-size: 10px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
-      .plan h3 { margin: 0 0 9px; font-size: 20px; letter-spacing: -.04em; }
-      .plan > p { min-height: 48px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
-      .price { display: flex; align-items: baseline; gap: 8px; margin: 28px 0 23px; }
-      .price strong { font-size: 43px; letter-spacing: -.08em; } .price span { color: var(--muted); font-size: 12px; }
-      .plan .button { width: 100%; margin-bottom: 27px; }
-      .plan:not(.popular) .button { color: var(--ink); background: transparent; border: 1px solid var(--line); box-shadow: none; }
-      .plan:not(.popular) .button:hover { border-color: var(--mint); background: var(--mint-tint); }
-      .plan ul { display: grid; gap: 13px; margin: 0; padding: 23px 0 0; border-top: 1px solid var(--line); list-style: none; }
-      .plan li { display: flex; align-items: center; gap: 9px; color: var(--ink-soft); font-size: 12px; }
-      .plan li svg { flex: 0 0 auto; width: 14px; color: var(--mint-dark); }
-      .plan-foot { margin-top: auto; }
-
-      .testimonial { background: #eef3ec; }
-      .testimonial-grid { display: grid; grid-template-columns: 1fr 1.18fr; align-items: center; gap: 100px; }
-      .quote { position: relative; margin: 16px 0 0; padding-top: 54px; font-size: clamp(25px, 3.3vw, 39px); line-height: 1.12; letter-spacing: -.055em; }
-      .quote::before { content: "“"; position: absolute; top: 2px; left: -5px; color: #a9c9bd; font-family: Georgia, serif; font-size: 84px; line-height: 1; }
-      .quote-author { display: flex; align-items: center; gap: 12px; margin-top: 29px; }
-      .author-pic { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: #14574a; background: #cfe3dc; font-size: 13px; font-weight: 900; }
-      .quote-author strong { display: block; font-size: 13px; } .quote-author span { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
-      .quote-visual { position: relative; min-height: 430px; }
-      .quote-visual::before { content: ""; position: absolute; inset: 30px 0 30px 44%; border-radius: 22px; background: #dbe5ca; }
-      .quote-visual img { position: absolute; left: 0; top: 0; width: 78%; height: 400px; object-fit: cover; object-position: 72% center; border-radius: 20px; box-shadow: 0 24px 55px rgba(13,36,48,.16); filter: saturate(.88); }
-
-      .faq { background: var(--white); }
-      .faq-layout { display: grid; grid-template-columns: .75fr 1.25fr; gap: 100px; }
-      .faq-list { border-top: 1px solid var(--line); }
-      .faq-item { border-bottom: 1px solid var(--line); }
-      .faq-question { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; padding: 23px 0; border: 0; color: var(--ink); background: transparent; text-align: left; font-size: 15px; font-weight: 800; }
-      .faq-question svg { flex: 0 0 auto; width: 18px; transition: transform .2s ease; }
-      .faq-answer { max-height: 0; overflow: hidden; color: var(--muted); font-size: 13px; line-height: 1.7; transition: max-height .25s ease, padding .25s ease; }
-      .faq-item.open .faq-answer { max-height: 150px; padding: 0 40px 22px 0; }
-      .faq-item.open .faq-question svg { transform: rotate(45deg); color: var(--mint-dark); }
-
-      .final-cta { position: relative; overflow: hidden; color: var(--white); background: var(--ink); }
-      .final-cta::before { content: ""; position: absolute; width: 540px; height: 540px; right: -70px; top: -230px; border-radius: 50%; border: 1px solid rgba(127,208,187,.22); box-shadow: 0 0 0 45px rgba(127,208,187,.04), 0 0 0 90px rgba(127,208,187,.025); }
-      .final-cta .wrap { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 35px; }
-      .final-cta h2 { max-width: 640px; margin: 0; font-size: clamp(35px, 5vw, 59px); line-height: .97; letter-spacing: -.06em; }
-      .final-cta h2 span { color: var(--mint-light); }
-      .final-cta .button { flex: 0 0 auto; padding: 18px 27px; }
-      .final-cta-copy { display: flex; flex-direction: column; align-items: start; gap: 28px; }
-      .final-cta-card { flex: 0 0 auto; width: 248px; height: auto; border-radius: 22px; box-shadow: 0 26px 60px rgba(0,0,0,.3); transform: rotate(-2.5deg); }
-
-      footer { padding: 51px 0 26px; color: #c3d3d2; background: #04131e; }
-      .footer-main { display: flex; align-items: start; justify-content: space-between; gap: 50px; padding-bottom: 57px; }
-      .footer-brand { max-width: 240px; }
-      .footer-brand img { width: 146px; height: auto; margin-bottom: 17px; }
-      .footer-brand p { margin: 0; color: #7f9aa0; font-size: 12px; line-height: 1.65; }
-      .footer-links { display: flex; gap: clamp(40px, 8vw, 110px); }
-      .footer-column h4 { margin: 0 0 18px; color: var(--white); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; }
-      .footer-column a { display: block; margin-bottom: 12px; color: #7f9aa0; font-size: 12px; }
-      .footer-column a:hover { color: var(--mint-light); }
-
-      .modal { position: fixed; z-index: 40; inset: 0; display: none; place-items: center; padding: 24px; background: rgba(4,19,30,.77); backdrop-filter: blur(8px); }
-      .modal.visible { display: grid; }
-      .modal-card { position: relative; width: min(530px, 100%); padding: 34px; border-radius: 22px; background: var(--white); box-shadow: 0 35px 100px rgba(0,0,0,.25); }
-      .modal-card h2 { margin: 0 0 9px; font-size: 29px; letter-spacing: -.055em; }
-      .modal-card > p { margin: 0 0 25px; color: var(--muted); font-size: 13px; line-height: 1.6; }
-      .modal-close { position: absolute; top: 17px; right: 17px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; color: var(--ink); background: #eef6f4; }
-      .contact-list { display: grid; gap: 12px; }
-      .contact { display: flex; align-items: center; gap: 14px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 14px; background: #fbfefd; transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
-      .contact:hover { border-color: var(--mint); transform: translateY(-2px); box-shadow: 0 12px 26px rgba(8,40,52,.1); }
-      .contact-icon { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border-radius: 50%; color: #0d4a3e; background: #cfe6de; }
-      .contact-icon svg { width: 22px; }
-      .contact-text strong { display: block; font-size: 14px; letter-spacing: -.02em; }
-      .contact-text span { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
-      .contact-go { margin-left: auto; color: var(--mint-dark); }
-      .contact-go svg { width: 17px; }
-      .modal-plan { display: inline-block; margin: 0 0 4px; padding: 7px 14px; border-radius: 999px; color: var(--mint-dark); background: var(--mint-tint); font-size: 12px; font-weight: 850; }
-      .modal-note { margin: 18px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.6; }
-
-      .reveal { opacity: 0; transform: translateY(22px); transition: opacity .65s ease, transform .65s ease; }
-      .reveal.shown { opacity: 1; transform: none; }
-      @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } .reveal { opacity: 1; transform: none; } }
-
-      @media (max-width: 900px) {
-        .nav-menu, .nav-actions { display: none; }
-        .menu-toggle { display: grid; place-items: center; }
-        .site-header.menu-open { background: rgba(4,19,30,.98); }
-        .site-header.menu-open .nav { height: auto; min-height: 82px; flex-wrap: wrap; }
-        .site-header.menu-open .nav-menu, .site-header.menu-open .nav-actions { display: flex; width: 100%; }
-        .site-header.menu-open .nav-menu { flex-direction: column; align-items: start; gap: 0; padding: 14px 0 11px; border-top: 1px solid rgba(255,255,255,.15); }
-        .site-header.menu-open .nav-menu a { width: 100%; padding: 13px 0; }
-        .site-header.menu-open .nav-actions { padding-bottom: 23px; }
-        .hero { min-height: 750px; }
-        .hero-card { right: 3%; bottom: 99px; transform: scale(.8); transform-origin: bottom right; }
-        .showcase-grid, .testimonial-grid, .faq-layout { grid-template-columns: 1fr; gap: 50px; }
-        .showcase-visual { max-width: 620px; margin-inline: auto; }
-        .showcase-visual::before { right: -20px; }
-        .showcase-phone { left: -10px; }
-        .metric-card { right: -8px; }
-        .final-cta .wrap { align-items: start; flex-direction: column; }
-        .final-cta-card { align-self: center; }
-        .faq-layout { gap: 45px; }
-        .quote-visual { max-width: 590px; }
-      }
-      @media (max-width: 680px) {
-        .wrap { width: min(var(--max), calc(100% - 34px)); }
-        .brand, .brand img { width: 130px; }
-        .hero { min-height: 850px; align-items: start; }
-        .hero .wrap { padding-top: 124px; }
-        .hero::before { background-position: 70% center; }
-        .hero h1 { font-size: clamp(44px, 14vw, 65px); }
-        .hero-copy > p { font-size: 16px; }
-        .hero-actions { align-items: start; flex-direction: column; gap: 19px; }
-        .hero-note { margin-top: 38px; }
-        .hero-card { display: none; }
-        .section { padding: 78px 0; }
-        .feature-grid, .plan-grid { grid-template-columns: 1fr; }
-        .feature-card { min-height: auto; }
-        .icon-box { margin-bottom: 24px; }
-        .showcase-visual { padding-bottom: 0; }
-        .showcase-visual::before { display: none; }
-        .showcase-phone { left: auto; right: 14px; bottom: -28px; width: 112px; }
-        .metric-card { position: relative; right: auto; bottom: auto; width: 100%; margin-top: 46px; }
-        .step-shot { max-width: 100%; }
-        .final-cta-card { width: 100%; max-width: 230px; transform: none; }
-        .step-grid { grid-template-columns: 1fr; gap: 42px; margin-top: 45px; }
-        .step { padding: 0; }
-        .step:not(:last-child)::after { top: 70px; right: auto; left: 29px; width: 1px; height: 32px; }
-        .plans-head, .final-cta .wrap { align-items: start; flex-direction: column; }
-        .quote-visual { min-height: 350px; }
-        .quote-visual img { width: 84%; height: 330px; }
-        .quote-visual::before { inset: 24px 0 24px 52%; }
-        .footer-main { align-items: start; flex-direction: column; }
-        .footer-links { width: 100%; justify-content: space-between; gap: 20px; }
-        .modal-card { padding: 29px 22px 24px; }
-      }
-    </style>
+    <link rel="preload" href="/fonts/michroma-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" as="image" href="/login-photo.jpg" />
+    <link rel="stylesheet" href="/landing/landing.css" />
   </head>
   <body>
     <header class="site-header" id="site-header">
       <div class="wrap nav">
-        <a class="brand" href="#inicio" aria-label="GymPASS inicio"><img src="/gympass-logo-white.svg" alt="GymPASS" width="152" height="36" /></a>
+        <a class="brand" href="#inicio" aria-label="GymPASS inicio"><img src="/gympass-logo-white.svg" alt="GymPASS" width="128" height="31" /></a>
         <nav class="nav-menu" aria-label="Navegación principal">
-          <a href="#solucion">La solución</a><a href="#como-funciona">Cómo funciona</a><a href="#planes">Planes</a><a href="#faq">Preguntas</a>
+          <a href="#solucion">Solución</a><a href="#como-funciona">Cómo funciona</a><a href="#app">App</a><a href="#planes">Planes</a><a href="#faq">Preguntas</a>
         </nav>
-        <div class="nav-actions"><a class="login-link" href="https://gympass.site/">Iniciar sesión</a><button class="button" data-open-modal>Solicitar demo <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button></div>
-        <button class="menu-toggle" id="menu-toggle" aria-label="Abrir menú" aria-expanded="false"><svg viewBox="0 0 24 24" width="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
+        <div class="nav-actions">
+          <a class="login-link" href="https://gympass.site/">Iniciar sesión</a>
+          <button class="button" data-open-modal><span class="texto-largo">Solicitar </span>Demo <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button>
+        </div>
+        <button class="menu-toggle" id="menu-toggle" aria-label="Abrir menú" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
       </div>
     </header>
 
     <main>
-      <section class="hero" id="inicio">
+      <!-- Hero encadenado al scroll: cuatro palabras y, al final, el enunciado de marca. -->
+      <div id="hero-track">
+        <section class="hero" id="inicio">
+          <img class="hero-photo" src="/login-photo.jpg" alt="Recepción de un gimnasio con GymPASS abierto en una tablet" fetchpriority="high" decoding="async" />
+          <div class="hero-veil" aria-hidden="true"></div>
+          <div class="hero-grain" aria-hidden="true"></div>
+          <div id="hero-blackout" aria-hidden="true"></div>
+
+          <div class="hero-words" aria-hidden="true">
+            <div class="hero-word">Cada</div>
+            <div class="hero-word">Entrada</div>
+            <div class="hero-word">Bajo</div>
+            <div class="hero-word">Control</div>
+          </div>
+
+          <div class="hero-statement" id="hero-statement">
+            <div class="hero-statement-inner">
+              <h1><span class="l1">Tu gimnasio</span><span class="l2">En movimiento</span></h1>
+              <p>Accesos, socios y caja en un solo sistema. Tú te dedicas a tu comunidad.</p>
+              <div class="hero-actions">
+                <button class="button" data-open-modal>Quiero una demo <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button>
+                <a class="button ghost" href="#solucion">Ver la plataforma <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5" /></svg></a>
+              </div>
+              <div class="hero-meta">
+                <span><b>4</b> frentes de operación</span>
+                <span>Funciona <b>sin internet</b></span>
+                <span>Web, escritorio y <b>Android</b></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-scroll" id="hero-scroll" aria-hidden="true"><i></i>Scroll</div>
+        </section>
+      </div>
+
+      <!-- Los cuatro frentes: lista a la izquierda, detalle y captura a la derecha. -->
+      <section class="slab" id="solucion">
         <div class="wrap">
-          <div class="hero-copy reveal shown">
-            <span class="eyebrow">Gestión que te pone en movimiento</span>
-            <h1>Tu gimnasio.<br /><em>Más fuerte.</em><br />Más simple.</h1>
-            <p>GymPASS reúne accesos, socios y pagos en un solo lugar para que puedas dedicarte a lo que realmente importa: hacer crecer tu comunidad.</p>
-            <div class="hero-actions"><button class="button" data-open-modal>Quiero una demo <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button><a class="play-link" href="#como-funciona"><span class="play-icon"><svg viewBox="0 0 12 14" fill="currentColor"><path d="m1 1 10 6-10 6V1Z" /></svg></span>Descubre cómo funciona</a></div>
-            <div class="hero-note"><div class="avatars" aria-hidden="true"><span class="avatar one">MT</span><span class="avatar two">JR</span><span class="avatar three">LV</span></div><span>La herramienta que ya acompaña a gimnasios que no paran.</span></div>
+          <div class="slab-head reveal">
+            <p class="eyebrow">Una sola plataforma <i></i><span>GymPASS</span></p>
+            <h2 class="section-title">Cuatro frentes<br />de tu operación</h2>
+            <p class="section-lead">Recepción, control, caja y configuración. Cada frente resuelve una parte del día del gimnasio y todos comparten la misma información, actualizada al instante.</p>
           </div>
-          <aside class="hero-card" aria-label="Actividad en vivo"><div class="hero-card-top"><span><i class="live-dot"></i> EN VIVO</span><span>HOY, 08:42</span></div><strong>128</strong><p>personas entrenando ahora</p><div class="mini-bars"><i></i><i></i><i></i><i></i><i></i><i></i></div></aside>
+
+          <div class="frentes">
+            <div class="frente-list reveal" role="tablist" aria-label="Frentes de la plataforma">
+              <button class="frente-row" role="tab" id="frente-tab-1" aria-controls="frente-1" aria-selected="true"><small>01</small><strong>Recepción</strong><em>→</em></button>
+              <button class="frente-row" role="tab" id="frente-tab-2" aria-controls="frente-2" aria-selected="false"><small>02</small><strong>Panel en vivo</strong><em>→</em></button>
+              <button class="frente-row" role="tab" id="frente-tab-3" aria-controls="frente-3" aria-selected="false"><small>03</small><strong>Caja e informes</strong><em>→</em></button>
+              <button class="frente-row" role="tab" id="frente-tab-4" aria-controls="frente-4" aria-selected="false"><small>04</small><strong>Configuración</strong><em>→</em></button>
+              <p class="frente-cta"><button class="arrow-link" data-open-modal>Verlo en una demo <em>→</em></button></p>
+            </div>
+
+            <div class="frente-detail reveal">
+              <div class="frente-panel" id="frente-1" role="tabpanel" aria-labelledby="frente-tab-1" tabindex="0">
+                <p class="frente-tag">Frente 01 <i></i><span>Accesos</span></p>
+                <h3>Credenciales que abren la puerta</h3>
+                <p>Cada socio lleva su credencial con código QR. La recepción registra entradas y salidas en segundos, con aviso sonoro y el motivo claro cuando un acceso se rechaza.</p>
+                <ul class="frente-specs">
+                  <li><span>Tiempo por acceso</span><b>Segundos</b></li>
+                  <li><span>Sin conexión</span><b>Sigue registrando</b></li>
+                  <li><span>Credencial</span><b>QR por socio</b></li>
+                </ul>
+                <figure class="shot-frame">
+                  <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+                  <div class="shot-stage"><img src="/landing/paso-credencial.png" width="440" height="244" loading="lazy" alt="Lista de credenciales QR de GymPASS con el nombre y el documento de cada socio" /></div>
+                </figure>
+              </div>
+
+              <div class="frente-panel" id="frente-2" role="tabpanel" aria-labelledby="frente-tab-2" tabindex="0" hidden>
+                <p class="frente-tag">Frente 02 <i></i><span>Control</span></p>
+                <h3>Quién está dentro, ahora</h3>
+                <p>El tablero del día muestra quién entrena, desde qué hora y cuánto lleva. Llegadas, salidas y entradas rechazadas se actualizan solas, estés en el mostrador o fuera del gimnasio.</p>
+                <ul class="frente-specs">
+                  <li><span>Actualización</span><b>En vivo</b></li>
+                  <li><span>Alcance</span><b>Todo el equipo</b></li>
+                  <li><span>Historial</span><b>Completo</b></li>
+                </ul>
+                <figure class="shot-frame">
+                  <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+                  <div class="shot-stage"><img src="/landing/panel.png" width="1440" height="836" loading="lazy" alt="Panel de GymPASS: quiénes están dentro ahora, con su hora de entrada, y el resumen de llegadas y salidas del día" /></div>
+                </figure>
+              </div>
+
+              <div class="frente-panel" id="frente-3" role="tabpanel" aria-labelledby="frente-tab-3" tabindex="0" hidden>
+                <p class="frente-tag">Frente 03 <i></i><span>Dinero</span></p>
+                <h3>La caja cuadrada cada noche</h3>
+                <p>Cobros, planes y renovaciones en el mismo lugar que los accesos. El informe del período llega con los ingresos, las ventas y el ticket promedio, sin armar nada a mano.</p>
+                <ul class="frente-specs">
+                  <li><span>Cierre</span><b>Por período</b></li>
+                  <li><span>Incluye</span><b>Ventas y ticket</b></li>
+                  <li><span>Renovaciones</span><b>Con aviso</b></li>
+                </ul>
+                <figure class="shot-frame">
+                  <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+                  <div class="shot-stage"><img src="/landing/paso-informes.png" width="612" height="266" loading="lazy" alt="Informe de caja de GymPASS con los ingresos del período, las ventas y el ticket promedio" /></div>
+                </figure>
+              </div>
+
+              <div class="frente-panel" id="frente-4" role="tabpanel" aria-labelledby="frente-tab-4" tabindex="0" hidden>
+                <p class="frente-tag">Frente 04 <i></i><span>Tu medida</span></p>
+                <h3>El gimnasio se configura una vez</h3>
+                <p>Nombre, aforo, zona horaria, planes y permisos del equipo. Lo ajustas al principio y la plataforma trabaja con las reglas de tu gimnasio, no al revés.</p>
+                <ul class="frente-specs">
+                  <li><span>Puesta en marcha</span><b>El mismo día</b></li>
+                  <li><span>Permisos</span><b>Por persona</b></li>
+                  <li><span>Respaldos</span><b>Automáticos</b></li>
+                </ul>
+                <figure class="shot-frame">
+                  <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+                  <div class="shot-stage"><img src="/landing/paso-configuracion.png" width="480" height="267" loading="lazy" alt="Pantalla de configuración de GymPASS con el nombre del gimnasio, el aforo máximo y la zona horaria" /></div>
+                </figure>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section class="section features" id="solucion">
-        <div class="wrap"><div class="section-heading reveal"><span class="eyebrow">Todo en un mismo lugar</span><h2>Menos administración.<br />Más energía para tu gimnasio.</h2><p>Una plataforma pensada para equipos reales: fácil de usar, rápida de aprender y lista para acompañar tu ritmo.</p></div>
-          <div class="feature-grid">
-            <article class="feature-card reveal"><div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10m5 10V4m6 16v-7m5 7V7" /><path d="M2 20h20" /></svg></div><h3>Decide con claridad</h3><p>Entiende qué pasa en tu gimnasio con información simple y actualizada al instante.</p></article>
-            <article class="feature-card reveal"><div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3h5v5M8 21H3v-5M21 3l-7 7M3 21l7-7" /><circle cx="12" cy="12" r="3" /></svg></div><h3>Accesos sin fricción</h3><p>Registra entradas y salidas en segundos. Tus socios entran y tu equipo respira.</p></article>
-            <article class="feature-card reveal"><div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5m0 14h16" /><path d="m7 15 3-4 3 2 5-7" /><path d="M18 6h1v1" /></svg></div><h3>Crece a tu manera</h3><p>Organiza socios, planes y cobros desde una sola vista que se adapta a tu operación.</p></article>
+      <section class="slab ink-2" id="como-funciona">
+        <div class="wrap">
+          <div class="slab-head reveal">
+            <p class="eyebrow">Así de simple <i></i><span>Puesta en marcha</span></p>
+            <h2 class="section-title">Empieza en tres<br />movimientos</h2>
+            <p class="section-lead">Tu equipo ya sabe de gimnasios. GymPASS se encarga de que la tecnología no estorbe.</p>
+          </div>
+          <div class="step-grid">
+            <article class="step reveal">
+              <div class="step-number">01</div>
+              <h3>Configura tu espacio</h3>
+              <p>Personaliza tu gimnasio, tus planes y los permisos de tu equipo en minutos.</p>
+            </article>
+            <article class="step reveal">
+              <div class="step-number">02</div>
+              <h3>Invita a tu comunidad</h3>
+              <p>Carga tus socios y empieza a registrar cada visita con credenciales digitales.</p>
+            </article>
+            <article class="step reveal">
+              <div class="step-number">03</div>
+              <h3>Hazlo crecer</h3>
+              <p>Usa los datos de tu operación para tomar mejores decisiones cada semana.</p>
+            </article>
           </div>
         </div>
       </section>
 
-      <section class="section showcase"><div class="wrap showcase-grid"><div class="showcase-visual reveal"><div class="showcase-frame"><img class="showcase-panel" src="/landing/panel.png" width="1440" height="836" loading="lazy" alt="Panel de GymPASS: quiénes están dentro ahora, con su hora de entrada, y el resumen de llegadas y salidas del día" /><img class="showcase-phone" src="/landing/movil.png" width="390" height="656" loading="lazy" alt="GymPASS en el teléfono, con el resumen del día y el botón para registrar una entrada o salida" /></div><div class="metric-card"><small>Retención mensual</small><strong>+24%</strong><span>comparado con el mes anterior</span></div></div><div class="section-heading reveal"><span class="eyebrow">La diferencia se nota</span><h2>La operación bajo control. El equipo enfocado.</h2><p>Desde la recepción hasta la dirección, GymPASS le da a cada persona la información que necesita en el momento justo.</p><ul class="check-list"><li><span class="check"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m3 8 3 3 7-7" /></svg></span>Registra accesos incluso cuando no hay internet.</li><li><span class="check"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m3 8 3 3 7-7" /></svg></span>Conoce a tus socios y su progreso.</li><li><span class="check"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m3 8 3 3 7-7" /></svg></span>Protege tus datos con respaldos automáticos.</li></ul></div></div></section>
+      <section class="slab" id="app">
+        <div class="wrap app-grid">
+          <div class="reveal">
+            <p class="eyebrow">En el teléfono <i></i><span>Y en el escritorio</span></p>
+            <h2 class="section-title">GymPASS<br />donde estés</h2>
+            <p class="section-lead">La misma información del mostrador, en la mano de quien dirige. Abre el navegador, instala la aplicación de escritorio o lleva el Android contigo.</p>
+            <ul class="app-list">
+              <li><small>01</small><div><strong>Registra desde el móvil</strong><p>Entradas y salidas con el teléfono, sin ocupar la computadora de recepción.</p></div></li>
+              <li><small>02</small><div><strong>El resumen del día</strong><p>Cuántos entrenan ahora, quién llegó y qué se cobró, en una sola pantalla.</p></div></li>
+              <li><small>03</small><div><strong>Funciona sin conexión</strong><p>Si se cae el internet sigue registrando y sincroniza solo cuando vuelve.</p></div></li>
+            </ul>
+          </div>
+          <div class="app-phone reveal">
+            <img src="/landing/movil.png" width="390" height="656" loading="lazy" alt="GymPASS en el teléfono, con el resumen del día y el botón para registrar una entrada o salida" />
+          </div>
+        </div>
+      </section>
 
-      <section class="section steps" id="como-funciona"><div class="wrap"><div class="section-heading reveal"><span class="eyebrow">Así de simple</span><h2>Empieza en tres movimientos.</h2><p>Tu equipo ya sabe de gimnasios. GymPASS se encarga de que la tecnología no estorbe.</p></div><div class="step-grid"><article class="step reveal"><div class="step-number">01</div><h3>Configura tu espacio</h3><p>Personaliza tu gimnasio, tus planes y los permisos de tu equipo en minutos.</p><img class="step-shot" src="/landing/paso-configuracion.png" width="480" height="267" loading="lazy" alt="Pantalla de configuración de GymPASS con el nombre del gimnasio, el aforo máximo y la zona horaria" /></article><article class="step reveal"><div class="step-number">02</div><h3>Invita a tu comunidad</h3><p>Carga tus socios y empieza a registrar cada visita con credenciales digitales.</p><img class="step-shot" src="/landing/paso-credencial.png" width="440" height="244" loading="lazy" alt="Lista de credenciales QR de GymPASS con el nombre y el documento de cada socio" /></article><article class="step reveal"><div class="step-number">03</div><h3>Hazlo crecer</h3><p>Usa los datos de tu operación para tomar mejores decisiones cada semana.</p><img class="step-shot" src="/landing/paso-informes.png" width="612" height="266" loading="lazy" alt="Informe de caja de GymPASS con los ingresos del período, las ventas y el ticket promedio" /></article></div></div></section>
+      <section class="slab ink-3" id="planes">
+        <div class="wrap">
+          <div class="slab-head reveal">
+            <p class="eyebrow">Planes <i></i><span>Precios en bolivianos</span></p>
+            <h2 class="section-title">Elige cómo<br />quieres<br />trabajar</h2>
+            <p class="section-lead">Todos los planes están pensados para que tu gimnasio funcione mejor. Elige entre gestión conectada o una instalación local.</p>
+          </div>
+          <div class="plan-grid">
+            <article class="plan reveal">
+              <h3>Plan mensual</h3>
+              <p>Gestión conectada para operar con libertad desde cualquier lugar.</p>
+              <div class="price"><strong>190 Bs</strong><span>/ mes</span></div>
+              <a class="button" href="#contacto" data-open-modal data-plan="Plan mensual · 190 Bs al mes" data-mensaje="Hola, quiero el plan mensual de GymPASS, de 190 Bs al mes.">Comenzar ahora</a>
+              <ul>
+                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Acceso desde todos tus dispositivos</li>
+                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Datos sincronizados en la nube</li>
+                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Soporte y actualizaciones</li>
+              </ul>
+            </article>
+            <article class="plan popular reveal">
+              <span class="popular-label">Más conveniente</span>
+              <h3>Plan anual</h3>
+              <p>La experiencia completa de GymPASS con el mejor valor para tu negocio.</p>
+              <div class="price"><strong>1.500 Bs</strong><span>/ año</span></div>
+              <a class="button" href="#contacto" data-open-modal data-plan="Plan anual · 1.500 Bs al año" data-mensaje="Hola, quiero el plan anual de GymPASS, de 1.500 Bs al año.">Elegir plan anual</a>
+              <ul>
+                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Acceso desde todos tus dispositivos</li>
+                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Información disponible cuando quieras</li>
+                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Respaldos y sincronización automática</li>
+              </ul>
+            </article>
+            <article class="plan reveal">
+              <h3>Pago único local</h3>
+              <p>Una instalación independiente para trabajar en un único dispositivo.</p>
+              <div class="price"><strong>2.500 Bs</strong><span>único</span></div>
+              <a class="button" href="#contacto" data-open-modal data-plan="Pago único local · 2.500 Bs" data-mensaje="Hola, quiero la instalación local de GymPASS, de 2.500 Bs en un pago único.">Solicitar instalación</a>
+              <ul>
+                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Uso local en un solo dispositivo</li>
+                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Ideal para operar sin conexión</li>
+                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Sin pagos mensuales</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
 
-      <section class="section plans" id="planes"><div class="wrap"><div class="plans-head"><div class="section-heading reveal"><span class="eyebrow">Planes para avanzar</span><h2>Elige cómo quieres trabajar.</h2><p>Todos los planes están pensados para que tu gimnasio funcione mejor. Elige entre gestión conectada o una instalación local.</p></div></div><div class="plan-grid"><article class="plan reveal"><h3>Plan mensual</h3><p>Gestión conectada para operar con libertad desde cualquier lugar.</p><div class="price"><strong>190 Bs</strong><span>/ mes</span></div><a class="button" href="#contacto" data-open-modal data-plan="Plan mensual · 190 Bs al mes" data-mensaje="Hola, quiero el plan mensual de GymPASS, de 190 Bs al mes.">Comenzar ahora</a><div class="plan-foot"><ul><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Acceso desde todos tus dispositivos</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Datos sincronizados en la nube</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Soporte y actualizaciones</li></ul></div></article><article class="plan popular reveal"><span class="popular-label">Más conveniente</span><h3>Plan anual</h3><p>La experiencia completa de GymPASS con el mejor valor para tu negocio.</p><div class="price"><strong>1.500 Bs</strong><span>/ año</span></div><a class="button" href="#contacto" data-open-modal data-plan="Plan anual · 1.500 Bs al año" data-mensaje="Hola, quiero el plan anual de GymPASS, de 1.500 Bs al año.">Elegir plan anual</a><div class="plan-foot"><ul><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Acceso desde todos tus dispositivos</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Información disponible cuando quieras</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Respaldos y sincronización automática</li></ul></div></article><article class="plan reveal"><h3>Pago único local</h3><p>Una instalación independiente para trabajar en un único dispositivo.</p><div class="price"><strong>2.500 Bs</strong><span>único</span></div><a class="button" href="#contacto" data-open-modal data-plan="Pago único local · 2.500 Bs" data-mensaje="Hola, quiero la instalación local de GymPASS, de 2.500 Bs en un pago único.">Solicitar instalación</a><div class="plan-foot"><ul><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Uso local en un solo dispositivo</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Ideal para operar sin conexión</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 3 3 7-7" /></svg>Sin pagos mensuales</li></ul></div></article></div></div></section>
+      <section class="slab">
+        <div class="wrap quote-grid">
+          <div class="reveal">
+            <p class="eyebrow">No lo decimos nosotros <i></i><span>Lo dicen los gimnasios</span></p>
+            <blockquote class="quote">“Ahora sé qué pasa en mi gimnasio incluso cuando no estoy ahí. Eso cambió por completo mi forma de dirigir.”</blockquote>
+            <div class="quote-author">
+              <span class="author-pic" aria-hidden="true">MT</span>
+              <div><strong>Mariana Torres</strong><span>Directora · Atlas Gym</span></div>
+            </div>
+          </div>
+          <div class="metric reveal">
+            <small>Retención mensual</small>
+            <strong>+24%</strong>
+            <span>comparado con el mes anterior</span>
+          </div>
+        </div>
+      </section>
 
-      <section class="section testimonial"><div class="wrap testimonial-grid"><div class="reveal"><span class="eyebrow">Historias que motivan</span><blockquote class="quote">“Ahora sé qué pasa en mi gimnasio incluso cuando no estoy ahí. Eso cambió por completo mi forma de dirigir.”</blockquote><div class="quote-author"><span class="author-pic" aria-hidden="true">MT</span><div><strong>Mariana Torres</strong><span>Directora · Atlas Gym</span></div></div></div><div class="quote-visual reveal"><img src="/login-photo.jpg" alt="Equipo trabajando en la recepción de un gimnasio" /></div></div></section>
+      <section class="slab ink-2" id="faq">
+        <div class="wrap faq-layout">
+          <div class="reveal">
+            <p class="eyebrow">¿Tienes dudas? <i></i><span>Preguntas frecuentes</span></p>
+            <h2 class="section-title">Todo claro<br />antes de<br />empezar</h2>
+            <p class="section-lead">Si no encuentras lo que buscas, nuestro equipo está listo para ayudarte.</p>
+            <button class="button ghost" data-open-modal>Hablar con nosotros <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button>
+          </div>
+          <div class="faq-list reveal">
+            <div class="faq-item open">
+              <button class="faq-question" aria-expanded="true">¿Necesito instalar algo?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+              <div class="faq-answer"><div><p>No necesariamente. Puedes usar GymPASS desde tu navegador y, si lo necesitas, también contamos con una aplicación de escritorio para trabajar con más comodidad.</p></div></div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-question" aria-expanded="false">¿Puedo importar mis socios actuales?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+              <div class="faq-answer"><div><p>Sí. Te ayudamos a cargar tu base actual para que puedas empezar sin perder tu historial ni el trabajo que ya has hecho.</p></div></div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-question" aria-expanded="false">¿Qué pasa si me quedo sin internet?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+              <div class="faq-answer"><div><p>GymPASS puede seguir registrando accesos sin conexión y sincroniza la información automáticamente cuando tu conexión vuelve.</p></div></div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-question" aria-expanded="false">¿Cuánto tarda la puesta en marcha?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+              <div class="faq-answer"><div><p>La mayoría de los gimnasios puede comenzar el mismo día. El tiempo depende de la cantidad de socios y del nivel de personalización que necesites.</p></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <section class="section faq" id="faq"><div class="wrap faq-layout"><div class="section-heading reveal"><span class="eyebrow">¿Tienes dudas?</span><h2>Todo claro antes de empezar.</h2><p>Si no encuentras lo que buscas, nuestro equipo está listo para ayudarte.</p><a class="button ghost" href="#contacto">Hablar con nosotros <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10h11M10 5l5 5-5 5" /></svg></a></div><div class="faq-list reveal"><div class="faq-item open"><button class="faq-question">¿Necesito instalar algo?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" /></svg></button><div class="faq-answer">No necesariamente. Puedes usar GymPASS desde tu navegador y, si lo necesitas, también contamos con una aplicación de escritorio para trabajar con más comodidad.</div></div><div class="faq-item"><button class="faq-question">¿Puedo importar mis socios actuales?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" /></svg></button><div class="faq-answer">Sí. Te ayudamos a cargar tu base actual para que puedas empezar sin perder tu historial ni el trabajo que ya has hecho.</div></div><div class="faq-item"><button class="faq-question">¿Qué pasa si me quedo sin internet?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" /></svg></button><div class="faq-answer">GymPASS puede seguir registrando accesos sin conexión y sincroniza la información automáticamente cuando tu conexión vuelve.</div></div><div class="faq-item"><button class="faq-question">¿Cuánto tarda la puesta en marcha?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" /></svg></button><div class="faq-answer">La mayoría de los gimnasios puede comenzar el mismo día. El tiempo depende de la cantidad de socios y del nivel de personalización que necesites.</div></div></div></div></section>
-
-      <section class="section final-cta" id="contacto"><div class="wrap"><div class="final-cta-copy"><h2>Tu próximo gran <span>avance</span> empieza hoy.</h2><button class="button" data-open-modal>Solicitar una demo <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button></div><img class="final-cta-card" src="/landing/credencial.svg" width="638" height="1012" loading="lazy" alt="Credencial de socio emitida por GymPASS, con el plan, el nombre y el código QR de entrada" /></div></section>
+      <section class="slab" id="contacto">
+        <div class="wrap cta-grid">
+          <div class="reveal">
+            <p class="eyebrow">Demo sin compromiso <i></i><span>Te escribimos hoy</span></p>
+            <h2>Tu próximo gran<br /><b>avance</b><br />empieza hoy</h2>
+            <button class="button" data-open-modal>Solicitar una demo <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button>
+          </div>
+          <img class="cta-card reveal" src="/landing/credencial.svg" width="638" height="1012" loading="lazy" alt="Credencial de socio emitida por GymPASS, con el plan, el nombre y el código QR de entrada" />
+        </div>
+      </section>
     </main>
 
-      <footer><div class="wrap"><div class="footer-main"><div class="footer-brand"><img src="/gympass-logo-white.svg" alt="GymPASS" width="146" height="35" /><p>La plataforma que convierte la gestión de tu gimnasio en movimiento.</p></div><div class="footer-links"><div class="footer-column"><h4>Producto</h4><a href="#solucion">La solución</a><a href="#planes">Planes</a><a href="#como-funciona">Cómo funciona</a></div><div class="footer-column"><h4>Compañía</h4><a href="#contacto">Contacto</a><a href="#faq">Ayuda</a><a href="/privacidad.html">Privacidad</a></div><div class="footer-column"><h4>Social</h4><a href="https://www.instagram.com/gympassbo/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@gympass.bo" target="_blank" rel="noopener">TikTok</a></div></div></div></div></footer>
+    <footer>
+      <div class="wrap">
+        <p class="footer-hash">#TuGimnasioEnMovimiento</p>
+        <div class="footer-main">
+          <div class="footer-brand">
+            <img src="/gympass-logo-white.svg" alt="GymPASS" width="130" height="31" />
+            <p>La plataforma que convierte la gestión de tu gimnasio en movimiento.</p>
+          </div>
+          <div class="footer-links">
+            <div class="footer-column">
+              <h4>Producto</h4>
+              <a href="#solucion">La solución <em>→</em></a>
+              <a href="#como-funciona">Cómo funciona <em>→</em></a>
+              <a href="#app">La app <em>→</em></a>
+              <a href="#planes">Planes <em>→</em></a>
+            </div>
+            <div class="footer-column">
+              <h4>Compañía</h4>
+              <a href="#contacto">Contacto <em>→</em></a>
+              <a href="#faq">Ayuda <em>→</em></a>
+              <a href="/privacidad.html">Privacidad <em>→</em></a>
+              <a href="https://gympass.site/">Iniciar sesión <em>→</em></a>
+            </div>
+            <div class="footer-column">
+              <h4>Redes</h4>
+              <a href="https://www.instagram.com/gympassbo/" target="_blank" rel="noopener">Instagram <em>↗</em></a>
+              <a href="https://www.tiktok.com/@gympass.bo" target="_blank" rel="noopener">TikTok <em>↗</em></a>
+              <a href="https://wa.me/59162629717" target="_blank" rel="noopener">WhatsApp <em>↗</em></a>
+            </div>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 GymPASS · Bolivia</span>
+          <span>Accesos · Socios · Caja</span>
+        </div>
+      </div>
+    </footer>
 
-    <div class="modal" id="demo-modal" aria-hidden="true"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" data-close-modal aria-label="Cerrar"><svg viewBox="0 0 24 24" width="17" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18" /></svg></button><h2 id="modal-title">Hablemos de tu gimnasio.</h2>
-      <p class="modal-plan" id="modal-plan" hidden></p><p id="modal-lead">Escríbenos por WhatsApp y coordinamos una demo cuando mejor te venga.</p><div class="contact-list"><a class="contact" href="https://wa.me/59162629717" data-wa="59162629717" target="_blank" rel="noopener"><span class="contact-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.87 9.87 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.26.86 5.82 2.41a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07s.89 2.4 1.01 2.56c.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.11-.23-.17-.48-.29Z"/></svg></span><span class="contact-text"><strong>Diego Vargas</strong><span>+591 62629717</span></span><span class="contact-go"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" /></svg></span></a><a class="contact" href="https://wa.me/59176738942" data-wa="59176738942" target="_blank" rel="noopener"><span class="contact-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.87 9.87 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.26.86 5.82 2.41a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07s.89 2.4 1.01 2.56c.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.11-.23-.17-.48-.29Z"/></svg></span><span class="contact-text"><strong>Mateo Bazoberry</strong><span>+591 76738942</span></span><span class="contact-go"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" /></svg></span></a></div><p class="modal-note">Cuéntanos el nombre de tu gimnasio y cuántos socios manejas: así llegamos a la llamada con algo preparado.</p></div></div>
+    <div class="modal" id="demo-modal" aria-hidden="true">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <button class="modal-close" data-close-modal aria-label="Cerrar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
+        <h2 id="modal-title">Hablemos de tu gimnasio</h2>
+        <p class="modal-plan" id="modal-plan" hidden></p>
+        <p id="modal-lead">Escríbenos por WhatsApp y coordinamos una demo cuando mejor te venga.</p>
+        <div class="contact-list">
+          <a class="contact" href="https://wa.me/59162629717" data-wa="59162629717" target="_blank" rel="noopener"><span class="contact-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.87 9.87 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.26.86 5.82 2.41a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07s.89 2.4 1.01 2.56c.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.11-.23-.17-.48-.29Z"/></svg></span><span class="contact-text"><strong>Diego Vargas</strong><span>+591 62629717</span></span><span class="contact-go"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" /></svg></span></a>
+          <a class="contact" href="https://wa.me/59176738942" data-wa="59176738942" target="_blank" rel="noopener"><span class="contact-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.87 9.87 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.26.86 5.82 2.41a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07s.89 2.4 1.01 2.56c.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.11-.23-.17-.48-.29Z"/></svg></span><span class="contact-text"><strong>Mateo Bazoberry</strong><span>+591 76738942</span></span><span class="contact-go"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" /></svg></span></a>
+        </div>
+        <p class="modal-note">Cuéntanos el nombre de tu gimnasio y cuántos socios manejas: así llegamos a la llamada con algo preparado.</p>
+      </div>
+    </div>
 
     <script src="/landing/landing.js" defer></script>
   </body>
