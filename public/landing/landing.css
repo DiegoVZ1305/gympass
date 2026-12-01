@@ -404,7 +404,14 @@ svg { display: block; }
 .step:hover .step-shot img, .step.activo .step-shot img { opacity: 1; transform: scale(1); }
 
 /* ---------- App ---------- */
-.app-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 64px; align-items: center; }
+.app-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+  grid-template-areas: "cabeza telefono" "lista telefono";
+  gap: 0 64px; align-items: center; align-content: center;
+}
+.app-cabeza { grid-area: cabeza; }
+.app-list { grid-area: lista; }
+.app-phone { grid-area: telefono; }
 .app-list { list-style: none; margin: 46px 0 0; padding: 0; border-top: 1px solid var(--line); }
 .app-list li { display: grid; grid-template-columns: 34px 1fr; gap: 18px; padding: 24px 0; border-bottom: 1px solid var(--line); }
 .app-list small { font-family: var(--brand); font-size: 10px; color: var(--mint); letter-spacing: .1em; }
@@ -422,7 +429,9 @@ svg { display: block; }
   content: ""; position: absolute; inset: -16% -26% auto; height: 72%; z-index: -1;
   background: radial-gradient(closest-side, rgba(14, 255, 199, .22), transparent 75%);
 }
-@media (max-width: 900px) { .app-grid { grid-template-columns: 1fr; gap: 44px; } }
+@media (max-width: 900px) {
+  .app-grid { grid-template-columns: 1fr; grid-template-areas: "cabeza" "telefono" "lista"; gap: 32px 0; }
+}
 
 /* ---------- Planes ---------- */
 .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1px; margin-top: 64px; background: var(--line); border: 1px solid var(--line); }
@@ -622,4 +631,87 @@ footer:hover .footer-cinta-pista { animation-play-state: paused; }
     border-top: 0; padding: 96px 0 44px;
   }
   .con-track #planes > .pin > .pin-wrap { height: 100%; }
+}
+
+/* ---------- Losas ancladas en el telefono ----------
+   En una pantalla estrecha no cabe una losa entera, asi que el anclaje
+   cambia de forma: cada tramo de scroll ensenya UNA parte a pantalla
+   completa en vez de ir sumandolas. El JS lee `--modo` para saberlo. */
+@media (max-width: 919px) and (min-height: 620px) {
+  .con-track .pin-track {
+    --modo: uno;
+    height: calc(var(--pantallas, 3) * 100vh); border-top: 1px solid var(--line);
+  }
+  .con-track .pin-track > .pin {
+    position: sticky; top: 0; height: 100svh; overflow: hidden;
+    border-top: 0; padding: 80px 0 20px;
+  }
+  .con-track .pin-track > .pin > .pin-wrap { height: 100%; }
+  .con-track .pin .section-title { font-size: clamp(1.1rem, .4rem + 3.4vw, 1.7rem); margin-top: 12px; }
+  .con-track .pin .slab-head .section-lead { display: none; }
+
+  /* Las partes se apilan en el mismo hueco y solo se ve la del tramo. */
+  .con-track .pin .step-grid,
+  .con-track .pin .plan-grid,
+  .con-track .pin .app-list {
+    position: relative; display: block; flex: 1; min-height: 0;
+    margin: 22px 0 0; padding: 0; background: none; border: 0;
+  }
+  .con-track .pin [data-paso] {
+    position: absolute; inset: 0; overflow: hidden;
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none; transform: translateY(26px);
+    transition: opacity .4s ease, transform .5s cubic-bezier(.2, .7, .3, 1);
+  }
+  .con-track .pin [data-paso].activo { opacity: 1; pointer-events: auto; transform: none; }
+
+  .con-track .pin .step { border: 1px solid var(--line); padding: 26px 22px; justify-content: center; }
+  .con-track .pin .step h3 { margin-top: 18px; }
+  /* La captura se queda en su proporcion: estirada a lo alto se volvia una
+     mancha pequenya flotando en negro. */
+  .con-track .pin .step-shot { flex: none; aspect-ratio: 16 / 10; margin-top: 22px; }
+  .con-track .pin .step-shot img { opacity: 1; transform: none; object-position: top left; }
+  .con-track .pin .plan { border: 1px solid var(--line); padding: 26px 22px; justify-content: center; }
+  .con-track .pin .plan > p { min-height: 0; }
+
+  /* La app: el telefono en medio y debajo la ventaja del tramo. `stretch` es
+     necesario: con los items centrados la lista se quedaba sin ancho. */
+  .con-track #app .pin-wrap { display: flex; flex-direction: column; align-items: stretch; }
+  .con-track #app .app-cabeza .section-lead { display: none; }
+  .con-track #app .app-phone { margin: 16px 0 0; display: flex; justify-content: center; }
+  .con-track #app .app-phone img { max-height: 42vh; }
+  .con-track #app .app-list { margin-top: 16px; min-height: 108px; }
+  .con-track #app .app-list li { display: grid; grid-template-columns: 30px 1fr; align-content: center; border: 0; padding: 0; }
+
+  /* Frentes: la lista pasa a ser una tira de numeros sobre el detalle. */
+  .con-track #solucion .frentes { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; margin-top: 14px; }
+  .con-track #solucion .frente-list { display: flex; gap: 8px; border-top: 0; }
+  .con-track #solucion .frente-row {
+    display: grid; grid-template-columns: 1fr; justify-items: center; gap: 0;
+    flex: 1; padding: 9px 4px; border: 1px solid var(--line); border-radius: 999px;
+  }
+  .con-track #solucion .frente-row strong,
+  .con-track #solucion .frente-row em,
+  .con-track #solucion .frente-cta { display: none; }
+  .con-track #solucion .frente-row small { font-size: 11px; }
+  .con-track #solucion .frente-row[aria-selected="true"] { border-color: var(--mint); }
+  .con-track #solucion .frente-row::after { left: 10px; right: 10px; bottom: 5px; }
+  .con-track #solucion .frente-detail { flex: 1; min-height: 0; }
+  .con-track #solucion .frente-panel:not([hidden]) { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+  /* La tira de numeros ya dice en que frente vamos: la etiqueta y el numeral
+     grande sobran y el alto que liberan se lo queda la captura. */
+  .con-track #solucion .frente-marca,
+  .con-track #solucion .frente-tag { display: none; }
+  .con-track #solucion .frente-panel h3 { max-width: 100%; margin-top: 0; font-size: 1.02rem; }
+  .con-track #solucion .frente-panel > p { font-size: .86rem; line-height: 1.55; margin-top: 10px; }
+  .con-track #solucion .frente-specs { margin-top: 12px; gap: 0 14px; }
+  .con-track #solucion .frente-specs li { flex: 1 1 0; min-width: 0; padding: 8px 0; }
+  .con-track #solucion .frente-specs span { font-size: 8px; letter-spacing: .12em; }
+  .con-track #solucion .frente-specs b { font-size: .78rem; }
+  .con-track #solucion .shot-frame { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 16px; }
+  .con-track #solucion .shot-stage { flex: 1; min-height: 0; aspect-ratio: auto; padding: 0; }
+  .con-track #solucion .shot-stage img {
+    width: 100%; height: 100%; max-width: none; max-height: none;
+    object-fit: cover; object-position: top center; border-radius: 0;
+  }
 }

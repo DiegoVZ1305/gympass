@@ -97,6 +97,9 @@ const revisarAnclajes = () => {
     const losa = pista.firstElementChild;
     const fija = !sinMovimiento.matches && losa && getComputedStyle(losa).position === 'sticky';
     pista.dataset.anclada = fija ? '1' : '0';
+    // En pantalla estrecha el CSS pide enseñar una parte a la vez en vez de
+    // irlas sumando: lo dice con la variable `--modo`.
+    pista.dataset.unoAUno = getComputedStyle(pista).getPropertyValue('--modo').trim() === 'uno' ? '1' : '0';
   }
 };
 const estaAnclada = pista => pista.dataset.anclada === '1';
@@ -129,6 +132,9 @@ const pintarPistas = () => {
       const indice = Math.min(frentes.length - 1, Math.floor(recorrido));
       frenteTocado(pista, indice);
       pintarRieles(indice, limitar(recorrido - indice));
+    } else if (pista.dataset.unoAUno === '1') {
+      const actual = Math.min(pasos.length - 1, Math.floor((avance / HASTA) * pasos.length));
+      pasos.forEach((paso, indice) => paso.classList.toggle('activo', indice === actual));
     } else {
       pasos.forEach((paso, indice) => paso.classList.toggle('activo', avance >= (indice / pasos.length) * HASTA));
     }

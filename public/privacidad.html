@@ -2,146 +2,57 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-    <meta name="theme-color" content="#ffffff" />
-    <meta name="description" content="Términos de uso y política de privacidad de GymPASS." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080808" />
+    <meta name="description" content="Términos de uso y política de privacidad de GymPASS: qué incluye el servicio, qué datos se guardan y cómo se protegen." />
     <link rel="icon" type="image/svg+xml" href="/gympass-mark.svg" />
+    <link rel="preload" href="/fonts/michroma-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/documento.css" />
     <title>GymPASS · Términos y privacidad</title>
-    <style>
-      :root {
-        color-scheme: light dark;
-        --fondo: #f7f8f4;
-        --papel: #ffffff;
-        --tinta: #16170f;
-        --tenue: #5c5f52;
-        --borde: #dcdfd2;
-        --marca: #636b2f;
-        --aviso: #fff8e6;
-        --aviso-borde: #d8b24a;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --fondo: #0a0a09;
-          --papel: #16170f;
-          --tinta: #f2f3ec;
-          --tenue: #9b9b90;
-          --borde: #2c2e23;
-          --marca: #bfc98a;
-          --aviso: #211d0f;
-          --aviso-borde: #6b5a20;
-        }
-      }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        padding: 32px 16px 64px;
-        background: var(--fondo);
-        color: var(--tinta);
-        font:
-          16px/1.65 'Segoe UI Variable Text',
-          'Segoe UI',
-          system-ui,
-          sans-serif;
-      }
-      main {
-        max-width: 760px;
-        margin: 0 auto;
-        background: var(--papel);
-        border: 1px solid var(--borde);
-        border-radius: 14px;
-        padding: 40px;
-      }
-      header {
-        border-bottom: 1px solid var(--borde);
-        padding-bottom: 20px;
-        margin-bottom: 28px;
-      }
-      h1 {
-        font-size: 28px;
-        margin: 0 0 6px;
-      }
-      h2 {
-        font-size: 20px;
-        margin: 36px 0 10px;
-        color: var(--marca);
-      }
-      h3 {
-        font-size: 17px;
-        margin: 24px 0 6px;
-      }
-      p,
-      li {
-        margin: 10px 0;
-      }
-      ul {
-        padding-left: 22px;
-      }
-      small,
-      .fecha {
-        color: var(--tenue);
-        font-size: 14px;
-      }
-      a {
-        color: var(--marca);
-      }
-      .destacado {
-        background: var(--aviso);
-        border: 1px solid var(--aviso-borde);
-        border-left-width: 4px;
-        border-radius: 10px;
-        padding: 16px 20px;
-        margin: 20px 0;
-      }
-      .destacado h3 {
-        margin-top: 0;
-      }
-      .volver {
-        display: inline-block;
-        margin-top: 32px;
-      }
-      @media (max-width: 620px) {
-        body {
-          padding: 16px 16px 48px;
-        }
-        main {
-          padding: 24px 20px;
-          border-radius: 12px;
-        }
-        h1 {
-          font-size: 24px;
-        }
-      }
-      @media print {
-        body {
-          background: #fff;
-          color: #000;
-          padding: 0;
-        }
-        main {
-          border: 0;
-          max-width: none;
-          padding: 0;
-        }
-        .volver {
-          display: none;
-        }
-      }
-    </style>
   </head>
   <body>
-    <main>
-      <header>
-        <h1>Términos de uso y política de privacidad</h1>
-        <p class="fecha">GymPASS · Última actualización: 23 de noviembre de 2026</p>
-      </header>
+    <header class="site-header">
+      <div class="wrap nav">
+        <a class="brand" href="/info" aria-label="GymPASS inicio"><img src="/gympass-logo-white.svg" alt="GymPASS" width="124" height="30" /></a>
+        <a class="nav-volver" href="/info"><em>←</em> Volver<span> a GymPASS</span></a>
+      </div>
+    </header>
+    <div class="avance" id="avance" aria-hidden="true"></div>
 
-      <p>
-        Este documento explica en palabras claras qué ofrece GymPASS, qué esperamos del gimnasio que lo usa y qué
-        hacemos con los datos. Al crear una cuenta o usar la aplicación, el gimnasio y su personal aceptan lo que
-        sigue.
-      </p>
+    <main>
+      <section class="portada">
+        <div class="wrap">
+          <p class="eyebrow">Documento legal <i></i><span>GymPASS</span></p>
+          <h1>Términos de uso<br />y política de privacidad</h1>
+          <p class="entrada">Este documento explica en palabras claras qué ofrece GymPASS, qué esperamos del gimnasio que lo usa y qué hacemos con los datos. Al crear una cuenta o usar la aplicación, el gimnasio y su personal aceptan lo que sigue.</p>
+          <p class="fecha">Última actualización · 23 de noviembre de 2026</p>
+        </div>
+      </section>
+
+      <div class="wrap documento">
+        <details class="indice indice-caja" open>
+          <summary>En este documento</summary>
+          <nav aria-label="Índice del documento">
+            <h2>En este documento</h2>
+            <ol>
+              <li><a href="#s1">Quién presta el servicio</a></li>
+              <li><a href="#s2">Qué incluye el servicio</a></li>
+              <li><a href="#s3">Responsabilidades del gimnasio</a></li>
+              <li><a href="#s4">Disponibilidad del servicio</a></li>
+              <li><a href="#s5">Continuidad y cierre del servicio</a></li>
+              <li><a href="#s6">Límites de responsabilidad</a></li>
+              <li><a href="#s7">Suspensión del servicio a un gimnasio</a></li>
+              <li><a href="#s8">Cambios</a></li>
+              <li><a href="#s9">Privacidad</a></li>
+              <li><a href="#s10">Contacto</a></li>
+              <li><a href="#s11">Ley aplicable</a></li>
+            </ol>
+          </nav>
+        </details>
+
+        <div class="texto">
+
+
 
       <div class="destacado">
         <h3>GymPASS está en fase beta</h3>
@@ -158,14 +69,14 @@
         </p>
       </div>
 
-      <h2>1. Quién presta el servicio</h2>
+      <h2 id="s1">1. Quién presta el servicio</h2>
       <p>
         GymPASS es un programa de control de acceso, socios y caja para gimnasios, desarrollado y operado por
         <strong>GymPASS S.A.</strong>, con domicilio en <strong>Cochabamba, Bolivia</strong>. En este documento lo
         llamamos «GymPASS» o «nosotros»; al gimnasio que contrata el servicio lo llamamos «el gimnasio».
       </p>
 
-      <h2>2. Qué incluye el servicio</h2>
+      <h2 id="s2">2. Qué incluye el servicio</h2>
       <ul>
         <li>Registro de socios, planes, cobros de caja y credenciales QR.</li>
         <li>Registro de entradas y salidas, con lectores, cámara o búsqueda manual.</li>
@@ -178,7 +89,7 @@
         el diseño siguen siendo nuestros.
       </p>
 
-      <h2>3. Responsabilidades del gimnasio</h2>
+      <h2 id="s3">3. Responsabilidades del gimnasio</h2>
       <ul>
         <li>
           Cuidar sus cuentas: quién recibe una cuenta de administrador, de cajero o de consulta lo decide el gimnasio,
@@ -202,7 +113,7 @@
         </p>
       </div>
 
-      <h2>4. Disponibilidad del servicio</h2>
+      <h2 id="s4">4. Disponibilidad del servicio</h2>
       <p>
         El servicio se presta «tal cual», con la mejor dedicación posible, pero sin garantía de funcionamiento
         ininterrumpido. Puede haber cortes por mantenimiento, fallas del proveedor de hosting, del internet del
@@ -210,8 +121,8 @@
         aplicación sigue registrando con su copia local y envía los movimientos al reconectar.
       </p>
 
-      <div class="destacado">
-        <h3>5. Continuidad y cierre del servicio</h3>
+      <div class="destacado cierre">
+        <h2 id="s5">5. Continuidad y cierre del servicio</h2>
         <p>
           GymPASS es un proyecto pequeño y en fase beta: su funcionamiento depende de que sea económicamente
           sostenible, y el primer año sirve justamente para saber si se sostiene.
@@ -232,7 +143,7 @@
         </p>
       </div>
 
-      <h2>6. Límites de responsabilidad</h2>
+      <h2 id="s6">6. Límites de responsabilidad</h2>
       <p>GymPASS no responde por:</p>
       <ul>
         <li>
@@ -262,21 +173,21 @@
         gimnasio pagó por el servicio en los <strong>3 meses</strong> anteriores al hecho.
       </p>
 
-      <h2>7. Suspensión del servicio a un gimnasio</h2>
+      <h2 id="s7">7. Suspensión del servicio a un gimnasio</h2>
       <p>
         Podemos suspender o dar de baja el acceso de un gimnasio por falta de pago, por uso que ponga en riesgo el
         sistema o los datos de otros gimnasios, o por un uso ilegal. Salvo casos graves o urgentes, avisaremos antes y
         daremos un plazo razonable para descargar la información.
       </p>
 
-      <h2>8. Cambios</h2>
+      <h2 id="s8">8. Cambios</h2>
       <p>
         El servicio se actualiza con frecuencia: pueden cambiar pantallas, funciones y precios. Los cambios de precio y
         las modificaciones importantes de estos términos se avisan con anticipación. Si el gimnasio no está de acuerdo,
         puede dejar de usar el servicio y descargar sus datos.
       </p>
 
-      <h2>9. Privacidad</h2>
+      <h2 id="s9">9. Privacidad</h2>
 
       <h3>9.1 Quién responde por los datos</h3>
       <p>
@@ -363,19 +274,40 @@
         usamos cookies de publicidad ni de seguimiento.
       </p>
 
-      <h2>10. Contacto</h2>
+      <h2 id="s10">10. Contacto</h2>
       <p>
         Dudas sobre estos términos, sobre los datos o sobre el servicio: escríbenos desde el botón de WhatsApp que
         aparece dentro de la aplicación, junto a la campana de avisos.
       </p>
 
-      <h2>11. Ley aplicable</h2>
+      <h2 id="s11">11. Ley aplicable</h2>
       <p>
         Estos términos se rigen por las leyes del Estado Plurinacional de Bolivia. Cualquier controversia se intentará
         resolver de buena fe entre las partes y, de no lograrse, se someterá a los tribunales de <strong>Cochabamba</strong>.
       </p>
 
-      <p><a class="volver" href="/">← Volver a GymPASS</a></p>
+          <a class="volver-pie" href="/info"><em>←</em> Volver a GymPASS</a>
+        </div>
+      </div>
     </main>
+
+    <footer>
+      <div class="wrap">
+        <div class="pie-fila">
+          <img src="/gympass-logo-white.svg" alt="GymPASS" width="124" height="30" />
+          <div class="pie-redes">
+            <a href="https://www.instagram.com/gympassbo/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.8 3.8 0 0 1-1.38-.9 3.8 3.8 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16Zm0 1.98c-3.14 0-3.51.01-4.75.07-1.15.05-1.77.24-2.18.4-.55.22-.94.47-1.35.88-.41.41-.66.8-.88 1.35-.16.41-.35 1.03-.4 2.18-.06 1.24-.07 1.61-.07 4.75s.01 3.51.07 4.75c.05 1.15.24 1.77.4 2.18.22.55.47.94.88 1.35.41.41.8.66 1.35.88.41.16 1.03.35 2.18.4 1.24.06 1.61.07 4.75.07s3.51-.01 4.75-.07c1.15-.05 1.77-.24 2.18-.4.55-.22.94-.47 1.35-.88.41-.41.66-.8.88-1.35.16-.41.35-1.03.4-2.18.06-1.24.07-1.61.07-4.75s-.01-3.51-.07-4.75c-.05-1.15-.24-1.77-.4-2.18a3.6 3.6 0 0 0-.88-1.35 3.6 3.6 0 0 0-1.35-.88c-.41-.16-1.03-.35-2.18-.4-1.24-.06-1.61-.07-4.75-.07Zm0 3.37a4.49 4.49 0 1 1 0 8.98 4.49 4.49 0 0 1 0-8.98Zm0 7.4a2.91 2.91 0 1 0 0-5.82 2.91 2.91 0 0 0 0 5.82Zm5.72-7.6a1.05 1.05 0 1 1-2.1 0 1.05 1.05 0 0 1 2.1 0Z"/></svg> Instagram</a>
+            <a href="https://www.tiktok.com/@gympass.bo" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 5.82a4.28 4.28 0 0 1-1.06-2.82h-3.1v11.6a2.59 2.59 0 1 1-1.84-2.48V8.95a5.67 5.67 0 1 0 4.94 5.62V9.01a7.3 7.3 0 0 0 4.27 1.37V7.28a4.28 4.28 0 0 1-3.21-1.46Z"/></svg> TikTok</a>
+            <a href="https://wa.me/59162629717" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.87 9.87 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.26.86 5.82 2.41a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07s.89 2.4 1.01 2.56c.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.11-.23-.17-.48-.29Z"/></svg> WhatsApp</a>
+          </div>
+        </div>
+        <div class="pie-abajo">
+          <span>© 2026 GymPASS · Bolivia</span>
+          <span>Accesos · Socios · Caja</span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="/documento.js" defer></script>
   </body>
 </html>
