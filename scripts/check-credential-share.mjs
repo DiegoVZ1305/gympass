@@ -83,7 +83,10 @@ test('los enlaces de credencial son privados, vencen y dejan de servir al anular
     assert.equal((await request(`/c/${gym.id}/${flipped}`)).status, 404);
     assert.equal((await request(`/c/${randomUUID()}/${token}`)).status, 404);
     // A malformed token falls through to the application shell, never to a credential.
-    assert.ok(!(await (await request(`/c/${gym.id}/${token}x`)).text()).includes('og:image'));
+    // The shell carries its own og:image, so the check is that no credential leaks into it.
+    const shell = await (await request(`/c/${gym.id}/${token}x`)).text();
+    assert.ok(shell.includes('<div id="root">'));
+    assert.ok(!shell.includes('Credencial de') && !shell.includes(`${path}.png`));
     assert.equal((await request(path, null, 'POST')).status, 404);
 
     // A new link for the same credential replaces the previous one.

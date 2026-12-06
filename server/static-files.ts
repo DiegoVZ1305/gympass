@@ -10,12 +10,15 @@ const mime: Record<string, string> = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json',
   '.woff2': 'font/woff2',
   '.apk': 'application/vnd.android.package-archive',
   '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.wav': 'audio/wav',
 };
 
@@ -23,7 +26,7 @@ const mime: Record<string, string> = {
 export const streamThreshold = 4 * 1024 * 1024;
 
 /** Extensiones con variante precomprimida. PNG, WebP y WOFF2 ya vienen comprimidos. */
-export const compressible = new Set(['.html', '.js', '.css', '.json', '.svg', '.webmanifest', '.wasm']);
+export const compressible = new Set(['.html', '.js', '.css', '.json', '.svg', '.webmanifest', '.wasm', '.xml', '.txt']);
 
 /** De mejor a peor compresión; `npm run build` deja las dos variantes junto al original. */
 const variants = [
