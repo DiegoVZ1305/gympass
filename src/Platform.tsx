@@ -1021,7 +1021,7 @@ export default function Platform() {
                 <thead>
                   <tr>
                     <th>Usuario</th>
-                    <th>Qué hizo</th>
+                    <th>Qué pasó</th>
                     <th>Gimnasio</th>
                     <th>Fecha</th>
                   </tr>

@@ -499,7 +499,7 @@ export default function Settings({ data, admin, saved, notify, members, devices,
                       <thead>
                         <tr>
                           <th>Usuario</th>
-                          <th>Qué hizo</th>
+                          <th>Qué pasó</th>
                           <th>Fecha</th>
                         </tr>
                       </thead>

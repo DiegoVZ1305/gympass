@@ -21,6 +21,10 @@ function auditedActions(code: string) {
   return [...found];
 }
 
+function knownActions() {
+  return new Set([...auditedActions(sources('lib')), ...auditedActions(sources('server'))]);
+}
+
 test('cada acción registrada dentro de un gimnasio tiene su frase en español', () => {
   const actions = auditedActions(sources('lib'));
   assert.ok(actions.length > 20, 'se esperaban muchas acciones, se hallaron ' + actions.length);
@@ -39,10 +43,21 @@ test('cada acción del registro central tiene su frase en español', () => {
     );
 });
 
+test('las frases se leen como las diría una persona, no como una clave', () => {
+  assert.equal(gymActionLabel('pos.sale.created'), 'Se cobró una venta');
+  assert.equal(gymActionLabel('pos.product.updated'), 'Se actualizó un producto');
+  assert.equal(gymActionLabel('pos.sale.voided'), 'Se anuló una venta');
+  assert.equal(platformActionLabel('gym.created'), 'Se creó el gimnasio');
+  // Lo que le pasa a la propia cuenta se cuenta en primera persona del que lo hizo.
+  assert.equal(platformActionLabel('session.login'), 'Entró a la plataforma');
+  // Ninguna frase arrastra guiones bajos, puntos ni palabras en inglés del nombre interno.
+  for (const action of [...knownActions()])
+    for (const label of [gymActionLabel(action), platformActionLabel(action)])
+      if (!label.includes('·')) assert.doesNotMatch(label, /[._]|[a-z]+_[a-z]+/);
+});
+
 test('una acción desconocida se muestra legible en vez de en clave', () => {
   assert.equal(gymActionLabel('algo.nuevo_aqui'), 'Algo · nuevo aqui');
-  assert.equal(platformActionLabel('gym.created'), 'Creó el gimnasio');
-  assert.equal(gymActionLabel('pos.sale.voided'), 'Anuló una venta');
 });
 
 test('el detalle acompaña solo cuando aporta algo y nunca vuelca el JSON de una corrección', () => {
