@@ -117,6 +117,11 @@ export class PosService {
       if (message.includes('POS_ACTIVE_PLAN'))
         throw new ApiError(409, 'Este socio ya tiene un plan en curso. Actualiza su ficha e inténtalo de nuevo.');
       if (message.includes('POS_STARTED')) throw new ApiError(409, 'El plan ya comenzó o se consumió una sesión.');
+      if (message.includes('POS_VOID_WINDOW'))
+        throw new ApiError(
+          409,
+          'Una venta con plan solo puede anularse dentro de los 2 días siguientes a su fecha. Registra la devolución como otro movimiento de caja.',
+        );
       if (message.includes('POS_MEMBER_REQUIRED'))
         throw new ApiError(
           409,

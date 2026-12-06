@@ -212,6 +212,7 @@ function platformFixture(t: test.TestContext, initial: any, memberCounts: Record
     './BrandLogo': { default: 'BrandLogo' },
     './PlatformMembers': { default: 'PlatformMembers' },
     './PlatformAnnouncements': { default: 'PlatformAnnouncements' },
+    './PlatformTerms': { default: 'PlatformTerms' },
     './PlatformBilling': { default: 'PlatformBilling', PlatformBillingSummary: 'PlatformBillingSummary' },
     './styles/platform.css': {},
     './platform-context': {
@@ -307,6 +308,31 @@ test('Plataforma: permite la selección inicial y no ofrece cambiar de gimnasio 
   assert.equal(findElement(tree, (el) => el.type === 'OperationalApp').props['data-gym'], undefined);
   assert.doesNotMatch(elementText(tree), /Cambiar gimnasio|Volver a gimnasios|Terminar soporte/);
   assert.ok(findElement(tree, (el) => el.type === 'button' && elementText(el).includes('Cerrar sesión')));
+});
+
+test('Plataforma: el administrador firma el ticket de términos antes de poder entrar a su gimnasio', async (t) => {
+  const f = platformFixture(t, { mode: 'platform', protocol: 1, user: account, gyms: [gymA, gymB] });
+  let tree = await f.h.settle();
+  const card = (name: string) =>
+    findElement(tree, (el) => el.type === 'section' && el.props.className === 'panel platform-gym' && elementText(el).includes(name));
+  // gymA es suyo como administrador y todavía no tiene el ticket firmado.
+  assert.match(elementText(card('Gimnasio A')), /Términos pendientes de aceptar/);
+  assert.throws(() => findElement(card('Gimnasio A'), (el) => el.type === 'button' && elementText(el).includes('Entrar a')));
+  // Como cajero de gymB entra sin firmar: el ticket lo firma quien administra.
+  assert.ok(findElement(card('Gimnasio B'), (el) => el.type === 'button' && elementText(el).includes('Entrar a')));
+  findElement(card('Gimnasio A'), (el) => el.type === 'button' && elementText(el) === 'Revisar y aceptar').props.onClick();
+  tree = await f.h.settle();
+  assert.equal(findElement(tree, (el) => el.type === 'PlatformTerms').props.gymId, 'gym-a');
+  assert.equal(findElement(tree, (el) => el.type === 'PlatformTerms').props.canAccept, true);
+  assert.equal(f.contexts.length, 0);
+});
+
+test('Plataforma: con el ticket firmado el gimnasio se abre como siempre', async (t) => {
+  const firmado = { ...gymA, terms_accepted_at: 1764547200000, terms_accepted_name: 'Ana' };
+  const f = platformFixture(t, { mode: 'platform', protocol: 1, user: account, gyms: [firmado, gymB] });
+  const tree = await f.h.settle();
+  assert.doesNotMatch(elementText(tree), /Términos pendientes/);
+  assert.ok(findElement(tree, (el) => el.type === 'button' && elementText(el).includes('Entrar a Gimnasio A')));
 });
 
 test('Plataforma: el alta crea al primer administrador con contraseña y sin invitación', async (t) => {

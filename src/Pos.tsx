@@ -6,6 +6,8 @@ import {
   planEndDate,
   defaultSessionUntil,
   planDurationLabel,
+  voidDeadline,
+  voidWindowDays,
   type PosCatalog,
   type PosCheckout,
   type PlanGate,
@@ -854,6 +856,9 @@ export function SaleReceipt({
   onVoided: (sale: PosSaleDetail) => void;
 }) {
   const [voiding, setVoiding] = useState(false);
+  // Un plan solo admite anulación durante sus primeros días; después la caja se corrige con otro movimiento.
+  const deadline = sale.lines.some((line) => line.kind === 'plan') ? voidDeadline(sale.local_date) : null,
+    expired = !!deadline && data.today > deadline;
   return (
     <Modal title="Detalle de venta" wide onClose={onClose} className="pos-sale-modal">
       <div className="pos-receipt">
@@ -947,12 +952,18 @@ export function SaleReceipt({
         <button className="btn secondary" onClick={() => window.print()}>
           <Printer size={17} /> Imprimir comprobante
         </button>
-        {canVoid && sale.status === 'paid' && (
+        {canVoid && sale.status === 'paid' && !expired && (
           <button className="btn secondary" onClick={() => setVoiding((value) => !value)}>
             <RotateCcw size={17} /> Anular venta
           </button>
         )}
       </div>
+      {canVoid && sale.status === 'paid' && expired && (
+        <p className="helper">
+          El plazo para anular esta venta terminó el {deadline}: una venta con plan solo puede anularse dentro de los{' '}
+          {voidWindowDays} días siguientes a su fecha. Registra la devolución como otro movimiento de caja.
+        </p>
+      )}
       {voiding && (
         <Form
           label="Confirmar anulación"
@@ -967,6 +978,7 @@ export function SaleReceipt({
         >
           <p className="helper">
             Se repone el stock una sola vez. Solo se anulan planes que todavía no comenzaron ni consumieron sesiones.
+            {deadline ? ` El plazo para anular esta venta vence el ${deadline}.` : ''}
           </p>
           <Field label="Motivo de anulación">
             <textarea name="reason" required minLength={3} maxLength={500} rows={3} />

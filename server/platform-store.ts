@@ -26,8 +26,26 @@ export type Gym = {
   contact_name: string;
   contact_email: string;
   contact_phone: string;
+  /** Ticket de términos: cuándo los aceptó el gimnasio y a nombre de quién. Nulo mientras siga pendiente. */
+  terms_accepted_at: number | null;
+  terms_accepted_name: string;
   role?: 'admin' | 'operator' | 'viewer';
 };
+/** El ticket de términos que se abre al crear un gimnasio y que su administrador firma una vez. */
+export type GymTerms = {
+  gym_id: string;
+  gym_name: string;
+  version: string;
+  body: string;
+  created_at: number;
+  accepted_at: number | null;
+  accepted_name: string;
+  accepted_email: string;
+};
+/** Texto vigente del ticket. Cambiar la versión reabre el ticket en todos los gimnasios. */
+export const termsVersion = 'beta-2026-12';
+export const termsBody =
+  'GymPASS está en fase beta. Al entrar aceptas los términos de uso y la política de privacidad, que explican qué hacemos con los datos y en qué casos el servicio puede cerrarse.';
 /** Qué subconjunto del panel se está mirando. `archived` y `deleted` son solo para superadministradores. */
 export type GymScope = 'active' | 'archived' | 'deleted';
 export type PlatformSession = { id: string; user: PlatformUser; mobileGymId?: string; kioskGymId?: string };
@@ -55,6 +73,9 @@ type MembershipRole = 'admin' | 'operator' | 'viewer';
 type Row = Record<string, any>;
 type InvitationInput = { email: string; name: string; role: MembershipRole };
 type LoginInput = { email: string; password: string; remember?: boolean };
+/** Todo listado de gimnasios arrastra el estado de su ticket de términos. */
+const gymSelect = 'SELECT g.*,t.accepted_at AS terms_accepted_at,t.accepted_name AS terms_accepted_name',
+  gymFrom = ' FROM gyms g LEFT JOIN gym_terms t ON t.gym_id=g.id';
 const secretHash = (secret: string) => createHash('sha256').update(secret).digest('hex');
 const token = () => randomBytes(32).toString('hex');
 const day = 86400_000;
@@ -93,6 +114,8 @@ function publicGym(row: Row): Gym {
     contact_name: row.contact_name,
     contact_email: row.contact_email,
     contact_phone: row.contact_phone,
+    terms_accepted_at: row.terms_accepted_at ?? null,
+    terms_accepted_name: row.terms_accepted_name ?? '',
     ...(row.role ? { role: row.role } : {}),
   };
 }
@@ -120,7 +143,8 @@ export class PlatformStore {
       CREATE TABLE IF NOT EXISTS announcements(id TEXT PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL,severity TEXT NOT NULL CHECK(severity IN ('info','warning','danger')),created_by TEXT NOT NULL REFERENCES platform_users(id),created_at INTEGER NOT NULL,expires_at INTEGER,revoked_at INTEGER);
       CREATE TABLE IF NOT EXISTS announcement_targets(announcement_id TEXT NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,gym_id TEXT NOT NULL REFERENCES gyms(id),PRIMARY KEY(announcement_id,gym_id));
       CREATE INDEX IF NOT EXISTS announcements_live ON announcements(revoked_at,expires_at);
-      CREATE INDEX IF NOT EXISTS platform_audit_date ON platform_audit(created_at);`);
+      CREATE INDEX IF NOT EXISTS platform_audit_date ON platform_audit(created_at);
+      CREATE TABLE IF NOT EXISTS gym_terms(gym_id TEXT PRIMARY KEY REFERENCES gyms(id),version TEXT NOT NULL,body TEXT NOT NULL,created_at INTEGER NOT NULL,accepted_at INTEGER,accepted_by TEXT REFERENCES platform_users(id),accepted_name TEXT NOT NULL DEFAULT '',accepted_email TEXT NOT NULL DEFAULT '');`);
     const gymColumns = new Set(
       (this.raw.prepare('PRAGMA table_info(gyms)').all() as Row[]).map((column) => column.name),
     );
@@ -373,12 +397,12 @@ export class PlatformStore {
   }
 
   getGym(id: string): Gym | null {
-    const row = this.raw.prepare('SELECT * FROM gyms WHERE id=?').get(id) as Row | undefined;
+    const row = this.raw.prepare(gymSelect + gymFrom + ' WHERE g.id=?').get(id) as Row | undefined;
     return row ? publicGym(row) : null;
   }
 
   listAllGyms(): Gym[] {
-    return (this.raw.prepare('SELECT * FROM gyms ORDER BY created_at,id').all() as Row[]).map(publicGym);
+    return (this.raw.prepare(gymSelect + gymFrom + ' ORDER BY g.created_at,g.id').all() as Row[]).map(publicGym);
   }
 
   listGyms(user: PlatformUser, scope: GymScope = 'active'): Gym[] {
@@ -387,12 +411,18 @@ export class PlatformStore {
       current.global_role === 'superadmin'
         ? this.raw
             .prepare(
-              'SELECT g.*,m.role FROM gyms g LEFT JOIN gym_memberships m ON m.gym_id=g.id AND m.user_id=? AND m.active=1 ORDER BY g.name,g.id',
+              gymSelect +
+                ',m.role' +
+                gymFrom +
+                ' LEFT JOIN gym_memberships m ON m.gym_id=g.id AND m.user_id=? AND m.active=1 ORDER BY g.name,g.id',
             )
             .all(current.id)
         : this.raw
             .prepare(
-              'SELECT g.*,m.role FROM gyms g JOIN gym_memberships m ON m.gym_id=g.id WHERE m.user_id=? AND m.active=1 ORDER BY g.name,g.id',
+              gymSelect +
+                ',m.role' +
+                gymFrom +
+                ' JOIN gym_memberships m ON m.gym_id=g.id WHERE m.user_id=? AND m.active=1 ORDER BY g.name,g.id',
             )
             .all(current.id);
     const superadmin = current.global_role === 'superadmin';
@@ -471,6 +501,7 @@ export class PlatformStore {
     this.raw
       .prepare("INSERT INTO gyms(id,name,slug,status,created_at,updated_at) VALUES(?,?,?,'provisioning',?,?)")
       .run(id, displayName, input.slug, now, now);
+    this.openTerms(id);
     this.audit(actor.id, 'gym.created', id, id);
     return this.getGym(id)!;
   }
@@ -1009,6 +1040,64 @@ export class PlatformStore {
     return (this.raw.prepare('SELECT id FROM gyms WHERE deleted_at IS NULL AND archived_at IS NULL').all() as Row[]).map(
       (row) => row.id,
     );
+  }
+
+  /**
+   * Abre el ticket de términos de un gimnasio si todavía no lo tiene, o lo reabre cuando
+   * cambia la versión del texto. Es idempotente: se puede llamar en cada lectura.
+   */
+  private openTerms(gymId: string): void {
+    const current = this.raw.prepare('SELECT version FROM gym_terms WHERE gym_id=?').get(gymId) as Row | undefined;
+    if (!current)
+      this.raw
+        .prepare('INSERT INTO gym_terms(gym_id,version,body,created_at) VALUES(?,?,?,?)')
+        .run(gymId, termsVersion, termsBody, Date.now());
+    else if (current.version !== termsVersion)
+      this.raw
+        .prepare(
+          "UPDATE gym_terms SET version=?,body=?,created_at=?,accepted_at=NULL,accepted_by=NULL,accepted_name='',accepted_email='' WHERE gym_id=?",
+        )
+        .run(termsVersion, termsBody, Date.now(), gymId);
+  }
+
+  /** El ticket de un gimnasio. Lo ven el superadministrador y quien tenga acceso al gimnasio. */
+  gymTerms(user: PlatformUser, gymId: string): GymTerms {
+    const current = this.currentUser(user),
+      gym = this.getGym(gymId);
+    if (!gym) throw new ApiError(404, 'Gimnasio no encontrado.');
+    if (
+      current.global_role !== 'superadmin' &&
+      !this.raw.prepare('SELECT 1 FROM gym_memberships WHERE user_id=? AND gym_id=? AND active=1').get(current.id, gymId)
+    )
+      throw new ApiError(403, 'No tienes acceso a este gimnasio.');
+    this.openTerms(gymId);
+    const row = this.raw.prepare('SELECT * FROM gym_terms WHERE gym_id=?').get(gymId) as Row;
+    return {
+      gym_id: gymId,
+      gym_name: gym.name,
+      version: row.version,
+      body: row.body,
+      created_at: row.created_at,
+      accepted_at: row.accepted_at ?? null,
+      accepted_name: row.accepted_name ?? '',
+      accepted_email: row.accepted_email ?? '',
+    };
+  }
+
+  /** Firma el ticket a nombre de quien administra el gimnasio. Repetirlo no cambia la firma original. */
+  acceptTerms(user: PlatformUser, gymId: string): GymTerms {
+    const actor = this.gymAdmin(user, gymId);
+    return this.transaction(() => {
+      this.openTerms(gymId);
+      const row = this.raw.prepare('SELECT accepted_at FROM gym_terms WHERE gym_id=?').get(gymId) as Row;
+      if (row.accepted_at === null) {
+        this.raw
+          .prepare('UPDATE gym_terms SET accepted_at=?,accepted_by=?,accepted_name=?,accepted_email=? WHERE gym_id=?')
+          .run(Date.now(), actor.id, actor.name, actor.email, gymId);
+        this.audit(actor.id, 'gym.terms.accepted', gymId, termsVersion);
+      }
+      return this.gymTerms(actor, gymId);
+    });
   }
 
   audit(userId: string, action: string, gymId?: string, entityId?: string): void {

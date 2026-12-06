@@ -713,3 +713,12 @@
     max-height: calc(100dvh - 96px);
   }
 }
+
+/* El dato que acompaña a una fila de actividad: debajo de la frase, no en su lugar. */
+.activity-detail {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-2);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

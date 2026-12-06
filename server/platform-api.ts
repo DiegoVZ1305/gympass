@@ -259,7 +259,7 @@ export function createPlatformApi(
           return true;
         }
         const gymRoute =
-          /^\/api\/platform\/gyms\/([^/]+)(?:\/(members|invitations|support|restore)(?:\/([^/]+))?)?$/.exec(path);
+          /^\/api\/platform\/gyms\/([^/]+)(?:\/(members|invitations|support|restore|terms)(?:\/([^/]+))?)?$/.exec(path);
         const memberPasswordRoute = /^\/api\/platform\/gyms\/([^/]+)\/members\/([^/]+)\/password$/.exec(path);
         const supportRoute = /^\/api\/platform\/support\/([a-f0-9]{64})$/.exec(path);
         const recoveryRoute = /^\/api\/platform\/users\/([^/]+)\/recovery$/.exec(path);
@@ -289,6 +289,10 @@ export function createPlatformApi(
                 contact_phone: input.contact_phone,
               }),
             });
+          else if (method === 'GET' && resource === 'terms' && !memberId)
+            send(res, { terms: store.gymTerms(actor, gymId) });
+          else if (method === 'POST' && resource === 'terms' && !memberId)
+            send(res, { terms: store.acceptTerms(actor, gymId) });
           else if (method === 'GET' && resource === 'members' && !memberId)
             send(res, { members: store.listMembers(actor, gymId) });
           else if (method === 'POST' && resource === 'members' && !memberId)

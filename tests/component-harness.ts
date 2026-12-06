@@ -118,6 +118,8 @@ export function componentHarness(globals: Record<string, unknown> = {}) {
         if (/lib\/voice-catalog$/.test(name)) return voiceCatalog;
         if (/lib\/backup-limits$/.test(name)) return backupLimits;
         if (/lib\/accent$/.test(name)) return accent;
+        // Las etiquetas en español de las auditorías son datos puros: se cargan tal cual.
+        if (/activity-labels$/.test(name)) return load('../src/activity-labels.ts');
         if (/lib\/pos-types$/.test(name)) return { ...posTypes, ...(dependencies[name] || {}) };
         if (name in dependencies) {
           const dependency = dependencies[name];

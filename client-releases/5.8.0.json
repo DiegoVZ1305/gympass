@@ -20,8 +20,8 @@
     "minimum_os": "Windows 10"
   },
   "files": {
-    "GymPASS-Android-5.8.0.apk": { "sha256": "d471a96320036a1d740b2a786296dea9e98edc0ffc9754c638e9a509de9df648", "bytes": 66875921 },
-    "GymPASS-Setup-5.8.0.exe": { "sha256": "2e0a6f2eb77e9bda2e0649c1c1b1a6fd6935b6d49a9fc08d623498272afed67f", "bytes": 142488419 }
+    "GymPASS-Android-5.8.0.apk": { "sha256": "066221e8187d72109ad79d5f021820688e1b044e7f8c0f1cd6bc81b60ea4abab", "bytes": 29894617 },
+    "GymPASS-Setup-5.8.0.exe": { "sha256": "f72505b31c76f39db7f87b026e285333c14f4555a58d1c3dbd31f1d4df81505f", "bytes": 143739769 }
   },
   "release_url": "https://github.com/DiegoVZ1305/gympass/tree/main/instaladores/5.8.0"
 }

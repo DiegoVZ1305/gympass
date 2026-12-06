@@ -18,6 +18,14 @@ export function planEndDate(start: string, unit: PlanUnit, duration: number): st
   }
   return value.toISOString().slice(0, 10);
 }
+/** Días que una venta con plan admite anulación, contados desde su fecha. Pasado el plazo se corrige con otro movimiento. */
+export const voidWindowDays = 2;
+/** El último día en que todavía se puede anular la venta de un plan hecha el día `saleDate`. */
+export function voidDeadline(saleDate: string): string {
+  const value = new Date(saleDate + 'T12:00:00Z');
+  value.setUTCDate(value.getUTCDate() + voidWindowDays);
+  return value.toISOString().slice(0, 10);
+}
 export type PaymentMethod = 'cash' | 'transfer' | 'card';
 export type PosProduct = {
   id: string;

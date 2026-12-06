@@ -2,6 +2,7 @@ import { lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Building2,
+  FileCheck2,
   History,
   LogOut,
   Megaphone,
@@ -19,6 +20,7 @@ import ThemeToggle from './ThemeToggle';
 import { api } from './api';
 import { Empty, Field, Form, Modal, Skeleton } from './ui';
 import { setPlatformContext } from './platform-context';
+import { activityDetail, platformActionLabel } from './activity-labels';
 import './styles/platform.css';
 const App = lazy(() => import('./App'));
 const PlatformKiosk = lazy(() => import('./PlatformKiosk'));
@@ -27,6 +29,7 @@ const PlatformAnnouncements = lazy(() => import('./PlatformAnnouncements'));
 const PlatformBackups = lazy(() => import('./PlatformBackups'));
 const CloudSync = lazy(() => import('./CloudSync'));
 const PlatformBilling = lazy(() => import('./PlatformBilling'));
+const PlatformTerms = lazy(() => import('./PlatformTerms'));
 const PlatformBillingSummary = lazy(() =>
   import('./PlatformBilling').then((module) => ({ default: module.PlatformBillingSummary })),
 );
@@ -43,6 +46,8 @@ type Gym = {
   contact_name: string;
   contact_email: string;
   contact_phone: string;
+  terms_accepted_at: number | null;
+  terms_accepted_name: string;
   member_count?: number | null;
 };
 type Status = {
@@ -66,7 +71,7 @@ type Audit = {
 };
 type Editor =
   | { kind: 'create' | 'backup' | 'announcements' }
-  | { kind: 'edit' | 'members' | 'support' | 'gym-backups'; gym: Gym }
+  | { kind: 'edit' | 'members' | 'support' | 'gym-backups' | 'terms'; gym: Gym }
   | { kind: 'billing'; gym: { id: string; name: string } };
 const statuses = { active: 'Activo', suspended: 'Suspendido', provisioning: 'En preparación' };
 
@@ -666,6 +671,22 @@ export default function Platform() {
                               : 'Consulta'}
                       </p>
                       {superadmin && (
+                        <p className={'platform-terms-chip' + (gym.terms_accepted_at ? ' aceptado' : '')}>
+                          <FileCheck2 size={15} aria-hidden="true" />
+                          <span>
+                            Términos:{' '}
+                            <strong>
+                              {gym.terms_accepted_at
+                                ? 'aceptados por ' +
+                                  (gym.terms_accepted_name || 'el gimnasio') +
+                                  ' · ' +
+                                  new Date(gym.terms_accepted_at).toLocaleDateString('es-BO')
+                                : 'pendientes'}
+                            </strong>
+                          </span>
+                        </p>
+                      )}
+                      {superadmin && (
                         <p className="platform-member-count">
                           <Users size={15} aria-hidden="true" />
                           <span>Socios registrados: <strong>{gym.member_count === undefined
@@ -679,6 +700,12 @@ export default function Platform() {
                     </span>
                   </div>
                   <div className="platform-actions">
+                    {superadmin && !gym.deleted && (
+                      <button className="btn secondary" onClick={() => setEditor({ kind: 'terms', gym })}>
+                        <FileCheck2 size={16} aria-hidden="true" />
+                        Términos
+                      </button>
+                    )}
                     {superadmin && <button className="btn secondary" disabled={gym.status === 'provisioning'} onClick={() => setEditor({ kind: 'gym-backups', gym })}>Respaldos</button>}
                     {superadmin && gym.deleted ? (
                       <>
@@ -731,6 +758,16 @@ export default function Platform() {
                         >
                           <Trash2 size={16} aria-hidden="true" />{' '}
                           {busyGym === gym.id ? 'Dando de baja…' : 'Dar de baja'}
+                        </button>
+                      </>
+                    ) : gym.role === 'admin' && !gym.terms_accepted_at ? (
+                      <>
+                        <span className="platform-terms-chip">
+                          <FileCheck2 size={15} aria-hidden="true" />
+                          <span>Términos pendientes de aceptar</span>
+                        </span>
+                        <button className="btn primary" onClick={() => setEditor({ kind: 'terms', gym })}>
+                          Revisar y aceptar
                         </button>
                       </>
                     ) : (
@@ -883,6 +920,23 @@ export default function Platform() {
           />
         </Modal>
       )}
+      {editor?.kind === 'terms' && (
+        <Modal title={'Términos · ' + editor.gym.name} onClose={() => setEditor(null)}>
+          <p>
+            Cada gimnasio tiene su propio ticket de términos. Se abre al crearlo y lo firma una vez su administrador;
+            aquí queda a nombre de quién y en qué fecha.
+          </p>
+          <PlatformTerms
+            gymId={editor.gym.id}
+            canAccept={superadmin || editor.gym.role === 'admin'}
+            onAccepted={() => {
+              setNotice('Términos aceptados para ' + editor.gym.name + '.');
+              setEditor(null);
+              void refresh(false);
+            }}
+          />
+        </Modal>
+      )}
       {editor?.kind === 'members' && (
         <Modal title={'Usuarios de ' + editor.gym.name} wide onClose={() => setEditor(null)}>
           <PlatformMembers gymId={editor.gym.id} superadmin currentUserId={status.user.id} />
@@ -967,22 +1021,30 @@ export default function Platform() {
                 <thead>
                   <tr>
                     <th>Usuario</th>
-                    <th>Acción</th>
+                    <th>Qué hizo</th>
                     <th>Gimnasio</th>
                     <th>Fecha</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {audit.map((entry) => (
-                    <tr key={entry.id}>
-                      <td>{entry.actor_name || entry.actor_email || entry.actor || '—'}</td>
-                      <td>{entry.action}</td>
-                      <td>
-                        {status.gyms.find((gym) => gym.id === entry.gym_id)?.name || entry.gym_id || 'Plataforma'}
-                      </td>
-                      <td>{new Date(entry.created_at).toLocaleString()}</td>
-                    </tr>
-                  ))}
+                  {audit.map((entry) => {
+                    const detail = activityDetail(entry);
+                    return (
+                      <tr key={entry.id}>
+                        <td>{entry.actor_name || entry.actor_email || entry.actor || '—'}</td>
+                        <td>
+                          {platformActionLabel(entry.action)}
+                          {detail && <small className="activity-detail">{detail}</small>}
+                        </td>
+                        <td>
+                          {status.gyms.find((gym) => gym.id === entry.gym_id)?.name ||
+                            entry.gym_id ||
+                            'Toda la plataforma'}
+                        </td>
+                        <td>{new Date(entry.created_at).toLocaleString('es-BO')}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -16,6 +16,7 @@ import { generalAccessId, type Device, type Member } from '../lib/domain';
 import type { AuditEntry, ResourceProps } from './management';
 import { Empty, Field, Form, stamp, type Notify } from './ui';
 import { api } from './api';
+import { activityDetail, gymActionLabel } from './activity-labels';
 import Members from './Members';
 import Devices from './Devices';
 import Appearance from './Appearance';
@@ -498,29 +499,35 @@ export default function Settings({ data, admin, saved, notify, members, devices,
                       <thead>
                         <tr>
                           <th>Usuario</th>
-                          <th>Acción</th>
+                          <th>Qué hizo</th>
                           <th>Fecha</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {audit.map((entry) => (
-                          <tr key={entry.id}>
-                            <td>{entry.actor}</td>
-                            <td>
-                              {entry.action === 'gym_session.corrected' ? (
-                                <details>
-                                  <summary>Corrección de horas de una visita</summary>
-                                  <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxWidth: '60ch' }}>
-                                    {entry.entity_id}
-                                  </pre>
-                                </details>
-                              ) : (
-                                entry.action
-                              )}
-                            </td>
-                            <td>{stamp(entry.occurred_at, data.settings.timezone, true)}</td>
-                          </tr>
-                        ))}
+                        {audit.map((entry) => {
+                          const detail = activityDetail(entry);
+                          return (
+                            <tr key={entry.id}>
+                              <td>{entry.actor}</td>
+                              <td>
+                                {entry.action === 'gym_session.corrected' ? (
+                                  <details>
+                                    <summary>{gymActionLabel(entry.action)}</summary>
+                                    <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxWidth: '60ch' }}>
+                                      {entry.entity_id}
+                                    </pre>
+                                  </details>
+                                ) : (
+                                  <>
+                                    {gymActionLabel(entry.action)}
+                                    {detail && <small className="activity-detail">{detail}</small>}
+                                  </>
+                                )}
+                              </td>
+                              <td>{stamp(entry.occurred_at, data.settings.timezone, true)}</td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

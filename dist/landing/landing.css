@@ -1,5 +1,5 @@
 /* Lenguaje visual de la landing: negro de estudio, Michroma en titulares y un
-   unico verde neon como acento. Vive aparte del HTML para que la hoja se cachee. */
+   unico verde mate como acento. Vive aparte del HTML para que la hoja se cachee. */
 @font-face {
   font-family: 'Michroma';
   font-style: normal;
@@ -26,7 +26,10 @@
   --white: #fff;
   --text: rgba(255, 255, 255, .72);
   --text-dim: rgba(255, 255, 255, .45);
-  --mint: #0effc7;
+  /* Verde mate, no fosforescente: el acento tiene que leerse sobre negro sin vibrar. */
+  --mint: #5ec4a8;
+  --mint-rgb: 94, 196, 168;
+  --mint-ink: #06211a;
   --brand: 'Michroma', 'Arial Narrow', Arial, sans-serif;
   --body: Roboto, Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --max: 1240px;
@@ -80,11 +83,11 @@ svg { display: block; }
 .button {
   display: inline-flex; align-items: center; gap: 10px;
   padding: 14px 24px; border-radius: 999px;
-  background: var(--mint); color: #041a14;
+  background: var(--mint); color: var(--mint-ink);
   font-family: var(--brand); font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
   transition: transform .25s ease, box-shadow .25s ease, background .25s ease;
 }
-.button:hover { transform: translateY(-2px); box-shadow: 0 14px 40px rgba(14, 255, 199, .25); }
+.button:hover { transform: translateY(-2px); box-shadow: 0 14px 40px rgba(var(--mint-rgb), .22); }
 .button svg { width: 16px; height: 16px; }
 .button.ghost { background: transparent; color: var(--white); border: 1px solid var(--line); }
 .button.ghost:hover { border-color: var(--mint); color: var(--mint); box-shadow: none; }
@@ -256,7 +259,7 @@ svg { display: block; }
 .frente-panel:not([hidden]) .shot-frame { position: relative; }
 .frente-panel:not([hidden]) .shot-frame::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
-  background: linear-gradient(100deg, transparent 38%, rgba(14, 255, 199, .16) 50%, transparent 62%);
+  background: linear-gradient(100deg, transparent 38%, rgba(var(--mint-rgb), .14) 50%, transparent 62%);
   animation: barrido .9s ease-out .2s both;
 }
 @keyframes barrido { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
@@ -366,7 +369,7 @@ svg { display: block; }
 }
 .shot-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .shot-bar i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .18); }
-.shot-bar i:first-child { background: rgba(14, 255, 199, .55); }
+.shot-bar i:first-child { background: rgba(var(--mint-rgb), .5); }
 /* Las capturas tienen tamanos distintos: el escenario las iguala sin estirarlas. */
 .shot-stage { aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 20px; background: #000; }
 .shot-stage img { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 4px; }
@@ -427,7 +430,7 @@ svg { display: block; }
 }
 .app-phone::after {
   content: ""; position: absolute; inset: -16% -26% auto; height: 72%; z-index: -1;
-  background: radial-gradient(closest-side, rgba(14, 255, 199, .22), transparent 75%);
+  background: radial-gradient(closest-side, rgba(var(--mint-rgb), .18), transparent 75%);
 }
 @media (max-width: 900px) {
   .app-grid { grid-template-columns: 1fr; grid-template-areas: "cabeza" "telefono" "lista"; gap: 32px 0; }
@@ -436,7 +439,7 @@ svg { display: block; }
 /* ---------- Planes ---------- */
 .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1px; margin-top: 64px; background: var(--line); border: 1px solid var(--line); }
 .plan { background: var(--ink-2); padding: 44px 32px; display: flex; flex-direction: column; position: relative; }
-.plan.popular { background: #0a1512; }
+.plan.popular { background: #0c1512; }
 .popular-label {
   position: absolute; top: 20px; right: 24px;
   font-family: var(--brand); font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--mint);
@@ -541,38 +544,32 @@ footer:hover .footer-cinta-pista { animation-play-state: paused; }
 .footer-column a:hover em { opacity: 1; transform: none; color: var(--mint); }
 
 /* ---------- Redes ---------- */
-.redes { margin-top: clamp(56px, 7vw, 92px); }
+/* Una fila de botones cuadrados, centrada sobre el copyright: el nombre de cada
+   red aparece encima al apuntarla, asi la fila no se llena de texto. */
+.redes { margin-top: clamp(48px, 6vw, 80px); text-align: center; }
 .redes h4 {
-  margin: 0 0 22px; font-family: var(--brand); font-weight: 400; text-transform: uppercase;
+  margin: 0 0 20px; font-family: var(--brand); font-weight: 400; text-transform: uppercase;
   font-size: 9px; letter-spacing: .2em; color: var(--text-dim);
 }
-.red-lista { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.red-lista li { border-bottom: 1px solid var(--line); }
+.red-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .red {
-  position: relative; isolation: isolate; overflow: hidden;
-  display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 20px;
-  padding: 22px 20px; color: var(--white);
-  transition: color .3s ease, padding-left .3s cubic-bezier(.2, .7, .3, 1);
+  position: relative; display: grid; place-items: center; width: 46px; height: 46px;
+  color: var(--white); background: rgba(255, 255, 255, .035); border: 1px solid var(--line);
+  transition: background .25s ease, color .25s ease, border-color .25s ease, transform .25s cubic-bezier(.2, .7, .3, 1);
 }
-/* El verde entra desde la izquierda y el texto se invierte sobre él. */
-.red::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; background: var(--mint);
-  transform: scaleX(0); transform-origin: left;
-  transition: transform .45s cubic-bezier(.2, .7, .3, 1);
+.red svg { width: 19px; height: 19px; }
+.red:hover, .red:focus-visible { background: var(--mint); color: var(--mint-ink); border-color: var(--mint); transform: translateY(-3px); }
+.red-nombre {
+  position: absolute; bottom: calc(100% + 9px); left: 50%; transform: translate(-50%, 5px);
+  padding: 5px 9px; white-space: nowrap; background: var(--ink-3); border: 1px solid var(--line);
+  font-family: var(--brand); font-size: 8px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--white); opacity: 0; pointer-events: none;
+  transition: opacity .25s ease, transform .25s ease;
 }
-.red:hover, .red:focus-visible { color: #041a14; padding-left: 30px; }
-.red:hover::before, .red:focus-visible::before { transform: scaleX(1); }
-.red-icono { color: var(--mint); transition: color .3s ease, transform .45s cubic-bezier(.2, .7, .3, 1); }
-.red-icono svg { width: 26px; height: 26px; }
-.red:hover .red-icono, .red:focus-visible .red-icono { color: #041a14; transform: scale(1.12) rotate(-6deg); }
-.red-texto strong {
-  display: block; font-family: var(--brand); font-weight: 400; text-transform: uppercase;
-  font-size: .8rem; letter-spacing: .06em;
-}
-.red-texto > span { font-size: .88rem; color: var(--text-dim); transition: color .3s ease; }
-.red:hover .red-texto > span, .red:focus-visible .red-texto > span { color: rgba(4, 26, 20, .75); }
-.red-ir { font-style: normal; font-size: 1.1rem; transition: transform .35s cubic-bezier(.2, .7, .3, 1); }
-.red:hover .red-ir, .red:focus-visible .red-ir { transform: translate(5px, -5px); }
+.red:hover .red-nombre, .red:focus-visible .red-nombre { opacity: 1; transform: translate(-50%, 0); }
+.redes-pie { margin: 20px 0 0; color: var(--text-dim); font-size: .85rem; }
+.redes-pie a { border-bottom: 1px solid var(--line-soft); transition: color .25s ease, border-color .25s ease; }
+.redes-pie a:hover { color: var(--mint); border-color: var(--mint); }
 
 .footer-bottom {
   display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between;
@@ -581,8 +578,7 @@ footer:hover .footer-cinta-pista { animation-play-state: paused; }
 }
 @media (max-width: 760px) {
   .footer-main { grid-template-columns: 1fr; gap: 44px; }
-  .red { grid-template-columns: 26px 1fr auto; gap: 14px; padding: 18px 14px; }
-  .red:hover, .red:focus-visible { padding-left: 20px; }
+  .footer-bottom { justify-content: center; text-align: center; }
 }
 
 /* ---------- Modal de contacto ---------- */

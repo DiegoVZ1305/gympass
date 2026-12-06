@@ -27,7 +27,9 @@
   --white: #fff;
   --text: rgba(255, 255, 255, .74);
   --text-dim: rgba(255, 255, 255, .45);
-  --mint: #0effc7;
+  /* Mismo verde mate que la landing. */
+  --mint: #5ec4a8;
+  --mint-ink: #06211a;
   --ambar: #fddb00;
   --brand: 'Michroma', 'Arial Narrow', Arial, sans-serif;
   --body: Roboto, Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -187,8 +189,8 @@ footer { border-top: 1px solid var(--line); background: #060608; padding: clamp(
   transition: background .3s ease, color .3s ease, border-color .3s ease, transform .3s ease;
 }
 .pie-redes svg { width: 15px; height: 15px; color: var(--mint); transition: color .3s ease; }
-.pie-redes a:hover { background: var(--mint); color: #041a14; border-color: var(--mint); transform: translateY(-2px); }
-.pie-redes a:hover svg { color: #041a14; }
+.pie-redes a:hover { background: var(--mint); color: var(--mint-ink); border-color: var(--mint); transform: translateY(-2px); }
+.pie-redes a:hover svg { color: var(--mint-ink); }
 .pie-abajo {
   display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between;
   margin-top: 44px; padding-top: 24px; border-top: 1px solid var(--line);
