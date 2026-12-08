@@ -28,7 +28,7 @@ function field(value: unknown, label: string, max: number, required = false, mul
 
 /** Formulario público de la página informativa: valida, limita y reenvía por correo. */
 export function createContactHandler(options: ContactOptions = {}) {
-  const to = options.to || 'gympassbo@gmail.com';
+  const to = options.to || 'info@gympass.site';
   const address = clientAddressResolver(options.trustedProxies);
   let send = options.send;
   if (!send && options.user && options.password) {

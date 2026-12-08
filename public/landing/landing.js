@@ -26,7 +26,7 @@ formulario.addEventListener('submit', async evento => {
     formulario.hidden = true;
     listo.hidden = false;
   } catch (error) {
-    estado.textContent = (!(error instanceof TypeError) && error.message) || 'No se pudo enviar. Escríbenos a gympassbo@gmail.com.';
+    estado.textContent = (!(error instanceof TypeError) && error.message) || 'No se pudo enviar. Escríbenos a info@gympass.site.';
   } finally {
     enviar.disabled = false;
   }
@@ -39,6 +39,11 @@ document.querySelectorAll('[data-open-modal]').forEach(control => control.addEve
   listo.hidden = true;
   estado.textContent = '';
   formulario.elements.plan.value = control.dataset.plan || '';
+  // El mensaje sugerido del plan se reemplaza entre planes, pero no pisa lo que ya escribieron.
+  const sugerido = control.dataset.mensaje || '';
+  const escrito = formulario.elements.mensaje.value;
+  if (!escrito || escrito === formulario.dataset.sugerido) formulario.elements.mensaje.value = sugerido;
+  formulario.dataset.sugerido = sugerido;
   demo.showModal();
 }));
 demo.addEventListener('click', e => { if (e.target === demo) demo.close(); });

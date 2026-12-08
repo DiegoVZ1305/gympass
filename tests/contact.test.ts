@@ -25,7 +25,7 @@ test('el formulario envía al buzón, sin saltos en las cabeceras y con límite'
   const app = await serve(createContactHandler({ send: async (mail) => sent.push(mail) }));
   try {
     assert.equal(await app.post(valid), 200);
-    assert.equal(sent[0].to, 'gympassbo@gmail.com');
+    assert.equal(sent[0].to, 'info@gympass.site');
     assert.doesNotMatch(sent[0].subject, /[\r\n]/);
     assert.equal(sent[0].replyTo, 'ana@example.test');
     assert.equal(await app.post({ ...valid, telefono: 'abc' }), 400);

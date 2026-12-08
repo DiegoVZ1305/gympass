@@ -4,15 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="GymPASS: software para gimnasios en Bolivia. Accesos con credencial QR, socios, caja e informes en un solo sistema, incluso sin internet." />
-    <meta name="theme-color" content="#080808" />
+    <meta name="theme-color" content="#636b2f" />
     <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1" />
     <title>GymPASS · Software para gimnasios: accesos, socios y caja</title>
-    <link rel="canonical" href="https://gympass.site/info" />
+    <link rel="canonical" href="https://gympass.site/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="GymPASS" />
     <meta property="og:title" content="GymPASS · Tu gimnasio en movimiento" />
     <meta property="og:description" content="Accesos, socios y caja de tu gimnasio en un solo sistema. Credenciales QR, panel en vivo e informes, incluso sin internet." />
-    <meta property="og:url" content="https://gympass.site/info" />
+    <meta property="og:url" content="https://gympass.site/" />
     <meta property="og:image" content="https://gympass.site/og-gympass.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -68,8 +68,8 @@
           },
           {
             "@type": "WebPage",
-            "@id": "https://gympass.site/info#pagina",
-            "url": "https://gympass.site/info",
+            "@id": "https://gympass.site/#pagina",
+            "url": "https://gympass.site/",
             "name": "GymPASS · Software para gimnasios: accesos, socios y caja",
             "description": "Accesos con credencial QR, socios, caja e informes de tu gimnasio en un solo sistema. Funciona sin internet y sincroniza al volver la conexión.",
             "isPartOf": {
@@ -88,7 +88,7 @@
             "applicationCategory": "BusinessApplication",
             "applicationSubCategory": "Software de gestión para gimnasios",
             "operatingSystem": "Web, Windows, Android",
-            "url": "https://gympass.site/info",
+            "url": "https://gympass.site/",
             "image": "https://gympass.site/og-gympass.jpg",
             "inLanguage": "es",
             "softwareVersion": "5.8.0",
@@ -110,15 +110,15 @@
                 "name": "Plan mensual",
                 "price": "190",
                 "priceCurrency": "BOB",
-                "url": "https://gympass.site/info#planes",
+                "url": "https://gympass.site/#planes",
                 "availability": "https://schema.org/InStock"
               },
               {
                 "@type": "Offer",
                 "name": "Plan anual",
-                "price": "1500",
+                "price": "1949",
                 "priceCurrency": "BOB",
-                "url": "https://gympass.site/info#planes",
+                "url": "https://gympass.site/#planes",
                 "availability": "https://schema.org/InStock"
               },
               {
@@ -126,14 +126,14 @@
                 "name": "Pago único local",
                 "price": "2500",
                 "priceCurrency": "BOB",
-                "url": "https://gympass.site/info#planes",
+                "url": "https://gympass.site/#planes",
                 "availability": "https://schema.org/InStock"
               }
             ]
           },
           {
             "@type": "FAQPage",
-            "@id": "https://gympass.site/info#preguntas",
+            "@id": "https://gympass.site/#preguntas",
             "mainEntity": [
               {
                 "@type": "Question",
@@ -173,395 +173,185 @@
       }
     </script>
     <link rel="icon" type="image/svg+xml" href="/gympass-mark.svg" />
-    <link rel="preload" href="/fonts/michroma-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" as="image" href="/login-photo.jpg" />
+    <script src="/landing/ir-app.js"></script>
     <link rel="stylesheet" href="/landing/landing.css" />
   </head>
   <body>
-    <header class="site-header" id="site-header">
-      <div class="wrap nav">
-        <a class="brand" href="#inicio" aria-label="GymPASS inicio"><img src="/gympass-logo-white.svg" alt="GymPASS" width="128" height="31" /></a>
-        <nav class="nav-menu" aria-label="Navegación principal">
-          <a href="#solucion">Solución</a><a href="#como-funciona">Cómo funciona</a><a href="#app">App</a><a href="#planes">Planes</a><a href="#faq">Preguntas</a>
-        </nav>
-        <div class="nav-actions">
-          <a class="login-link" href="https://gympass.site/">Iniciar sesión</a>
-          <button class="button" data-open-modal><span class="texto-largo">Solicitar </span>Demo <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button>
-        </div>
-        <button class="menu-toggle" id="menu-toggle" aria-label="Abrir menú" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
+    <header class="cabecera" id="cabecera">
+      <div class="wrap">
+        <a href="#inicio"><img src="/gympass-logo-white.svg" alt="GymPASS" width="128" height="31" /></a>
+        <nav aria-label="Navegación principal"><a href="#solucion">Solución</a><a href="#como-funciona">Cómo funciona</a><a href="#app">App</a><a href="#planes">Planes</a><a href="#faq">Preguntas</a></nav>
+        <a class="entrar" href="/app">Iniciar sesión</a>
+        <button class="boton claro" data-open-modal>Pedir demo</button>
       </div>
     </header>
-
     <main>
-      <!-- Hero encadenado al scroll: cuatro palabras y, al final, el enunciado de marca. -->
-      <div id="hero-track">
-        <section class="hero" id="inicio">
-          <img class="hero-photo" src="/login-photo.jpg" alt="Recepción de un gimnasio con GymPASS abierto en una tablet" fetchpriority="high" decoding="async" />
-          <div class="hero-veil" aria-hidden="true"></div>
-          <div class="hero-grain" aria-hidden="true"></div>
-          <div id="hero-blackout" aria-hidden="true"></div>
-
-          <div class="hero-words" aria-hidden="true">
-            <div class="hero-word">Cada</div>
-            <div class="hero-word">Entrada</div>
-            <div class="hero-word">Bajo</div>
-            <div class="hero-word">Control</div>
+      <section class="portada" id="inicio" data-scroll>
+        <div class="fijo">
+          <img class="foto" src="/login-photo.jpg" width="1122" height="1402" fetchpriority="high" alt="Recepción de un gimnasio con GymPASS abierto en una tablet" />
+          <div class="velo"></div>
+          <div class="titular">
+            <h1>Tu gimnasio<br />en movimiento</h1>
+            <p>Accesos, socios y caja en un solo sistema.</p>
+            <div class="acciones"><button class="boton claro" data-open-modal>Pedir una demo</button><a href="#solucion">Ver la plataforma</a></div>
           </div>
-
-          <div class="hero-statement" id="hero-statement">
-            <div class="hero-statement-inner">
-              <h1><span class="l1">Tu gimnasio</span><span class="l2">En movimiento</span></h1>
-              <p>Accesos, socios y caja en un solo sistema. Tú atiendes el gimnasio; el registro lo lleva GymPASS.</p>
-              <div class="hero-actions">
-                <button class="button" data-open-modal>Quiero una demo <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button>
-                <a class="button ghost" href="#solucion">Ver la plataforma <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5" /></svg></a>
-              </div>
-              <div class="hero-meta">
-                <span><b>4</b> frentes de operación</span>
-                <span>Funciona <b>sin internet</b></span>
-                <span>Web, escritorio y <b>Android</b></span>
-              </div>
-            </div>
-          </div>
-
-          <div class="hero-scroll" id="hero-scroll" aria-hidden="true"><i></i>Scroll</div>
-        </section>
-      </div>
-
-      <!-- Los cuatro frentes: la losa se queda fija y el detalle cambia al bajar. -->
-      <div class="pin-track" id="solucion" data-modo="cambia" style="--pantallas: 5">
-        <section class="slab pin">
-          <div class="wrap pin-wrap">
-            <div class="slab-head reveal">
-              <p class="eyebrow">Una sola plataforma <i></i><span>GymPASS</span></p>
-              <h2 class="section-title">Cuatro frentes<br />de tu operación</h2>
-              <p class="section-lead">Recepción, control, caja y configuración. Cada frente resuelve una parte del día del gimnasio y todos comparten la misma información, actualizada al instante.</p>
-            </div>
-
-            <div class="frentes">
-              <div class="frente-list reveal" role="tablist" aria-label="Frentes de la plataforma">
-                <button class="frente-row" role="tab" id="frente-tab-1" aria-controls="frente-1" aria-selected="true"><small>01</small><strong>Recepción</strong><em>→</em></button>
-                <button class="frente-row" role="tab" id="frente-tab-2" aria-controls="frente-2" aria-selected="false"><small>02</small><strong>Panel en vivo</strong><em>→</em></button>
-                <button class="frente-row" role="tab" id="frente-tab-3" aria-controls="frente-3" aria-selected="false"><small>03</small><strong>Caja e informes</strong><em>→</em></button>
-                <button class="frente-row" role="tab" id="frente-tab-4" aria-controls="frente-4" aria-selected="false"><small>04</small><strong>Configuración</strong><em>→</em></button>
-                <p class="frente-cta"><button class="arrow-link" data-open-modal>Verlo en una demo <em>→</em></button></p>
-              </div>
-
-              <div class="frente-detail reveal">
-                <div class="frente-panel" id="frente-1" role="tabpanel" aria-labelledby="frente-tab-1" tabindex="0">
-                  <span class="frente-marca" aria-hidden="true">01</span>
-                  <p class="frente-tag">Frente 01 <i></i><span>Accesos</span></p>
-                  <h3>Credenciales que abren la puerta</h3>
-                  <p>Cada socio lleva su credencial con código QR. La recepción registra entradas y salidas en segundos, con aviso en pantalla y el motivo claro cuando un acceso se rechaza.</p>
-                  <ul class="frente-specs">
-                    <li><span>Tiempo por acceso</span><b>Segundos</b></li>
-                    <li><span>Sin conexión</span><b>Sigue registrando</b></li>
-                    <li><span>Credencial</span><b>QR por socio</b></li>
-                  </ul>
-                  <figure class="shot-frame">
-                    <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-                    <div class="shot-stage"><img src="/landing/app-recepcion.png" width="2880" height="1592" loading="lazy" decoding="async" alt="Recepción de GymPASS: panel verde de entrada registrada con el nombre del socio, su acceso y la vigencia de su plan" /></div>
-                  </figure>
-                </div>
-
-                <div class="frente-panel" id="frente-2" role="tabpanel" aria-labelledby="frente-tab-2" tabindex="0" hidden>
-                  <span class="frente-marca" aria-hidden="true">02</span>
-                  <p class="frente-tag">Frente 02 <i></i><span>Control</span></p>
-                  <h3>Quién está dentro, ahora</h3>
-                  <p>El tablero del día muestra quién entrena, desde qué hora y cuánto lleva. Llegadas, salidas y entradas rechazadas se actualizan solas, estés en el mostrador o fuera del gimnasio.</p>
-                  <ul class="frente-specs">
-                    <li><span>Actualización</span><b>En vivo</b></li>
-                    <li><span>Alcance</span><b>Todo el equipo</b></li>
-                    <li><span>Historial</span><b>Completo</b></li>
-                  </ul>
-                  <figure class="shot-frame">
-                    <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-                    <div class="shot-stage"><img src="/landing/app-panel.png" width="2880" height="1592" loading="lazy" decoding="async" alt="Panel de GymPASS: tres personas dentro del gimnasio con su hora de entrada y el resumen de llegadas, salidas y rechazos del día" /></div>
-                  </figure>
-                </div>
-
-                <div class="frente-panel" id="frente-3" role="tabpanel" aria-labelledby="frente-tab-3" tabindex="0" hidden>
-                  <span class="frente-marca" aria-hidden="true">03</span>
-                  <p class="frente-tag">Frente 03 <i></i><span>Dinero</span></p>
-                  <h3>La caja cuadrada cada noche</h3>
-                  <p>Cobros, planes y renovaciones en el mismo lugar que los accesos. El informe del período llega con los ingresos, las ventas y el ticket promedio, sin armar nada a mano.</p>
-                  <ul class="frente-specs">
-                    <li><span>Cierre</span><b>Por período</b></li>
-                    <li><span>Incluye</span><b>Ventas y ticket</b></li>
-                    <li><span>Exporta</span><b>CSV y PDF</b></li>
-                  </ul>
-                  <figure class="shot-frame">
-                    <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-                    <div class="shot-stage"><img src="/landing/app-reportes.png" width="2880" height="1592" loading="lazy" decoding="async" alt="Reportes de caja de GymPASS con los ingresos del período, el número de ventas y el ticket promedio" /></div>
-                  </figure>
-                </div>
-
-                <div class="frente-panel" id="frente-4" role="tabpanel" aria-labelledby="frente-tab-4" tabindex="0" hidden>
-                  <span class="frente-marca" aria-hidden="true">04</span>
-                  <p class="frente-tag">Frente 04 <i></i><span>Tu medida</span></p>
-                  <h3>El gimnasio se configura una vez</h3>
-                  <p>Nombre, aforo, zona horaria, cierre automático de visitas y permisos del equipo. Lo ajustas al principio y la plataforma trabaja con las reglas de tu gimnasio, no al revés.</p>
-                  <ul class="frente-specs">
-                    <li><span>Puesta en marcha</span><b>El mismo día</b></li>
-                    <li><span>Permisos</span><b>Por persona</b></li>
-                    <li><span>Respaldos</span><b>Automáticos</b></li>
-                  </ul>
-                  <figure class="shot-frame">
-                    <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-                    <div class="shot-stage"><img src="/landing/app-configuracion.png" width="2880" height="1592" loading="lazy" decoding="async" alt="Configuración de GymPASS con los datos del gimnasio, el aforo, la zona horaria y el cierre automático de visitas" /></div>
-                  </figure>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <div class="pin-track ink-2" id="como-funciona" data-modo="entra" style="--pantallas: 3.4">
-        <section class="slab ink-2 pin">
-        <div class="wrap pin-wrap">
-          <div class="slab-head reveal">
-            <p class="eyebrow">Así de simple <i></i><span>Puesta en marcha</span></p>
-            <h2 class="section-title">Empieza en tres<br />movimientos</h2>
-            <p class="section-lead">Tu equipo ya sabe de gimnasios. GymPASS se encarga de que la tecnología no estorbe.</p>
-          </div>
-          <div class="step-grid">
-            <article class="step" data-paso>
-              <div class="step-number">01</div>
-              <h3>Configura tu espacio</h3>
-              <p>Tu gimnasio, tus planes y los permisos del equipo, listos en minutos.</p>
-              <figure class="step-shot"><img src="/landing/paso-caja.png" width="1600" height="1000" loading="lazy" decoding="async" alt="Caja de GymPASS con el plan mensual listo para cobrar a un socio" /></figure>
-            </article>
-            <article class="step" data-paso>
-              <div class="step-number">02</div>
-              <h3>Invita a tu comunidad</h3>
-              <p>Carga tus socios y empieza a registrar cada visita con credenciales digitales.</p>
-              <figure class="step-shot"><img src="/landing/paso-socios.png" width="1600" height="1000" loading="lazy" decoding="async" alt="Lista de socios de GymPASS con su tipo, credenciales activas y estado" /></figure>
-            </article>
-            <article class="step" data-paso>
-              <div class="step-number">03</div>
-              <h3>Hazlo crecer</h3>
-              <p>Usa el historial de tu operación para tomar mejores decisiones cada semana.</p>
-              <figure class="step-shot"><img src="/landing/paso-reportes.png" width="1600" height="1000" loading="lazy" decoding="async" alt="Reportes de caja de GymPASS con los ingresos, las ventas y el ticket promedio del período" /></figure>
-            </article>
-          </div>
-        </div>
-        </section>
-      </div>
-
-      <div class="pin-track" id="app" data-modo="entra" style="--pantallas: 3.4">
-        <section class="slab pin">
-        <div class="wrap pin-wrap app-grid">
-          <div class="app-cabeza reveal">
-            <p class="eyebrow">En el teléfono <i></i><span>Y en el escritorio</span></p>
-            <h2 class="section-title">GymPASS<br />donde estés</h2>
-            <p class="section-lead">La misma información del mostrador, en la mano de quien dirige. Abre el navegador, instala la aplicación de escritorio o lleva el Android contigo.</p>
-          </div>
-          <ul class="app-list">
-            <li data-paso><small>01</small><div><strong>Registra desde el móvil</strong><p>Entradas y salidas con el teléfono, sin ocupar la computadora de recepción.</p></div></li>
-            <li data-paso><small>02</small><div><strong>El resumen del día</strong><p>Cuántos entrenan ahora, quién llegó y qué se cobró, en una sola pantalla.</p></div></li>
-            <li data-paso><small>03</small><div><strong>Funciona sin conexión</strong><p>Si se cae el internet sigue registrando y sincroniza solo cuando vuelve.</p></div></li>
+          <ul class="palabras">
+            <li>Entra con QR.</li>
+            <li>Cobra en caja.</li>
+            <li>Mira quién está.</li>
+            <li>Incluso sin internet.</li>
           </ul>
-          <div class="app-phone reveal">
-            <img src="/landing/app-movil.png" width="828" height="1524" loading="lazy" decoding="async" alt="GymPASS en el teléfono: el resumen del día, el botón para registrar una entrada o salida y la barra de secciones" />
+        </div>
+      </section>
+
+      <section class="manifiesto" data-scroll>
+        <p class="wrap">Software para gimnasios. Controlamos la puerta con credenciales QR, ordenamos a tus socios, cuadramos tu caja y seguimos registrando cuando se cae el internet.</p>
+      </section>
+
+      <section class="recorrido" id="solucion" data-scroll>
+        <div class="fijo wrap">
+          <h2>Cuatro frentes de tu operación</h2>
+          <div class="escenas"><article class="escena activa"><p class="clave">Accesos</p><h3>Credenciales que abren la puerta</h3><p>Cada socio lleva su credencial con código QR. La recepción registra entradas y salidas en segundos, con aviso en pantalla y el motivo claro cuando un acceso se rechaza.</p><img class="en-linea" src="/landing/app-recepcion.png" width="2880" height="1592" loading="lazy" decoding="async" alt="Recepción de GymPASS: panel verde de entrada registrada con el nombre del socio, su acceso y la vigencia de su plan" /></article><article class="escena"><p class="clave">En vivo</p><h3>Quién está dentro, ahora</h3><p>El tablero del día muestra quién entrena, desde qué hora y cuánto lleva. Llegadas, salidas y entradas rechazadas se actualizan solas, estés en el mostrador o fuera del gimnasio.</p><img class="en-linea" src="/landing/app-panel.png" width="2880" height="1592" loading="lazy" decoding="async" alt="Panel de GymPASS: tres personas dentro del gimnasio con su hora de entrada y el resumen de llegadas, salidas y rechazos del día" /></article><article class="escena"><p class="clave">Caja</p><h3>La caja cuadrada cada noche</h3><p>Cobros, planes y renovaciones en el mismo lugar que los accesos. El informe del período llega con los ingresos, las ventas y el ticket promedio, sin armar nada a mano.</p><img class="en-linea" src="/landing/app-reportes.png" width="2880" height="1592" loading="lazy" decoding="async" alt="Reportes de caja de GymPASS con los ingresos del período, el número de ventas y el ticket promedio" /></article><article class="escena"><p class="clave">A tu medida</p><h3>El gimnasio se configura una vez</h3><p>Nombre, aforo, zona horaria, cierre automático de visitas y permisos del equipo. Lo ajustas al principio y la plataforma trabaja con las reglas de tu gimnasio, no al revés.</p><img class="en-linea" src="/landing/app-configuracion.png" width="2880" height="1592" loading="lazy" decoding="async" alt="Configuración de GymPASS con los datos del gimnasio, el aforo, la zona horaria y el cierre automático de visitas" /></article></div>
+          <div class="pantallas"><img class="activa" src="/landing/app-recepcion.png" width="2880" height="1592" decoding="async" aria-hidden="true" data-alt="Recepción de GymPASS: panel verde de entrada registrada con el nombre del socio, su acceso y la vigencia de su plan" /><img class="" src="/landing/app-panel.png" width="2880" height="1592" decoding="async" aria-hidden="true" data-alt="Panel de GymPASS: tres personas dentro del gimnasio con su hora de entrada y el resumen de llegadas, salidas y rechazos del día" /><img class="" src="/landing/app-reportes.png" width="2880" height="1592" decoding="async" aria-hidden="true" data-alt="Reportes de caja de GymPASS con los ingresos del período, el número de ventas y el ticket promedio" /><img class="" src="/landing/app-configuracion.png" width="2880" height="1592" decoding="async" aria-hidden="true" data-alt="Configuración de GymPASS con los datos del gimnasio, el aforo, la zona horaria y el cierre automático de visitas" /></div>
+        </div>
+      </section>
+
+      <section class="bloque blanco" id="como-funciona"><div class="wrap">
+        <h2>Empieza en tres movimientos</h2>
+        <p class="bajada">Tu equipo ya sabe de gimnasios. GymPASS se encarga de que la tecnología no estorbe.</p>
+        <ol class="pasos">
+          <li><div class="paso-texto"><span aria-hidden="true">1</span><h3>Configura tu espacio</h3><p>Tu gimnasio, tus planes y los permisos del equipo, listos en minutos.</p></div><div class="paso-foto"><img src="/landing/app-configuracion.png" width="2880" height="1592" loading="lazy" alt="Configuración de GymPASS con los datos del gimnasio, el aforo y la zona horaria" /></div></li>
+          <li><div class="paso-texto"><span aria-hidden="true">2</span><h3>Invita a tu comunidad</h3><p>Carga tus socios y empieza a registrar cada visita con credenciales digitales.</p></div><div class="paso-foto"><img src="/landing/app-credencial.png" width="740" height="1172" loading="lazy" alt="Credencial digital de un socio con su plan y código QR" /></div></li>
+          <li><div class="paso-texto"><span aria-hidden="true">3</span><h3>Hazlo crecer</h3><p>Usa el historial de tu operación para tomar mejores decisiones cada semana.</p></div><div class="paso-foto"><img src="/landing/app-reportes.png" width="2880" height="1592" loading="lazy" alt="Reportes de caja de GymPASS con ingresos, ventas y ticket promedio" /></div></li>
+        </ol></div></section>
+
+      <section class="bloque noche" id="app">
+        <div class="wrap">
+          <h2>GymPASS donde estés</h2>
+          <p class="bajada">La misma información del mostrador, en la mano de quien dirige. Abre el navegador, instala la aplicación de escritorio o lleva el Android contigo.</p>
+          <div class="mosaico">
+            <div><article class="rasgo"><h3>Registra desde el móvil</h3><p>Entradas y salidas con el teléfono, sin ocupar la computadora de recepción.</p></article><article class="rasgo"><h3>El resumen del día</h3><p>Cuántos entrenan ahora, quién llegó y qué se cobró, en una sola pantalla.</p></article></div>
+            <div class="telefono"><img src="/landing/app-movil.png" width="828" height="1524" loading="lazy" alt="GymPASS en el teléfono: resumen del día y botón para registrar una entrada o salida" /></div>
+            <div><article class="rasgo"><h3>Funciona sin conexión</h3><p>Si se cae el internet sigue registrando y sincroniza solo cuando vuelve.</p></article><article class="rasgo"><h3>Web, Windows y Android</h3><p>Elige dónde trabajar: el navegador, la computadora del mostrador o tu teléfono.</p></article></div>
           </div>
         </div>
-        </section>
-      </div>
+      </section>
 
-      <div class="pin-track ink-3" id="planes" data-modo="entra" style="--pantallas: 3.4">
-        <section class="slab ink-3 pin">
-        <div class="wrap pin-wrap">
-          <div class="slab-head reveal">
-            <p class="eyebrow">Planes <i></i><span>Precios en bolivianos</span></p>
-            <h2 class="section-title">Elige cómo<br />quieres<br />trabajar</h2>
-            <p class="section-lead">El sistema es el mismo en los tres. Lo que cambia es cómo pagas y dónde viven tus datos: en la nube o en tu propia computadora.</p>
-          </div>
-          <div class="plan-grid">
-            <article class="plan" data-paso>
+      <div class="cinta" role="img" aria-label="#TuGimnasioEnMovimiento"><div class="cinta-pista" aria-hidden="true"><span>#TuGimnasioEnMovimiento</span><span>#TuGimnasioEnMovimiento</span><span>#TuGimnasioEnMovimiento</span><span>#TuGimnasioEnMovimiento</span><span>#TuGimnasioEnMovimiento</span><span>#TuGimnasioEnMovimiento</span></div></div>
+
+      <section class="bloque" id="planes"><div class="wrap">
+        <h2>Elige cómo quieres trabajar</h2>
+        <p class="bajada">El sistema es el mismo en los tres. Lo que cambia es cómo pagas y dónde viven tus datos: en la nube o en tu propia computadora. Precios en bolivianos.</p>
+        <div class="planes"><article class="plan">
               <h3>Plan mensual</h3>
               <p>Todo el sistema, mes a mes. Entras desde cualquier computadora o teléfono y lo dejas cuando quieras.</p>
               <div class="price"><strong>190 Bs</strong><span>/ mes</span></div>
-              <a class="button" href="#contacto" data-open-modal data-plan="Plan mensual · 190 Bs al mes" data-mensaje="Hola, quiero el plan mensual de GymPASS, de 190 Bs al mes.">Comenzar ahora</a>
+              <a class="boton" href="#contacto" data-open-modal data-plan="Plan mensual · 190 Bs al mes" data-mensaje="Hola, quiero el plan mensual de GymPASS, de 190 Bs al mes.">Comenzar ahora</a>
               <ul>
-                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Acceso desde todos tus dispositivos</li>
-                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Datos sincronizados en la nube</li>
-                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Soporte y actualizaciones</li>
+                <li>Acceso desde todos tus dispositivos</li>
+                <li>Datos sincronizados en la nube</li>
+                <li>Soporte y actualizaciones</li>
               </ul>
-            </article>
-            <article class="plan popular" data-paso>
+            </article><article class="plan popular">
               <span class="popular-label">Más vendido</span>
               <h3>Plan anual</h3>
-              <p>Lo mismo que el mensual, pagado de una vez. Sale 780 Bs menos que pagar doce meses sueltos.</p>
-              <div class="price"><strong>1.500 Bs</strong><span>/ año</span></div>
-              <a class="button" href="#contacto" data-open-modal data-plan="Plan anual · 1.500 Bs al año" data-mensaje="Hola, quiero el plan anual de GymPASS, de 1.500 Bs al año.">Elegir plan anual</a>
+              <p>Lo mismo que el mensual, pagado de una vez. Sale 331 Bs menos que pagar doce meses sueltos.</p>
+              <div class="price"><strong>1.949 Bs</strong><span>/ año</span></div>
+              <a class="boton" href="#contacto" data-open-modal data-plan="Plan anual · 1.949 Bs al año" data-mensaje="Hola, quiero el plan anual de GymPASS, de 1.949 Bs al año.">Elegir plan anual</a>
               <ul>
-                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Acceso desde todos tus dispositivos</li>
-                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Un solo pago cubre los doce meses</li>
-                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Respaldos y sincronización automática</li>
+                <li>Acceso desde todos tus dispositivos</li>
+                <li>Un solo pago cubre los doce meses</li>
+                <li>Respaldos y sincronización automática</li>
               </ul>
-            </article>
-            <article class="plan" data-paso>
+            </article><article class="plan">
               <h3>Pago único local</h3>
               <p>GymPASS instalado en tu computadora del mostrador. Sin mensualidad y sin depender de internet.</p>
               <div class="price"><strong>2.500 Bs</strong><span>único</span></div>
-              <a class="button" href="#contacto" data-open-modal data-plan="Pago único local · 2.500 Bs" data-mensaje="Hola, quiero la instalación local de GymPASS, de 2.500 Bs en un pago único.">Solicitar instalación</a>
+              <a class="boton" href="#contacto" data-open-modal data-plan="Pago único local · 2.500 Bs" data-mensaje="Hola, quiero la instalación local de GymPASS, de 2.500 Bs en un pago único.">Solicitar instalación</a>
               <ul>
-                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Uso local en un solo dispositivo</li>
-                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Ideal para operar sin conexión</li>
-                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>Sin pagos mensuales</li>
+                <li>Uso local en un solo dispositivo</li>
+                <li>Ideal para operar sin conexión</li>
+                <li>Sin pagos mensuales</li>
               </ul>
-            </article>
-          </div>
-        </div>
-        </section>
-      </div>
+            </article></div></div></section>
 
-      <section class="slab">
-        <div class="wrap quote-grid">
-          <div class="reveal">
-            <p class="eyebrow">De dónde sale esto <i></i><span>Quiénes lo hacemos</span></p>
-            <blockquote class="quote">“Preferimos un sistema que resuelva bien el día a día antes que uno lleno de funciones que nadie abre.”</blockquote>
-            <div class="quote-author">
-              <span class="author-pic" aria-hidden="true">GP</span>
-              <div><strong>Equipo GymPASS</strong><span>Bolivia</span></div>
-            </div>
-          </div>
-          <div class="metric reveal">
-            <small>Estado del producto</small>
-            <strong>Beta</strong>
-            <span>en gimnasios reales, con soporte directo de quienes lo hacemos</span>
-          </div>
+      <section class="bloque blanco">
+        <div class="wrap">
+          <blockquote class="cita">
+            <p>“Preferimos un sistema que resuelva bien el día a día antes que uno lleno de funciones que nadie abre.”</p>
+            <footer>Equipo GymPASS, Bolivia</footer>
+          </blockquote>
+          <ul class="hechos">
+            <li><b>Beta</b><span>En gimnasios reales</span></li>
+            <li><b>Soporte directo</b><span>De quienes lo hacemos</span></li>
+            <li><b>Hecho en Bolivia</b><span>Para gimnasios de aquí</span></li>
+          </ul>
         </div>
       </section>
 
-      <section class="slab ink-2" id="faq">
-        <div class="wrap faq-layout">
-          <div class="reveal">
-            <p class="eyebrow">¿Tienes dudas? <i></i><span>Preguntas frecuentes</span></p>
-            <h2 class="section-title">Todo claro<br />antes de<br />empezar</h2>
-            <p class="section-lead">Si no encuentras lo que buscas, nuestro equipo está listo para ayudarte.</p>
-            <button class="button ghost" data-open-modal>Hablar con nosotros <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button>
-          </div>
-          <div class="faq-list reveal">
-            <div class="faq-item open">
-              <button class="faq-question" aria-expanded="true">¿Necesito instalar algo?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
-              <div class="faq-answer"><div><p>No necesariamente. Puedes usar GymPASS desde tu navegador y, si lo necesitas, también contamos con una aplicación de escritorio para trabajar con más comodidad.</p></div></div>
-            </div>
-            <div class="faq-item">
-              <button class="faq-question" aria-expanded="false">¿Puedo importar mis socios actuales?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
-              <div class="faq-answer"><div><p>Sí. Te ayudamos a cargar tu base actual para que puedas empezar sin perder tu historial ni el trabajo que ya has hecho.</p></div></div>
-            </div>
-            <div class="faq-item">
-              <button class="faq-question" aria-expanded="false">¿Qué pasa si me quedo sin internet?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
-              <div class="faq-answer"><div><p>GymPASS puede seguir registrando accesos sin conexión y sincroniza la información automáticamente cuando tu conexión vuelve.</p></div></div>
-            </div>
-            <div class="faq-item">
-              <button class="faq-question" aria-expanded="false">¿Cuánto tarda la puesta en marcha?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
-              <div class="faq-answer"><div><p>La mayoría de los gimnasios puede comenzar el mismo día. El tiempo depende de la cantidad de socios y del nivel de personalización que necesites.</p></div></div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <section class="bloque" id="faq"><div class="wrap preguntas">
+        <div><h2>Todo claro antes de empezar</h2><p class="bajada">Si no encuentras lo que buscas, nuestro equipo está listo para ayudarte.</p><button class="boton linea" data-open-modal>Hablar con nosotros</button></div>
+        <div><details open><summary>¿Necesito instalar algo?</summary><p>No necesariamente. Puedes usar GymPASS desde tu navegador y, si lo necesitas, también contamos con una aplicación de escritorio para trabajar con más comodidad.</p></details>
+<details><summary>¿Puedo importar mis socios actuales?</summary><p>Sí. Te ayudamos a cargar tu base actual para que puedas empezar sin perder tu historial ni el trabajo que ya has hecho.</p></details>
+<details><summary>¿Qué pasa si me quedo sin internet?</summary><p>GymPASS puede seguir registrando accesos sin conexión y sincroniza la información automáticamente cuando tu conexión vuelve.</p></details>
+<details><summary>¿Cuánto tarda la puesta en marcha?</summary><p>La mayoría de los gimnasios puede comenzar el mismo día. El tiempo depende de la cantidad de socios y del nivel de personalización que necesites.</p></details>
+</div></div></section>
 
-      <section class="slab" id="contacto">
-        <div class="wrap cta-grid">
-          <div class="reveal">
-            <p class="eyebrow">Demo sin compromiso <i></i><span>Te respondemos el mismo día</span></p>
-            <h2>Veamos si<br /><b>te sirve</b><br />de verdad</h2>
-            <button class="button" data-open-modal>Solicitar una demo <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" /></svg></button>
+      <section class="bloque" id="contacto">
+        <div class="wrap">
+          <div class="panel cierre">
+            <div>
+              <h2>Veamos si te sirve de verdad</h2>
+              <p class="bajada">Demo sin compromiso. Te respondemos el mismo día.</p>
+              <button class="boton claro grande" data-open-modal>Solicitar una demo</button>
+              <ul class="puntos"><li>Respuesta el mismo día</li><li>Sin compromiso</li><li>Soporte directo</li></ul>
+            </div>
+            <div class="credencial"><img src="/landing/app-credencial.png" width="740" height="1172" loading="lazy" alt="Credencial permanente emitida por GymPASS, con el plan, el nombre del socio, su identificador y el código QR de entrada" /></div>
           </div>
-          <img class="cta-card reveal" src="/landing/app-credencial.png" width="740" height="1172" loading="lazy" decoding="async" alt="Credencial permanente emitida por GymPASS, con el plan, el nombre del socio, su identificador y el código QR de entrada" />
         </div>
       </section>
     </main>
 
-    <footer>
-      <!-- El hashtag recorre el ancho: en reposo se queda quieto. -->
-      <div class="footer-cinta" aria-hidden="true">
-        <div class="footer-cinta-pista">
-          <span>#TuGimnasioEnMovimiento</span><span>#TuGimnasioEnMovimiento</span><span>#TuGimnasioEnMovimiento</span><span>#TuGimnasioEnMovimiento</span>
-        </div>
-      </div>
-
+    <footer class="pie">
       <div class="wrap">
-        <div class="footer-main">
-          <div class="footer-brand">
-            <img src="/gympass-logo-white.svg" alt="GymPASS" width="130" height="31" />
-            <p>Hecho en Bolivia para gimnasios que quieren saber qué pasa en su puerta y en su caja. Accesos, socios y cobros en un solo sistema.</p>
-            <a class="arrow-link" href="https://gympass.site/">Entrar a la plataforma <em>→</em></a>
+        <div class="pie-rejilla">
+          <div class="pie-marca">
+            <img src="/gympass-logo-white.svg" alt="GymPASS" width="140" height="34" />
+            <p>Hecho en Bolivia para gimnasios que quieren saber qué pasa en su puerta y en su caja.</p>
+            <div class="pie-redes"><a href="https://www.instagram.com/gympassbo/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.8 3.8 0 0 1-1.38-.9 3.8 3.8 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16Zm0 1.98c-3.14 0-3.51.01-4.75.07-1.15.05-1.77.24-2.18.4-.55.22-.94.47-1.35.88-.41.41-.66.8-.88 1.35-.16.41-.35 1.03-.4 2.18-.06 1.24-.07 1.61-.07 4.75s.01 3.51.07 4.75c.05 1.15.24 1.77.4 2.18.22.55.47.94.88 1.35.41.41.8.66 1.35.88.41.16 1.03.35 2.18.4 1.24.06 1.61.07 4.75.07s3.51-.01 4.75-.07c1.15-.05 1.77-.24 2.18-.4.55-.22.94-.47 1.35-.88.41-.41.66-.8.88-1.35.16-.41.35-1.03.4-2.18.06-1.24.07-1.61.07-4.75s-.01-3.51-.07-4.75c-.05-1.15-.24-1.77-.4-2.18a3.6 3.6 0 0 0-.88-1.35 3.6 3.6 0 0 0-1.35-.88c-.41-.16-1.03-.35-2.18-.4-1.24-.06-1.61-.07-4.75-.07Zm0 3.37a4.49 4.49 0 1 1 0 8.98 4.49 4.49 0 0 1 0-8.98Zm0 7.4a2.91 2.91 0 1 0 0-5.82 2.91 2.91 0 0 0 0 5.82Zm5.72-7.6a1.05 1.05 0 1 1-2.1 0 1.05 1.05 0 0 1 2.1 0Z"/></svg></a><a href="https://www.tiktok.com/@gympass.bo" target="_blank" rel="noopener" aria-label="TikTok"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 5.82a4.28 4.28 0 0 1-1.06-2.82h-3.1v11.6a2.59 2.59 0 1 1-1.84-2.48V8.95a5.67 5.67 0 1 0 4.94 5.62V9.01a7.3 7.3 0 0 0 4.27 1.37V7.28a4.28 4.28 0 0 1-3.21-1.46Z"/></svg></a></div>
           </div>
-
-          <div class="footer-links">
-            <div class="footer-column">
-              <h4>Producto</h4>
-              <a href="#solucion"><span>La solución</span><em>→</em></a>
-              <a href="#como-funciona"><span>Cómo funciona</span><em>→</em></a>
-              <a href="#app"><span>La app</span><em>→</em></a>
-              <a href="#planes"><span>Planes</span><em>→</em></a>
-            </div>
-            <div class="footer-column">
-              <h4>Compañía</h4>
-              <a href="#contacto"><span>Pedir una demo</span><em>→</em></a>
-              <a href="#faq"><span>Preguntas frecuentes</span><em>→</em></a>
-              <a href="/privacidad.html"><span>Privacidad</span><em>→</em></a>
-              <a href="https://gympass.site/"><span>Iniciar sesión</span><em>→</em></a>
-            </div>
-          </div>
+          <nav aria-label="Producto"><h2>Producto</h2><ul><li><a href="#solucion">Solución</a></li><li><a href="#como-funciona">Cómo funciona</a></li><li><a href="#app">App móvil y escritorio</a></li><li><a href="#planes">Planes y precios</a></li></ul></nav>
+          <nav aria-label="Ayuda"><h2>Ayuda</h2><ul><li><a href="#faq">Preguntas frecuentes</a></li><li><a href="#contacto">Pedir una demo</a></li><li><a href="/app">Iniciar sesión</a></li></ul></nav>
+          <nav aria-label="Equipo GymPASS"><h2>Equipo GymPASS</h2><ul><li><a href="https://wa.me/59162629717" target="_blank" rel="noopener">WhatsApp +591 62629717</a></li><li><a href="https://wa.me/59176738942" target="_blank" rel="noopener">WhatsApp +591 76738942</a></li></ul></nav>
         </div>
-
-        <section class="redes" aria-labelledby="redes-titulo">
-          <h4 id="redes-titulo">Síguenos y escríbenos</h4>
-          <ul class="red-lista">
-            <li>
-              <a class="red" href="https://www.instagram.com/gympassbo/" target="_blank" rel="noopener">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.8 3.8 0 0 1-1.38-.9 3.8 3.8 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16Zm0 1.98c-3.14 0-3.51.01-4.75.07-1.15.05-1.77.24-2.18.4-.55.22-.94.47-1.35.88-.41.41-.66.8-.88 1.35-.16.41-.35 1.03-.4 2.18-.06 1.24-.07 1.61-.07 4.75s.01 3.51.07 4.75c.05 1.15.24 1.77.4 2.18.22.55.47.94.88 1.35.41.41.8.66 1.35.88.41.16 1.03.35 2.18.4 1.24.06 1.61.07 4.75.07s3.51-.01 4.75-.07c1.15-.05 1.77-.24 2.18-.4.55-.22.94-.47 1.35-.88.41-.41.66-.8.88-1.35.16-.41.35-1.03.4-2.18.06-1.24.07-1.61.07-4.75s-.01-3.51-.07-4.75c-.05-1.15-.24-1.77-.4-2.18a3.6 3.6 0 0 0-.88-1.35 3.6 3.6 0 0 0-1.35-.88c-.41-.16-1.03-.35-2.18-.4-1.24-.06-1.61-.07-4.75-.07Zm0 3.37a4.49 4.49 0 1 1 0 8.98 4.49 4.49 0 0 1 0-8.98Zm0 7.4a2.91 2.91 0 1 0 0-5.82 2.91 2.91 0 0 0 0 5.82Zm5.72-7.6a1.05 1.05 0 1 1-2.1 0 1.05 1.05 0 0 1 2.1 0Z"/></svg><span class="red-nombre">Instagram</span>
-              </a>
-            </li>
-            <li>
-              <a class="red" href="https://www.tiktok.com/@gympass.bo" target="_blank" rel="noopener">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 5.82a4.28 4.28 0 0 1-1.06-2.82h-3.1v11.6a2.59 2.59 0 1 1-1.84-2.48V8.95a5.67 5.67 0 1 0 4.94 5.62V9.01a7.3 7.3 0 0 0 4.27 1.37V7.28a4.28 4.28 0 0 1-3.21-1.46Z"/></svg><span class="red-nombre">TikTok</span>
-              </a>
-            </li>
-            <li>
-              <a class="red" href="https://wa.me/59162629717" target="_blank" rel="noopener">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.87 9.87 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.26.86 5.82 2.41a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07s.89 2.4 1.01 2.56c.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.11-.23-.17-.48-.29Z"/></svg><span class="red-nombre">WhatsApp · Diego</span>
-              </a>
-            </li>
-            <li>
-              <a class="red" href="https://wa.me/59176738942" target="_blank" rel="noopener">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.87 9.87 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.26.86 5.82 2.41a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07s.89 2.4 1.01 2.56c.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.11-.23-.17-.48-.29Z"/></svg><span class="red-nombre">WhatsApp · Mateo</span>
-              </a>
-            </li>
-          </ul>
-          <p class="redes-pie">
-            @gympassbo en Instagram y TikTok · WhatsApp
-            <a href="https://wa.me/59162629717" target="_blank" rel="noopener">+591 62629717</a> y
-            <a href="https://wa.me/59176738942" target="_blank" rel="noopener">+591 76738942</a>
-          </p>
-        </section>
-
-        <div class="footer-bottom">
-          <span>© 2026 GymPASS · Bolivia</span>
-          <span>Versión beta · Accesos · Socios · Caja</span>
-        </div>
+        <div class="legal"><span>© 2026 GymPASS · Bolivia · Versión beta</span><a href="/privacidad.html">Privacidad</a><a href="#inicio">Volver arriba</a></div>
       </div>
     </footer>
 
-    <div class="modal" id="demo-modal" aria-hidden="true">
-      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-        <button class="modal-close" data-close-modal aria-label="Cerrar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
-        <h2 id="modal-title">Hablemos de tu gimnasio</h2>
-        <p class="modal-plan" id="modal-plan" hidden></p>
-        <p id="modal-lead">Escríbenos por WhatsApp y coordinamos una demo cuando mejor te venga.</p>
-        <div class="contact-list">
-          <a class="contact" href="https://wa.me/59162629717" data-wa="59162629717" target="_blank" rel="noopener"><span class="contact-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.87 9.87 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.26.86 5.82 2.41a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07s.89 2.4 1.01 2.56c.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.11-.23-.17-.48-.29Z"/></svg></span><span class="contact-text"><strong>Diego Vargas</strong><span>+591 62629717</span></span><span class="contact-go"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" /></svg></span></a>
-          <a class="contact" href="https://wa.me/59176738942" data-wa="59176738942" target="_blank" rel="noopener"><span class="contact-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.87 9.87 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.26.86 5.82 2.41a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07s.89 2.4 1.01 2.56c.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.11-.23-.17-.48-.29Z"/></svg></span><span class="contact-text"><strong>Mateo Bazoberry</strong><span>+591 76738942</span></span><span class="contact-go"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" /></svg></span></a>
-        </div>
-        <p class="modal-note">Cuéntanos el nombre de tu gimnasio y cuántos socios manejas: así llegamos a la llamada con algo preparado.</p>
+    <dialog id="demo" aria-labelledby="demo-titulo">
+      <div class="demo-cabeza">
+        <form method="dialog"><button class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
+        <img src="/gympass-logo-white.svg" alt="" width="112" height="27" />
+        <h2 id="demo-titulo">Hablemos de tu gimnasio</h2>
+        <p>Déjanos tus datos y coordinamos una demo cuando mejor te venga.</p>
+        <p id="demo-plan" hidden></p>
       </div>
-    </div>
-
+      <div class="demo-cuerpo">
+        <form id="demo-form" novalidate>
+          <label>Tu nombre<input name="nombre" autocomplete="name" maxlength="120" required /></label>
+          <label>Nombre del gimnasio<input name="gimnasio" autocomplete="organization" maxlength="120" required /></label>
+          <label>Teléfono o WhatsApp<input name="telefono" type="tel" autocomplete="tel" maxlength="40" required /></label>
+          <label><span>Correo <small>(opcional)</small></span><input name="correo" type="email" autocomplete="email" maxlength="254" /></label>
+          <label><span>Mensaje <small>(opcional)</small></span><textarea name="mensaje" rows="3" maxlength="2000" placeholder="Cuántos socios manejas y qué necesitas"></textarea></label>
+          <label class="trampa" aria-hidden="true">No llenar<input name="sitio" tabindex="-1" autocomplete="off" /></label>
+          <input type="hidden" name="plan" />
+          <p id="demo-estado" role="status"></p>
+          <button class="boton grande" type="submit">Enviar solicitud</button>
+        </form>
+        <div id="demo-listo" hidden><h3>Mensaje enviado</h3><p>Gracias. Te contactaremos el mismo día.</p></div>
+      </div>
+    </dialog>
     <script src="/landing/landing.js" defer></script>
   </body>
 </html>
