@@ -245,3 +245,4 @@ details{border-bottom:1px solid var(--borde)}summary{cursor:pointer;font-weight:
 .contacto #demo-plan{background:none;color:#c8d47a;border-radius:0;padding:0 0 24px;font-size:1.25rem}
 .contacto #demo-listo{text-align:left}
 @media (max-width:600px){.contacto #demo-form{grid-template-columns:1fr}.contacto #demo-form .boton{justify-self:stretch}}
+.contacto{background:var(--tinta)}.contacto+*,main+.pie{border-top:1px solid #ffffff1f}
