@@ -38,7 +38,7 @@ export async function startPlatform(options: Options) {
   const host = options.host || '127.0.0.1';
   const origin = options.publicOrigin?.replace(/\/$/, '');
   const landingHosts = new Set(
-    (options.landingHosts || 'landing.gympass.site,info.gympass.site')
+    (options.landingHosts || 'gympass.site,www.gympass.site,landing.gympass.site,info.gympass.site')
       .split(',')
       .map((name) => name.trim().toLowerCase())
       .filter(Boolean),
@@ -381,7 +381,8 @@ export async function startPlatform(options: Options) {
       }
       if (method !== 'GET' && method !== 'HEAD') throw new ApiError(404, 'Ruta no encontrada.');
       const requestHost = String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
-      // La landing se publica en /info del dominio principal y en la raiz de los hosts de landing.
+      // La landing se publica en la raiz de los hosts de landing (incluido el dominio principal) y en /info.
+      // La aplicacion vive en /app.
       // Tiene que resolverse antes de staticAsset, que cae a index.html en las rutas sin extension.
       const landingRequest =
         url.pathname === '/info' ||
