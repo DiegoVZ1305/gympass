@@ -9,6 +9,7 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
+  KeyRound,
   ShieldCheck,
   Trash2,
   Users,
@@ -30,6 +31,7 @@ const PlatformBackups = lazy(() => import('./PlatformBackups'));
 const CloudSync = lazy(() => import('./CloudSync'));
 const PlatformBilling = lazy(() => import('./PlatformBilling'));
 const PlatformTerms = lazy(() => import('./PlatformTerms'));
+const PlatformMemberCharts = lazy(() => import('./PlatformMemberCharts'));
 const PlatformBillingSummary = lazy(() =>
   import('./PlatformBilling').then((module) => ({ default: module.PlatformBillingSummary })),
 );
@@ -70,7 +72,7 @@ type Audit = {
   created_at: number;
 };
 type Editor =
-  | { kind: 'create' | 'backup' | 'announcements' }
+  | { kind: 'create' | 'backup' | 'announcements' | 'password' }
   | { kind: 'edit' | 'members' | 'support' | 'gym-backups' | 'terms'; gym: Gym }
   | { kind: 'billing'; gym: { id: string; name: string } };
 const statuses = { active: 'Activo', suspended: 'Suspendido', provisioning: 'En preparación' };
@@ -111,6 +113,7 @@ export default function Platform() {
   const [scope, setScope] = useState<'active' | 'archived' | 'deleted'>('active');
   const [busyGym, setBusyGym] = useState('');
   const [showBilling, setShowBilling] = useState(false);
+  const [showMembers, setShowMembers] = useState(false);
   const [billingLocked, setBillingLocked] = useState(false);
   const billingPending = useRef(false);
   const [search, setSearch] = useState('');
@@ -522,6 +525,10 @@ export default function Platform() {
           <ConnectionStatus platform />
           <ThemeToggle />
           <span>{status.user.name}</span>
+          <button className="btn secondary" onClick={() => setEditor({ kind: 'password' })}>
+            <KeyRound size={16} aria-hidden="true" />
+            Cambiar contraseña
+          </button>
           <button className="btn secondary" disabled={busy} onClick={() => void logout()}>
             <LogOut size={16} aria-hidden="true" />
             Cerrar sesión
@@ -571,6 +578,14 @@ export default function Platform() {
                 </button>
                 <button
                   className="btn secondary"
+                  aria-pressed={showMembers}
+                  onClick={() => setShowMembers((value) => !value)}
+                >
+                  <Users size={16} aria-hidden="true" />
+                  {showMembers ? 'Ocultar socios' : 'Socios'}
+                </button>
+                <button
+                  className="btn secondary"
                   disabled={busy}
                   onClick={async () => {
                     setBusy(true);
@@ -612,6 +627,7 @@ export default function Platform() {
             {error}
           </p>
         )}
+        {superadmin && showMembers && <PlatformMemberCharts gyms={status.gyms} />}
         {superadmin && showBilling && <PlatformBillingSummary onOpen={(gym) => setEditor({ kind: 'billing', gym })} />}
         <div className="platform-billing-filters">
           <Field label="Buscar gimnasio">
@@ -981,6 +997,38 @@ export default function Platform() {
             actualizaciones o cualquier cosa que deban saber.
           </p>
           <PlatformAnnouncements gyms={status.gyms.map((gym) => ({ id: gym.id, name: gym.name }))} />
+        </Modal>
+      )}
+      {editor?.kind === 'password' && (
+        <Modal title="Cambiar contraseña" onClose={() => setEditor(null)}>
+          <p>
+            Cambia la contraseña de tu cuenta de la plataforma. Al guardarla se cierran todas las sesiones abiertas,
+            también esta, y hay que volver a entrar.
+          </p>
+          <Form
+            label="Cambiar contraseña"
+            onCancel={() => setEditor(null)}
+            onSubmit={async (form) => {
+              if (form.get('password') !== form.get('confirm')) throw Error('Las contraseñas nuevas no coinciden.');
+              await api('platform/password', 'POST', {
+                current: form.get('current'),
+                password: form.get('password'),
+              });
+              setEditor(null);
+              window.dispatchEvent(new Event('session-expired'));
+              setNotice('Contraseña actualizada. Vuelve a entrar con la nueva.');
+            }}
+          >
+            <Field label="Contraseña actual">
+              <input name="current" type="password" autoComplete="current-password" required maxLength={200} />
+            </Field>
+            <Field label="Nueva contraseña" hint="Al menos 6 caracteres.">
+              <input name="password" type="password" autoComplete="new-password" required minLength={6} maxLength={200} />
+            </Field>
+            <Field label="Repetir contraseña">
+              <input name="confirm" type="password" autoComplete="new-password" required minLength={6} maxLength={200} />
+            </Field>
+          </Form>
         </Modal>
       )}
       {editor?.kind === 'backup' && (

@@ -356,3 +356,104 @@
   border-left: 3px solid var(--green);
   border-radius: 8px;
 }
+
+/* Socios por sede: un total grande y barras ordenadas de mayor a menor.
+   Cada fila lleva su cifra escrita, así que la barra acompaña pero nunca informa sola. */
+.platform-members-chart {
+  margin-bottom: 16px;
+}
+.platform-members-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.platform-members-head h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+.platform-members-head .helper {
+  margin: 0;
+  max-inline-size: 58ch;
+}
+.platform-members-total {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink-2);
+}
+.platform-members-total svg {
+  align-self: center;
+}
+.platform-members-total strong {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.platform-members-bars {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.platform-members-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(80px, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+.platform-members-bars li.active {
+  background: var(--surface-2);
+}
+.platform-members-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.platform-members-track {
+  display: block;
+  block-size: 10px;
+  border-radius: 5px;
+  background: var(--surface-2);
+}
+.platform-members-bars li.active .platform-members-track {
+  background: var(--border);
+}
+.platform-members-bar {
+  display: block;
+  block-size: 100%;
+  min-inline-size: 4px;
+  border-radius: 4px;
+  background: var(--viz-1);
+}
+.platform-members-bars li.others .platform-members-bar {
+  background: var(--viz-other);
+}
+.platform-members-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.platform-members-share {
+  min-inline-size: 3.5rem;
+  text-align: right;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+@media (max-width: 640px) {
+  .platform-members-bars li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .platform-members-track {
+    grid-column: 1 / -1;
+    order: 2;
+  }
+}

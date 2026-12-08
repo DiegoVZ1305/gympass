@@ -12,6 +12,10 @@
 
 ## Sin publicar
 
+- El panel de la plataforma incluye **Cambiar contraseña** en su cabecera: pide la contraseña actual, la nueva dos veces y, al guardarla, cierra todas las sesiones abiertas, también la propia. Antes solo se podía cambiar desde dentro de un gimnasio.
+- **Socios**, en el panel del superadministrador, abre el total de socios registrados en toda la plataforma y una barra por sede, de la que más tiene a la que menos. Cada fila lleva escrito su número y su porcentaje, y las sedes que sobran se agrupan en «Otras sedes». Las bases que no pudieron leerse se cuentan aparte y no suman.
+- Un gimnasio que todavía no firmó sus términos recibe la ventana al entrar: su administrador no usa la plataforma hasta aceptarlos, y las cuentas que no pueden firmar ven un aviso para pedírselo a quien sí puede. La ventana vuelve a aparecer si cambia la versión del texto.
+
 - Una venta con plan solo puede anularse dentro de los **2 días siguientes a su fecha**. Pasado el plazo, Caja ya no ofrece anular y explica hasta cuándo se podía; la devolución se registra como otro movimiento. Las ventas de solo productos siguen sin plazo y la regla anterior se mantiene: tampoco se anula un plan que ya empezó o consumió una sesión. La migración 030 aplica el plazo también en gimnasios que ya operan.
 - Cada gimnasio nace con su **ticket de términos**: el texto de la fase beta queda pendiente de aceptar y su administrador lo firma una vez desde el panel, antes de entrar. El superadministrador ve en cada tarjeta si está pendiente o quién lo aceptó y cuándo, y puede abrir el ticket completo.
 - **Actividad de la plataforma** y **Configuración → Registro de cambios** cuentan cada línea con palabras corrientes en lugar de la clave interna: «Se cobró una venta», «Se actualizó un producto», «Se dio de baja a una persona». La columna pasa a llamarse **Qué pasó** y debajo aparece el dato que aporta algo (el mes del cierre, el documento bloqueado).

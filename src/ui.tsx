@@ -30,6 +30,7 @@ export function Modal({
   side = false,
   className = '',
   protectChanges = true,
+  dismissible = true,
 }: {
   title: string;
   children: ReactNode;
@@ -39,10 +40,13 @@ export function Modal({
   side?: boolean;
   className?: string;
   protectChanges?: boolean;
+  /** Un diálogo que la persona no puede esquivar: sin aspa, sin Escape y sin cerrar al pinchar fuera. */
+  dismissible?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   const requestClose = () => {
+    if (!dismissible) return;
     if (
       protectChanges &&
       ref.current?.querySelector('[data-dirty="true"]') &&
@@ -102,9 +106,11 @@ export function Modal({
       >
         <div className="modal-head">
           <h2 id={titleId}>{title}</h2>
-          <button className="icon-btn" onClick={requestClose} aria-label="Cerrar">
-            <X size={20} />
-          </button>
+          {dismissible && (
+            <button className="icon-btn" onClick={requestClose} aria-label="Cerrar">
+              <X size={20} />
+            </button>
+          )}
         </div>
         {children}
       </div>

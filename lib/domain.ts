@@ -304,7 +304,16 @@ export type Settings = {
 export type Bootstrap = {
   replica?: { linked: boolean };
   /** `local` marca una copia que atiende sin Internet: el personal se lee de la copia, no de la plataforma. */
-  platform?: { gym_id: string; gym_name: string; support: boolean; superadmin: boolean; read_only: boolean; local?: boolean };
+  /** `terms_pending` mantiene el ticket de terminos a la vista hasta que el gimnasio lo firma. */
+  platform?: {
+    gym_id: string;
+    gym_name: string;
+    support: boolean;
+    superadmin: boolean;
+    read_only: boolean;
+    local?: boolean;
+    terms_pending?: boolean;
+  };
   activation?: {
     machineId: string;
     state: 'trial' | 'active' | 'expired';

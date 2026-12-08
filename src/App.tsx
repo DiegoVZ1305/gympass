@@ -30,6 +30,7 @@ const Renewals = lazy(() => import('./Renewals'));
 const CommandPalette = lazy(() => import('./CommandPalette'));
 const Kiosk = lazy(() => import('./Kiosk'));
 const StartPlatformKiosk = lazy(() => import('./PlatformKiosk').then(module => ({ default: module.StartPlatformKiosk })));
+const TermsGate = lazy(() => import('./TermsGate'));
 
 export default function App({ onLogout }: { onLogout?: () => void } = {}) {
   const queue = useAccessQueue();
@@ -279,6 +280,9 @@ export default function App({ onLogout }: { onLogout?: () => void } = {}) {
         {data.platform || data.replica?.linked ? <StartPlatformKiosk /> : <Kiosk key={data.installation_id + ':' + data.user.id} data={data} reload={reload} />}
       </Suspense>
     );
+  // El ticket de terminos de un gimnasio nuevo: quien puede firmarlo no entra hasta hacerlo; el resto ve un aviso.
+  const termsPending = !!data.platform?.terms_pending && !data.platform.support && !data.platform.read_only;
+  const mayAcceptTerms = data.user.role === 'admin' || !!data.platform?.superadmin;
   const items = navigationFor(data.user.role),
     requested = pageFromHash(route);
   const active = items.some((item) => item.id === requested) ? requested : 'dashboard';
@@ -297,6 +301,12 @@ export default function App({ onLogout }: { onLogout?: () => void } = {}) {
         }}
       >
         <main className="main-content" id="main-content" tabIndex={-1}>
+          {termsPending && !mayAcceptTerms && (
+            <p className="error-message" role="status">
+              {data.platform!.gym_name} todavía no tiene firmados los términos de uso. Pídele a un administrador del
+              gimnasio que los acepte al entrar.
+            </p>
+          )}
           {data.activation?.state === 'expired' && (
             <p className="error-message" role="alert">
               {data.activation.licenseType === 'monthly'
@@ -354,6 +364,19 @@ export default function App({ onLogout }: { onLogout?: () => void } = {}) {
           </div>
         </main>
       </AppShell>
+      {termsPending && mayAcceptTerms && (
+        <Suspense fallback={null}>
+          <TermsGate
+            gymId={data.platform!.gym_id}
+            gymName={data.platform!.gym_name}
+            onAccepted={() => void reload().catch(() => {})}
+            onLogout={() => {
+              clearSession();
+              onLogout?.();
+            }}
+          />
+        </Suspense>
+      )}
       {commands && (
         <Suspense fallback={null}>
           <CommandPalette

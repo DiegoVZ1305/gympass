@@ -1060,6 +1060,17 @@ export class PlatformStore {
         .run(termsVersion, termsBody, Date.now(), gymId);
   }
 
+  /**
+   * Si el ticket sigue abierto: nunca se abrio, lo reabrio una version nueva del texto o nadie lo firmo.
+   * Se consulta en cada arranque de sesion, asi que no escribe nada.
+   */
+  termsPending(gymId: string): boolean {
+    const row = this.raw.prepare('SELECT version,accepted_at FROM gym_terms WHERE gym_id=?').get(gymId) as
+      | Row
+      | undefined;
+    return !row || row.version !== termsVersion || row.accepted_at === null;
+  }
+
   /** El ticket de un gimnasio. Lo ven el superadministrador y quien tenga acceso al gimnasio. */
   gymTerms(user: PlatformUser, gymId: string): GymTerms {
     const current = this.currentUser(user),

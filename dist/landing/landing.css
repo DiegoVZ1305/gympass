@@ -203,20 +203,8 @@ details{border-bottom:1px solid var(--borde)}summary{cursor:pointer;font-weight:
 }
 @media (max-width:860px){.mosaico>.telefono{display:flex;justify-content:center;justify-self:stretch}}
 
-dialog{margin:auto;width:min(440px,100% - 24px);max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:28px;overflow:auto;background:var(--hoja);color:var(--tinta);box-shadow:0 40px 100px -30px #000}
-dialog::backdrop{background:rgb(8 11 15/.68);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-dialog[open]{animation:sube .45s cubic-bezier(.16,1,.3,1)}
-@keyframes sube{from{opacity:0;transform:translateY(32px) scale(.96)}}
-.demo-cabeza{position:relative;text-align:center;color:#fff;padding:36px 28px 28px;background:radial-gradient(circle at 50% 0,#59622c,#10161d 70%)}
-.demo-cabeza img{margin:0 auto 20px}
-.demo-cabeza h2{font-size:1.9rem;margin-bottom:10px}
-.demo-cabeza p{color:#c5ced8;font-size:.95rem}
 #demo-plan{display:inline-block;margin-top:16px;background:#fff;color:var(--oliva-osc);font-weight:700;border-radius:999px;padding:6px 16px}
 #demo-plan[hidden]{display:none}
-.cerrar{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:#ffffff1f;color:#fff;cursor:pointer}
-.cerrar:hover{background:#ffffff3d}
-.demo-cuerpo{padding:20px}
-@media (prefers-reduced-motion:reduce){dialog[open]{animation:none}}
 #demo-form{display:grid;gap:12px}#demo-form[hidden]{display:none}
 #demo-form label{display:grid;gap:4px;font-weight:600;font-size:.9rem}#demo-form small{font-weight:400;color:var(--tinta2)}
 #demo-form input,#demo-form textarea{width:100%;height:auto;font:inherit;font-size:1rem;font-weight:400;color:var(--tinta);background:var(--fondo);border:1px solid var(--borde);border-radius:12px;padding:10px 14px;resize:vertical}
@@ -224,3 +212,37 @@ dialog[open]{animation:sube .45s cubic-bezier(.16,1,.3,1)}
 #demo-form .trampa{position:absolute;left:-9999px}
 #demo-estado:empty{display:none}#demo-estado{font-size:.9rem;font-weight:600;color:#a52019;text-align:center}
 #demo-listo{text-align:center;padding:24px 8px}
+
+/* Contacto */
+.contacto{background:radial-gradient(circle at 15% 0,#4f5826,#0c1117 55%)}
+.contacto-rejilla{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,88px);align-items:start}
+.contacto-info{color:#fff}.contacto-info h2{font-size:clamp(2.5rem,6vw,4.5rem)}
+.contacto-info .entrada{font-size:1.2rem;color:#c5ced8;max-width:34ch;margin-bottom:40px}
+.contacto-info dl div{display:flex;justify-content:space-between;gap:24px;padding-block:16px;border-top:1px solid #ffffff24}
+.contacto-info dt{color:#aab6c2}.contacto-info dd{font-weight:600;text-align:right}
+.contacto-caja{background:var(--hoja);border-radius:28px;padding:clamp(20px,4vw,40px)}
+#demo-plan{display:inline-block;margin-bottom:20px;background:var(--oliva-cl);color:var(--oliva-osc);font-weight:700;border-radius:999px;padding:6px 16px}
+#demo-plan[hidden]{display:none}
+#demo-listo{text-align:center}#demo-listo h3{font-size:2rem}
+@media (max-width:860px){.contacto-rejilla{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1000px) and (min-width:861px){.cabecera nav{gap:16px}.cabecera .entrar{display:none}}
+@media (max-width:860px){.cabecera nav{flex-wrap:wrap;justify-content:center;overflow:visible;gap:0 16px;padding-bottom:4px}.cabecera nav a{padding-block:6px}html{scroll-padding-top:128px}}
+/* Formulario sin cajas: solo líneas, texto y un botón recto */
+.contacto{background:#0c1117}
+.contacto-caja{background:none;border-radius:0;padding:12px 0 0;color:#fff}
+.contacto #demo-form{grid-template-columns:1fr 1fr;gap:28px 32px}
+.contacto #demo-form label{align-content:end;gap:2px;font-weight:400;font-size:.85rem;color:#aab6c2;transition:color .2s}
+.contacto #demo-form small{color:#8795a3}
+.contacto #demo-form label:focus-within{color:#c8d47a}
+.contacto #demo-form input,.contacto #demo-form textarea{background:none;color:#fff;border:0;border-bottom:1px solid #ffffff40;border-radius:0;padding:8px 0;font-size:1.125rem;outline:0;transition:border-color .2s,box-shadow .2s}
+.contacto #demo-form input:focus,.contacto #demo-form textarea:focus{background:none;outline:0;border-color:#c8d47a;box-shadow:0 1px 0 #c8d47a}
+.contacto #demo-form input:-webkit-autofill{-webkit-text-fill-color:#fff;transition:background-color 9999s}
+.contacto #demo-form textarea::placeholder{color:#6f7d8b}
+.contacto #demo-form label:has(textarea),.contacto #demo-estado,.contacto #demo-form .boton{grid-column:1/-1}
+.contacto #demo-estado{color:#ffb4ab;text-align:left}
+.contacto #demo-form .boton{justify-self:start;border-radius:4px!important;background:#fff;border-color:#fff;color:#0c1117;padding:14px 40px}
+.contacto #demo-form .boton:hover{background:#c8d47a;border-color:#c8d47a}
+.contacto #demo-plan{background:none;color:#c8d47a;border-radius:0;padding:0 0 24px;font-size:1.25rem}
+.contacto #demo-listo{text-align:left}
+@media (max-width:600px){.contacto #demo-form{grid-template-columns:1fr}.contacto #demo-form .boton{justify-self:stretch}}
+.contacto{background:var(--tinta)}.contacto+*,main+.pie{border-top:1px solid #ffffff1f}

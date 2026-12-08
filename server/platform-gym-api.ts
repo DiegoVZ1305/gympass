@@ -217,6 +217,7 @@ export async function gymApi(
           support: auth.support,
           superadmin: auth.user.global_role === 'superadmin',
           read_only: auth.readOnly,
+          terms_pending: store.termsPending(ctx.id),
         },
       });
     }
