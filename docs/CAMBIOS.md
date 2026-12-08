@@ -12,6 +12,10 @@
 
 ## Sin publicar
 
+- Interfaz renovada, más simple: sin recuadros dentro de recuadros, iconos nuevos, logo siempre visible y menú que se contrae desde el lateral. Las acciones irreversibles se confirman manteniendo presionado.
+- **Ventas hechas** muestra qué se vendió en cada venta.
+- El registro de socio pide solo lo necesario; los demás datos se completan en **Editar ficha**.
+- **Apariencia** cambia entre modo claro y oscuro con un interruptor.
 - El panel de la plataforma incluye **Cambiar contraseña** en su cabecera: pide la contraseña actual, la nueva dos veces y, al guardarla, cierra todas las sesiones abiertas, también la propia. Antes solo se podía cambiar desde dentro de un gimnasio.
 - **Socios**, en el panel del superadministrador, abre el total de socios registrados en toda la plataforma y una barra por sede, de la que más tiene a la que menos. Cada fila lleva escrito su número y su porcentaje, y las sedes que sobran se agrupan en «Otras sedes». Las bases que no pudieron leerse se cuentan aparte y no suman.
 - Un gimnasio que todavía no firmó sus términos recibe la ventana al entrar: su administrador no usa la plataforma hasta aceptarlos, y las cuentas que no pueden firmar ven un aviso para pedírselo a quien sí puede. La ventana vuelve a aparecer si cambia la versión del texto.

@@ -457,7 +457,6 @@
     grid-column: 1 / -1;
     order: 2;
   }
-  }
 }
 /* Una sola barra: el logo y el cierre de sesión ya están en la navegación de la aplicación. */
 body.has-app-shell .platform-member .platform-context-bar {
