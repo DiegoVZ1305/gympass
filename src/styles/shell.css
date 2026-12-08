@@ -1110,3 +1110,28 @@ select:not([multiple]):not([size]) {
   grid-column: 1 / -1;
   min-width: 0;
 }
+
+/* ---- Cobro: nada se encoge ni se encima; la columna se desplaza y «Confirmar» queda a la vista ---- */
+@media (min-width: 600px) {
+  .app-shell .pos-page .pos-checkout .panel.pos-cart {
+    overflow-y: auto;
+  }
+  .app-shell .pos-page .pos-cart > .form,
+  .app-shell .pos-page .pos-cart > .form > fieldset {
+    flex: none;
+    min-height: auto;
+    overflow: visible;
+  }
+  .app-shell .pos-page .pos-cart .form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding-block: 10px;
+    background: var(--surface);
+  }
+  .app-shell .pos-page .pos-cart .pos-member-history {
+    flex: none;
+    max-height: none;
+    overflow: visible;
+  }
+}
