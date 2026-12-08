@@ -240,9 +240,11 @@
     padding: 18px;
     gap: 18px;
   }
+  /* Con icono y etiqueta, «Cuenta GymPASS» ya no cabía en su tercio y se salía del botón
+     por los dos lados: aquí la etiqueta parte de línea en vez de desbordarse. */
   .platform-gym .platform-actions .btn {
-    flex: 1 1 120px;
-    white-space: nowrap;
+    flex: 1 1 140px;
+    white-space: normal;
   }
   .platform-heading .platform-actions .btn {
     flex: 1 1 auto;

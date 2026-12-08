@@ -17,7 +17,21 @@ parrafo.replaceChildren(...parrafo.textContent.trim().split(/\s+/).map(texto => 
 }));
 
 const limitar = v => Math.min(1, Math.max(0, v));
-const avance = e => limitar(-e.getBoundingClientRect().top / (e.offsetHeight - innerHeight || 1));
+// El recorrido de una sección es lo que se mueve antes de despegar lo que está pegado.
+// Se mide con el elemento pegado y no con innerHeight: en el teléfono la barra del
+// navegador aparece y desaparece al desplazar, e innerHeight con ella.
+const pegado = new WeakMap();
+const avance = e => {
+  let ancla = pegado.get(e);
+  if (!ancla) pegado.set(e, (ancla = e.querySelector('.fijo') || e.firstElementChild || e));
+  return limitar(-e.getBoundingClientRect().top / (e.offsetHeight - ancla.offsetHeight || 1));
+};
+
+// El alto real de la cabecera: de él cuelgan los márgenes de las secciones pegadas.
+const medirCabecera = () =>
+  document.documentElement.style.setProperty('--cabecera', Math.round(cabecera.offsetHeight) + 'px');
+medirCabecera();
+if ('ResizeObserver' in window) new ResizeObserver(medirCabecera).observe(cabecera);
 
 let pendiente = false;
 const pintar = () => {

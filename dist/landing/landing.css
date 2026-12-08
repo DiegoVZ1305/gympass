@@ -1,6 +1,6 @@
-:root{--oliva:#636b2f;--oliva-osc:#454b21;--oliva-cl:#f0f1e5;--fondo:#f3f5f8;--hoja:#fff;--borde:#d5dce4;--tinta:#1b2733;--tinta2:#44525f;--ok:#266b43;--ok-bg:#e3f1e8;--mal:#a52019;--mal-bg:#fbe6e4;--cola:#2455a4;--cola-bg:#e4ecf8}
+:root{--cabecera:64px;--oliva:#636b2f;--oliva-osc:#454b21;--oliva-cl:#f0f1e5;--fondo:#f3f5f8;--hoja:#fff;--borde:#d5dce4;--tinta:#1b2733;--tinta2:#44525f;--ok:#266b43;--ok-bg:#e3f1e8;--mal:#a52019;--mal-bg:#fbe6e4;--cola:#2455a4;--cola-bg:#e4ecf8}
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;scroll-padding-top:72px}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--cabecera) + 8px)}
 body{font:400 1.0625rem/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;background:var(--fondo);color:var(--tinta);font-variant-numeric:tabular-nums}
 ::selection{background:var(--tinta);color:#fff}
 img{max-width:100%;height:auto;display:block}
@@ -26,7 +26,7 @@ h3{font-size:1.35rem;margin-bottom:8px}
 .portada{height:420vh;background:#000;color:#fff;--zoom:0;--sale:0}
 .foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:55% 62%;transform:scale(calc(1 + var(--zoom)*.22));transform-origin:58% 55%}
 .velo{position:absolute;inset:0;background:linear-gradient(rgb(0 0 0/.78),rgb(0 0 0/.25) 55%,rgb(0 0 0/.1));box-shadow:inset 0 0 0 100vmax rgb(0 0 0/calc(var(--zoom)*.62))}
-.titular{position:relative;text-align:center;padding:max(96px,13vh) 16px 0;opacity:calc(1 - var(--sale));transform:translateY(calc(var(--sale)*-48px))}
+.titular{position:relative;text-align:center;padding:max(calc(var(--cabecera) + 24px),13vh) 16px 0;opacity:calc(1 - var(--sale));transform:translateY(calc(var(--sale)*-48px))}
 .titular p{font-size:clamp(1.15rem,2.2vw,1.6rem);margin-block:16px 24px}
 .acciones{display:flex;gap:24px;justify-content:center;align-items:center;flex-wrap:wrap}
 .palabras{list-style:none;position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
@@ -167,7 +167,6 @@ details{border-bottom:1px solid var(--borde)}summary{cursor:pointer;font-weight:
   .cabecera .wrap{flex-wrap:wrap;gap:0 12px;padding-block:8px 0}
   .cabecera nav{display:flex;order:3;width:100%;margin:0;justify-content:space-between;gap:12px;overflow-x:auto;white-space:nowrap}
   .cabecera nav a{padding-block:10px;font-size:.85rem}
-  html{scroll-padding-top:104px}
 }
 @media (max-width:860px) and (prefers-reduced-motion:no-preference){
   .recorrido{height:440vh}
@@ -226,7 +225,7 @@ details{border-bottom:1px solid var(--borde)}summary{cursor:pointer;font-weight:
 #demo-listo{text-align:center}#demo-listo h3{font-size:2rem}
 @media (max-width:860px){.contacto-rejilla{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1000px) and (min-width:861px){.cabecera nav{gap:16px}.cabecera .entrar{display:none}}
-@media (max-width:860px){.cabecera nav{flex-wrap:wrap;justify-content:center;overflow:visible;gap:0 16px;padding-bottom:4px}.cabecera nav a{padding-block:6px}html{scroll-padding-top:128px}}
+@media (max-width:860px){.cabecera nav{flex-wrap:wrap;justify-content:center;overflow:visible;gap:0 16px;padding-bottom:4px}.cabecera nav a{padding-block:9px}}
 /* Formulario sin cajas: solo líneas, texto y un botón recto */
 .contacto{background:#0c1117}
 .contacto-caja{background:none;border-radius:0;padding:12px 0 0;color:#fff}
@@ -246,3 +245,33 @@ details{border-bottom:1px solid var(--borde)}summary{cursor:pointer;font-weight:
 .contacto #demo-listo{text-align:left}
 @media (max-width:600px){.contacto #demo-form{grid-template-columns:1fr}.contacto #demo-form .boton{justify-self:stretch}}
 .contacto{background:var(--tinta)}.contacto+*,main+.pie{border-top:1px solid #ffffff1f}
+
+/* ---- Teléfono: la cabecera manda y las escenas caben enteras ---- */
+@media (max-width:860px){
+  /* La navegación ocupa una segunda línea, así que la cabecera mide bastante más que en
+     computadora. landing.js afina este valor midiendo la cabecera de verdad. */
+  :root{--cabecera:126px}
+  /* En vertical el título y sus botones caen sobre la tablet encendida de la foto, que es
+     la zona más clara: el velo aguanta oscuro hasta pasarla. */
+  .velo{background:linear-gradient(rgb(0 0 0/.82),rgb(0 0 0/.6) 38%,rgb(0 0 0/.22))}
+}
+@media (max-width:860px) and (prefers-reduced-motion:no-preference){
+  /* Cada sección pegada arranca debajo de la cabecera, no detrás de ella. */
+  .recorrido .fijo{padding-block:calc(var(--cabecera) + 12px) 16px}
+  .pasos li{top:calc(var(--cabecera) + 4px)}
+  .pasos li:nth-child(2){top:calc(var(--cabecera) + 16px)}
+  .pasos li:nth-child(3){top:calc(var(--cabecera) + 28px)}
+  .pasos li,.pasos li:nth-child(2),.pasos li:nth-child(3){height:min(540px,100svh - var(--cabecera) - 40px)}
+
+  /* En una pantalla corta el texto de la escena se salía por abajo y quedaba cortado.
+     Ahora la captura cede su altura y la explicación se lee completa. */
+  .pantallas{min-height:0;flex:0 1 auto;overflow:hidden}
+  .pantallas img{height:100%;min-height:0;aspect-ratio:auto;object-fit:cover}
+  .escenas{flex:0 0 auto}
+
+  /* Las mismas animaciones, con menos dedo: en el teléfono la portada ocupaba más de
+     cuatro pantallas de desplazamiento antes de dejar pasar a la siguiente sección. */
+  .portada{height:300vh}
+  .manifiesto{height:180vh}
+  .recorrido{height:340vh}
+}

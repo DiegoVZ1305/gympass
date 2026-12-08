@@ -1135,3 +1135,51 @@ select:not([multiple]):not([size]) {
     overflow: visible;
   }
 }
+
+/* ---- Teléfono: lo que el rediseño daba por sentado en una pantalla ancha ---- */
+@media (max-width: 850px) {
+  /* Las pestañas subrayadas no caben en un teléfono. Antes se cortaban contra el borde y
+     a la última no había manera de llegar; ahora la fila se arrastra con el dedo. */
+  .app-shell .flat-page .access-panel .tabs,
+  .app-shell nav.pos-tabs,
+  .app-shell .flat-page .pos-report-controls .pos-tabs,
+  .app-shell .flat-page .gym-visits-report .gym-visits-views {
+    gap: 20px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .app-shell .flat-page .access-panel .tabs::-webkit-scrollbar,
+  .app-shell nav.pos-tabs::-webkit-scrollbar,
+  .app-shell .flat-page .pos-report-controls .pos-tabs::-webkit-scrollbar,
+  .app-shell .flat-page .gym-visits-report .gym-visits-views::-webkit-scrollbar {
+    display: none;
+  }
+  .app-shell .flat-page .access-panel .tabs > button,
+  .app-shell nav.pos-tabs > button,
+  .app-shell .flat-page .pos-report-controls .pos-tabs > button,
+  .app-shell .flat-page .gym-visits-report .gym-visits-views > button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  /* El aviso de «mantener presionado» explica lo que no se deshace. Colgado del borde del
+     botón se salía de la pantalla, así que en el teléfono se lee abajo y a todo lo ancho. */
+  .app-shell .btn.hold-btn > .hold-tip,
+  .btn.hold-btn > .hold-tip {
+    position: fixed;
+    inset: auto 16px calc(16px + env(safe-area-inset-bottom)) 16px;
+    width: auto;
+    box-shadow: var(--shadow-3);
+  }
+}
+
+@media (max-width: 600px) {
+  /* El resto de la interfaz reserva 44px de alto para el dedo; los botones con icono
+     flotante se habían quedado en 40. */
+  .app-shell .btn.fab {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

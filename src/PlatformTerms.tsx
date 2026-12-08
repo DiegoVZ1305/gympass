@@ -52,7 +52,8 @@ export default function PlatformTerms({
         <FileCheck2 size={16} aria-hidden="true" />
         {terms.accepted_at
           ? `Aceptados el ${stamp(terms.accepted_at)} por ${terms.accepted_name}${terms.accepted_email ? ' · ' + terms.accepted_email : ''}.`
-          : `Pendientes desde el ${stamp(terms.created_at)}.`}
+          : // En es-BO la hora ya termina en «p. m.»: la frase no repite el punto.
+            `Pendientes desde el ${stamp(terms.created_at)}`.replace(/\.?$/, '.')}
       </p>
       <blockquote className="platform-terms-body">{terms.body}</blockquote>
       <p className="helper">
