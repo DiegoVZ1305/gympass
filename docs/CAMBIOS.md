@@ -1,5 +1,17 @@
 # Cambios
 
+# 5.9.0
+
+- Interfaz renovada y más simple: desaparecen los recuadros anidados, se incorporan iconos nuevos, el logo permanece visible y el menú lateral se contrae. Las acciones irreversibles se confirman manteniendo presionado.
+- **Ventas hechas** muestra el detalle de lo vendido en cada operación y el alta de socios pide solo los datos necesarios; el resto queda en **Editar ficha**.
+- **Apariencia** permite cambiar entre modo claro y oscuro con un interruptor.
+- El panel de la plataforma incorpora **Cambiar contraseña**, el total de socios registrados por sede y el estado del ticket de términos de cada gimnasio.
+- Los gimnasios que aún no aceptaron los términos reciben el aviso antes de entrar; el superadministrador puede consultar el ticket completo y su historial.
+- **Actividad de la plataforma** y **Configuración → Registro de cambios** muestran qué ocurrió con lenguaje corriente y el dato relevante de cada acción.
+- La página de información adopta el acento verde mate, destaca el plan anual como **Más vendido**, reorganiza las redes y elimina el testimonio no verificable.
+- La interfaz móvil y la portada se adaptan a pantallas estrechas: las pestañas se pueden desplazar, los avisos ocupan el ancho disponible y las escenas de la portada dejan leer todo su contenido.
+- Web, Android y Windows actualizados a 5.9.0. Android usa código 5900; se publican APK e instalador Windows, sin portable.
+
 # 5.8.0
 
 - Los reportes de **Caja y planes** se desglosan: cada mes, semana, día o año con ventas se abre y muestra cuánto vino de planes, cuánto de productos y con qué se pagó. El mismo desglose va en el CSV y en el documento para imprimir.
