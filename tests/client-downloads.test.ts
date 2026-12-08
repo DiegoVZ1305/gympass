@@ -14,7 +14,7 @@ for (const userAgent of [
     const h = componentHarness({ navigator: { userAgent } });
     t.after(() => h.cleanup());
     const { default: AppDownloads } = h.load('../src/AppDownloads.tsx', {
-      'lucide-react': componentStubs,
+      './icons': componentStubs,
       './styles/app-downloads.css': {},
     });
     const tree = h.render(AppDownloads);

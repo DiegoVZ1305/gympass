@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Smartphone,
   Wifi,
-} from 'lucide-react';
+} from './icons';
 import { api } from './api';
 import { connectionQr } from '../lib/connection-qr';
 import type { CameraLinkReport } from '../lib/client-types';

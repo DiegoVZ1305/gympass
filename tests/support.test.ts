@@ -5,7 +5,7 @@ import { componentHarness, componentStubs, elementText, findElement } from './co
 test('soporte abre ambos chats con los números correctos y la versión, y permite cerrar el diálogo', async t => {
   const h = componentHarness(); t.after(() => h.cleanup());
   const { default: Support } = h.load('../src/Support.tsx', {
-    'react-dom': { createPortal: (tree: unknown) => tree }, 'lucide-react': componentStubs,
+    'react-dom': { createPortal: (tree: unknown) => tree }, './icons': componentStubs,
     './ui': { Modal: 'Modal' }, './styles/support.css': {},
   });
   let tree = h.render(() => Support({ version: '5.5.1' }));
@@ -31,7 +31,7 @@ test('soporte abre ambos chats con los números correctos y la versión, y permi
 test('el enlace de soporte también funciona sin una versión disponible', () => {
   const h = componentHarness();
   const { supportWhatsappUrl } = h.load('../src/Support.tsx', {
-    'react-dom': {}, 'lucide-react': componentStubs, './ui': {}, './styles/support.css': {},
+    'react-dom': {}, './icons': componentStubs, './ui': {}, './styles/support.css': {},
   });
   const url = new URL(supportWhatsappUrl('59176738942'));
   assert.equal(url.pathname, '/59176738942');

@@ -6,7 +6,7 @@ import { componentHarness, componentStubs, elementText, findElement } from './co
 test('mostrar y ocultar contraseña conserva valor, validación, nombre y autocompletado y no envía el formulario', async t => {
   const h = componentHarness();
   t.after(() => h.cleanup());
-  const { default: PasswordInput } = h.load('../src/PasswordInput.tsx', { 'lucide-react': componentStubs });
+  const { default: PasswordInput } = h.load('../src/PasswordInput.tsx', { './icons': componentStubs });
   h.render(() => PasswordInput({ id: 'secret', name: 'password', defaultValue: ' secreta ', required: true, minLength: 6, maxLength: 200, autoComplete: 'new-password' }));
   let tree = await h.settle();
   for (const type of ['password', 'text', 'password']) {
@@ -59,7 +59,7 @@ for (const platform of [true, false]) {
     const h = componentHarness({ setInterval: () => 1, clearInterval() {}, window: { addEventListener: (name: string, cb: () => Promise<void>) => events[name] = cb, removeEventListener() {} } });
     t.after(() => h.cleanup());
     const { default: ConnectionStatus } = h.load('../src/ConnectionStatus.tsx', {
-      'lucide-react': componentStubs,
+      './icons': componentStubs,
       './api': { api: async () => { if (!online) throw Error('offline'); return { ok: true }; } },
     });
     h.render(() => ConnectionStatus({ platform }));
@@ -78,7 +78,7 @@ test('la copia local diferencia conexión central, trabajo sin Internet y pendie
   let refresh!: () => Promise<void>;
   const h = componentHarness({ setInterval: () => 1, clearInterval() {}, window: { addEventListener: (_: string, cb: () => Promise<void>) => refresh = cb, removeEventListener() {} } });
   t.after(() => h.cleanup());
-  const { default: ConnectionStatus } = h.load('../src/ConnectionStatus.tsx', { 'lucide-react': componentStubs, './api': { api: async () => state } });
+  const { default: ConnectionStatus } = h.load('../src/ConnectionStatus.tsx', { './icons': componentStubs, './api': { api: async () => state } });
   h.render(() => ConnectionStatus({ replica: true }));
   assert.match(elementText(await h.settle()), /Servidor conectado · copia local/);
   state = { linked: true, online: false, pending: 3, error: 'Sin Internet' };

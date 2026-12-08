@@ -1,5 +1,6 @@
+import HoldButton from './HoldButton';
 import { useEffect, useRef, useState } from 'react';
-import { Ban, Copy, Download, KeyRound, RefreshCw } from 'lucide-react';
+import { Ban, Copy, Download, KeyRound, RefreshCw } from './icons';
 import { type Bootstrap, type Device, kindLabels } from '../lib/domain';
 import { Badge, Empty, Field, Form, Modal, stamp, type Notify } from './ui';
 import { api } from './api';
@@ -219,16 +220,10 @@ export default function Devices({
                     >
                       <KeyRound size={16} /> Ver conexión
                     </button>
-                    <button
-                      type="button"
-                      className="btn secondary small"
-                      onClick={async () => {
-                        if (
-                          !confirm(
-                            '¿Revocar la clave de ' + device.name + '? El equipo dejará de registrar movimientos.',
-                          )
-                        )
-                          return;
+                    <HoldButton
+                      className="secondary small danger"
+                      warning={'El equipo ' + device.name + ' dejará de registrar movimientos.'}
+                      onConfirm={async () => {
                         try {
                           await api('devices/' + device.id, 'PATCH', {});
                           await saved();
@@ -238,7 +233,7 @@ export default function Devices({
                       }}
                     >
                       <Ban size={16} /> Revocar
-                    </button>
+                    </HoldButton>
                   </div>
                 )}
               </li>

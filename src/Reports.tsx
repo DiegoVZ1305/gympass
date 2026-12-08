@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Download, Search, ChevronLeft, ChevronRight } from './icons';
 import { api, download } from './api';
 import type { AccessEvent, Bootstrap } from '../lib/domain';
 import { EventTable, Field, Skeleton, type Notify } from './ui';

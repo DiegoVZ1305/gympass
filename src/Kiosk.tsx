@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CloudOff, Lock, Maximize, Minimize, Users, Settings2, X } from 'lucide-react';
+import { CloudOff, Lock, Maximize, Minimize, Users, Settings2, X } from './icons';
 import { type AccessEvent, type Bootstrap, generalAccessId } from '../lib/domain';
 import { submitAccess } from './access-submit';
 import { accessQueueIdentity, flushAccessQueue, useAccessQueue } from './offline';
@@ -7,6 +7,7 @@ import { accessFeedback, prepareAccessVoice, prepareAudio } from './feedback';
 import { usePreferences } from './preferences';
 import { Field, Form, Modal } from './ui';
 import { logoUrl } from './branding';
+import BrandLogo from './BrandLogo';
 import ScopedImage from './ScopedImage';
 import CameraScanner from './CameraScanner';
 import AccessResult from './AccessResult';
@@ -222,16 +223,16 @@ export default function Kiosk({ data, reload, restricted = false }: { data: Boot
     <main className="kiosk" aria-label="Acceso automático">
       <header className="kiosk-bar">
         <div className="kiosk-identity">
-          {data.settings.logo_path ? (
+          <div className="kiosk-brand">
+            <BrandLogo />
+            <small>{data.settings.name}</small>
+          </div>
+          {data.settings.logo_path && (
             <ScopedImage src={logoUrl(data.settings.logo_path)} alt={'Logo de ' + data.settings.name} />
-          ) : (
-            <img src="/gympass-mark.svg" alt="GymPASS" />
           )}
-          <div>
+          <div className="kiosk-title">
             <h1>Acceso automático</h1>
-            <small>
-              {data.settings.name} · {zone?.name || 'Acceso general'}
-            </small>
+            <small>{zone?.name || 'Acceso general'}</small>
           </div>
         </div>
         <div className="kiosk-count" aria-label={`${inside} personas dentro`}>
@@ -285,7 +286,7 @@ export default function Kiosk({ data, reload, restricted = false }: { data: Boot
           <div className="kiosk-methods" role="group" aria-label="Método de lectura">
             <button
               type="button"
-              className={'btn ' + (mode === 'camera' ? 'primary' : 'secondary')}
+              className={mode === 'camera' ? 'selected' : ''}
               aria-pressed={mode === 'camera'}
               disabled={registering}
               onClick={() => setMode('camera')}
@@ -294,7 +295,7 @@ export default function Kiosk({ data, reload, restricted = false }: { data: Boot
             </button>
             <button
               type="button"
-              className={'btn ' + (mode === 'reader' ? 'primary' : 'secondary')}
+              className={mode === 'reader' ? 'selected' : ''}
               aria-pressed={mode === 'reader'}
               disabled={registering}
               onClick={() => setMode('reader')}

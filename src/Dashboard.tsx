@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, LoaderCircle, ScanLine, Ticket, Users } from 'lucide-react';
+import { LoaderCircle, ScanLine, Ticket, Users } from './icons';
 import type { Bootstrap } from '../lib/domain';
 import type { PosSaleDetail } from '../lib/pos-types';
 import { api, HttpError, NetworkError } from './api';
@@ -71,7 +71,7 @@ export default function Dashboard({
   );
   const canSell = data.user.role !== 'viewer' && !data.platform?.read_only;
   return (
-    <>
+    <div className="flat-page dashboard-flat">
       <PageHeader
         title="Hoy en tu gimnasio"
         description="Mira quién está entrenando ahora y registra cuando alguien llega o se va."
@@ -89,6 +89,26 @@ export default function Dashboard({
           )
         }
       />
+      <section className="today-stats" aria-label="Resumen de hoy">
+        <dl>
+          {[
+            ['Dentro ahora', data.stats.inside],
+            ['Llegadas hoy', data.stats.entries],
+            ['Salidas hoy', data.stats.exits],
+            ['Rechazadas hoy', data.stats.denied],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{new Intl.NumberFormat('es-BO').format(Number(value || 0))}</dd>
+            </div>
+          ))}
+        </dl>
+        {data.user.role !== 'operator' && !!data.stats.denied && (
+          <a className="text-link" href="#history">
+            Ver el motivo de cada rechazo
+          </a>
+        )}
+      </section>
       {data.user.role === 'admin' && data.stats.activePeople === 0 && (
         <section className="panel" aria-labelledby="first-steps">
           <div className="panel-heading">
@@ -103,9 +123,9 @@ export default function Dashboard({
               ['Crea y cobra su plan', 'En Caja, crea un plan y confirma el cobro. El acceso empieza en la fecha de inicio del plan pagado.', '#pos', 'Abrir Caja'],
               ['Entrégale su credencial QR', 'El primer cobro crea su QR permanente. Puedes descargarlo o compartirlo.', '#credentials', 'Ver credenciales'],
               ['Registra su entrada', 'Muestra el QR en la cámara.', '#access', 'Registrar entrada'],
-            ].map(([title, text, href, action]) => (
+            ].map(([title, text, href, action], index) => (
               <li key={title}>
-                <CheckCircle2 size={21} aria-hidden="true" />
+                <span className="step-number" aria-hidden="true">{index + 1}</span>
                 <div>
                   <strong>{title}</strong>
                   <p>{text}</p>
@@ -118,8 +138,7 @@ export default function Dashboard({
           </ol>
         </section>
       )}
-      <div className="dashboard-layout">
-        <div className="dashboard-main">
+      <div className="dashboard-main">
           {!!capacityAlerts.length && (
             <section className="panel">
               <div className="panel-heading">
@@ -157,28 +176,7 @@ export default function Dashboard({
             </div>
             <EventTable events={data.events} timezone={data.settings.timezone} />
           </section>
-        </div>
-        <aside className="today-summary" aria-label="Resumen de hoy">
-          <h2>Resumen de hoy</h2>
-          <dl>
-            {[
-              ['Llegadas', data.stats.entries],
-              ['Salidas', data.stats.exits],
-              ['Entradas rechazadas', data.stats.denied],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{new Intl.NumberFormat('es-BO').format(Number(value))}</dd>
-              </div>
-            ))}
-          </dl>
-          {data.user.role !== 'operator' && (
-            <a className="text-link" href="#history">
-              Ver el motivo de cada rechazo
-            </a>
-          )}
-        </aside>
       </div>
-    </>
+    </div>
   );
 }

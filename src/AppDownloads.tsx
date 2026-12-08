@@ -1,4 +1,4 @@
-﻿import { Download, Monitor, Smartphone } from 'lucide-react';
+﻿import { Download, Monitor, Smartphone } from './icons';
 import './styles/app-downloads.css';
 
 const installerBase = 'https://github.com/DiegoVZ1305/gympass/raw/refs/heads/main/instaladores/5.8.0/';

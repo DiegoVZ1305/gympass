@@ -500,3 +500,19 @@ input[readonly] {
     transform: rotate(360deg);
   }
 }
+
+/* Botón principal «anillo doble». */
+.btn.primary,
+.btn.primary:hover {
+  border-radius: 99px;
+  outline: 1.5px solid var(--brand-base);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+.btn.primary:hover:not(:disabled) {
+  outline-offset: 5px;
+}
+.btn.primary:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}

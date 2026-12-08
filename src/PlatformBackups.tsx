@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, HardDrive, RefreshCw, Upload } from 'lucide-react';
+import { Download, HardDrive, RefreshCw, Upload } from './icons';
 import { maxBackupTransferBytes, backupTransferLimitLabel } from '../lib/backup-limits';
 import { api, download, uploadBackup } from './api';
 import { Empty, Field, Form, Modal, Skeleton } from './ui';

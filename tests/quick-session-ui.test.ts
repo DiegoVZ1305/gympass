@@ -35,7 +35,7 @@ function dashboard(t: { after(fn: () => void): void }, data: unknown, failure?: 
   const h: Harness = componentHarness({ Error });
   t.after(() => h.cleanup());
   const module = h.load('../src/Dashboard.tsx', {
-    'lucide-react': componentStubs,
+    './icons': componentStubs,
     './api': {
       api: async (...args: unknown[]) => {
         calls.push(args);

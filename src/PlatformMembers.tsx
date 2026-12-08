@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyRound, Pencil, Plus } from 'lucide-react';
+import { KeyRound, Pencil, Plus } from './icons';
 import { api } from './api';
 import { Empty, Field, Form, Modal, Skeleton } from './ui';
 

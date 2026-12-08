@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Pencil } from 'lucide-react';
+import { Plus, Pencil } from './icons';
 import { type Member, roleLabels } from '../lib/domain';
 import { Badge, Field, Form, Modal } from './ui';
 import { api } from './api';

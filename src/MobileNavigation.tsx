@@ -1,4 +1,4 @@
-import { BarChart3, Home, MoreHorizontal, ScanLine, ShoppingCart, Users } from 'lucide-react';
+import { BarChart3, Home, MoreHorizontal, ScanLine, ShoppingCart, Users } from './icons';
 import type { Section, SectionId } from './navigation';
 
 const primary = [

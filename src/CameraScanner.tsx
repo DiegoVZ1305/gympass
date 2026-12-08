@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, CameraOff, ImageUp, RefreshCw } from 'lucide-react';
+import { Camera, CameraOff, ImageUp, RefreshCw } from './icons';
 import { scanSeconds, useScanCooldown } from './scan-cooldown';
 import { cameraFrame } from '../lib/camera-frame';
 

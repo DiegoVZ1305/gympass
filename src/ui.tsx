@@ -11,7 +11,7 @@ import {
   type ReactNode,
   type FormEvent,
 } from 'react';
-import { X, LoaderCircle, Inbox, ArrowDownLeft, ArrowUpRight, Check } from 'lucide-react';
+import { X, LoaderCircle, Inbox, ArrowDownLeft, ArrowUpRight, Check } from './icons';
 import { reasons, kindLabels, type AccessEvent } from '../lib/domain';
 import Records from './ui/RecordList';
 export type Notify = (message: string, error?: boolean) => void;

@@ -139,7 +139,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.platform-operational .topbar .gympass-brand-logo {
+.platform-operational:not(.platform-member) .sidebar .gympass-brand-logo,
+.platform-operational:not(.platform-member) .topbar .gympass-brand-logo {
   display: none;
 }
 .platform-context-bar .platform-actions span {
@@ -456,4 +457,12 @@
     grid-column: 1 / -1;
     order: 2;
   }
+  }
+}
+/* Una sola barra: el logo y el cierre de sesión ya están en la navegación de la aplicación. */
+body.has-app-shell .platform-member .platform-context-bar {
+  display: none;
+}
+body.has-app-shell .platform-operational.platform-member {
+  --platform-bar-height: 0px;
 }

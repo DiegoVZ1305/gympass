@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { KeyRound, Trash2 } from 'lucide-react';
+import { KeyRound, Trash2 } from './icons';
 import type { ActivationStatus } from '../lib/client-types';
 import { api } from './api';
 import { Badge, Field, Form, Modal, Skeleton, type Notify } from './ui';

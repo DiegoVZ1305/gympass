@@ -1,7 +1,8 @@
+import HoldButton from './HoldButton';
 import { lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
-  Building2,
+  Community,
   FileCheck2,
   History,
   LogOut,
@@ -13,7 +14,10 @@ import {
   ShieldCheck,
   Trash2,
   Users,
-} from 'lucide-react';
+  HardDrive,
+  Pencil,
+  Ticket,
+} from './icons';
 import BrandLogo from './BrandLogo';
 import AppDownloads from './AppDownloads';
 import ConnectionStatus from './ConnectionStatus';
@@ -477,7 +481,7 @@ export default function Platform() {
 
   if (selection)
     return (
-      <div className={'platform-operational' + (selection.supportToken ? ' platform-support' : '')}>
+      <div className={'platform-operational' + (selection.supportToken ? ' platform-support' : superadmin ? '' : ' platform-member')}>
         <div className="platform-context-bar" aria-label="Gimnasio actual">
           <div>
             <BrandLogo />
@@ -674,7 +678,7 @@ export default function Platform() {
               .map((gym) => (
                 <section className="panel platform-gym" key={gym.id}>
                   <div className="platform-gym-identity">
-                    <Building2 size={24} aria-hidden="true" />
+                    <Community size={24} aria-hidden="true" />
                     <div>
                       <h2>{gym.name}</h2>
                       <p>
@@ -717,16 +721,17 @@ export default function Platform() {
                   </div>
                   <div className="platform-actions">
                     {superadmin && !gym.deleted && (
-                      <button className="btn secondary" onClick={() => setEditor({ kind: 'terms', gym })}>
+                      <button className="btn secondary fab" onClick={() => setEditor({ kind: 'terms', gym })}>
                         <FileCheck2 size={16} aria-hidden="true" />
-                        Términos
+                        <span>Términos</span>
                       </button>
                     )}
-                    {superadmin && <button className="btn secondary" disabled={gym.status === 'provisioning'} onClick={() => setEditor({ kind: 'gym-backups', gym })}>Respaldos</button>}
+                    {superadmin && <button className="btn secondary fab" disabled={gym.status === 'provisioning'} onClick={() => setEditor({ kind: 'gym-backups', gym })}><HardDrive size={16} aria-hidden="true" /><span>Respaldos</span></button>}
                     {superadmin && gym.deleted ? (
                       <>
-                        <button className="btn secondary" onClick={() => setEditor({ kind: 'billing', gym })}>
-                          Cuenta GymPASS
+                        <button className="btn secondary fab" onClick={() => setEditor({ kind: 'billing', gym })}>
+                          <Ticket size={16} aria-hidden="true" />
+                          <span>Cuenta GymPASS</span>
                         </button>
                         <button
                           className="btn primary"
@@ -742,15 +747,17 @@ export default function Platform() {
                       </>
                     ) : superadmin ? (
                       <>
-                        <button className="btn secondary" onClick={() => setEditor({ kind: 'edit', gym })}>
-                          Editar
+                        <button className="btn secondary fab" onClick={() => setEditor({ kind: 'edit', gym })}>
+                          <Pencil size={16} aria-hidden="true" />
+                          <span>Editar</span>
                         </button>
-                        <button className="btn secondary" onClick={() => setEditor({ kind: 'billing', gym })}>
-                          Cuenta GymPASS
+                        <button className="btn secondary fab" onClick={() => setEditor({ kind: 'billing', gym })}>
+                          <Ticket size={16} aria-hidden="true" />
+                          <span>Cuenta GymPASS</span>
                         </button>
-                        <button className="btn secondary" onClick={() => setEditor({ kind: 'members', gym })}>
+                        <button className="btn secondary fab" onClick={() => setEditor({ kind: 'members', gym })}>
                           <Users size={16} aria-hidden="true" />
-                          Usuarios
+                          <span>Usuarios</span>
                         </button>
                         <button
                           className="btn primary"
@@ -759,22 +766,16 @@ export default function Platform() {
                         >
                           Abrir soporte
                         </button>
-                        <button
-                          className="btn secondary danger"
+                        <HoldButton
+                          className="secondary danger fab"
+                          warning={`«${gym.name}» saldrá del panel, nadie podrá operarlo y dejará de cobrarse desde el mes siguiente. Sus datos se conservan.`}
                           disabled={busyGym === gym.id}
-                          onClick={() => {
-                            if (
-                              !confirm(
-                                `¿Dar de baja «${gym.name}»? Saldrá del panel, nadie podrá operarlo y dejará de generar cargos desde el mes siguiente. Sus datos y su historial de cobros se conservan y puedes restaurarlo.`,
-                              )
-                            )
-                              return;
+                          onConfirm={() => {
                             void runOnGym(gym, () => api('platform/gyms/' + encodeURIComponent(gym.id), 'DELETE'));
                           }}
                         >
-                          <Trash2 size={16} aria-hidden="true" />{' '}
-                          {busyGym === gym.id ? 'Dando de baja…' : 'Dar de baja'}
-                        </button>
+                          <Trash2 size={16} aria-hidden="true" /> <span>{busyGym === gym.id ? 'Dando de baja…' : 'Dar de baja'}</span>
+                        </HoldButton>
                       </>
                     ) : gym.role === 'admin' && !gym.terms_accepted_at ? (
                       <>

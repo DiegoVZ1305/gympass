@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArchiveRestore, Download, FolderOpen, KeyRound, RefreshCw, Upload } from 'lucide-react';
+import { ArchiveRestore, Download, FolderOpen, KeyRound, RefreshCw, Upload } from './icons';
 import { api } from './api';
 import { Badge, Field, Form, Modal, Skeleton, stamp, type Notify } from './ui';
 import type { Backups } from '../server/backups';

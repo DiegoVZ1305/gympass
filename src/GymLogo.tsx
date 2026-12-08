@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ImageUp } from 'lucide-react';
+import { ImageUp } from './icons';
 import { api, upload } from './api';
 import { logoUrl } from './branding';
 import ScopedImage from './ScopedImage';

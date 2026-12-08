@@ -3,15 +3,16 @@ import {
   Building2,
   HardDrive,
   History,
-  KeyRound,
   Palette,
   ScanLine,
-  Ticket,
-  Users,
   Volume2,
   Wifi,
-  type LucideIcon,
-} from 'lucide-react';
+  Coupon,
+  Group,
+  Lock,
+  Fingerprint,
+  type Icon,
+} from './icons';
 import { generalAccessId, type Device, type Member } from '../lib/domain';
 import type { AuditEntry, ResourceProps } from './management';
 import { Empty, Field, Form, stamp, type Notify } from './ui';
@@ -43,7 +44,7 @@ type Task = {
   label: string;
   description: string;
   group: TaskGroup;
-  icon: LucideIcon;
+  icon: Icon;
   adminOnly?: boolean;
 };
 const timezones = [
@@ -85,7 +86,7 @@ export default function Settings({ data, admin, saved, notify, members, devices,
         ? `Inicio cobra «${data.settings.quick_session.name}» con un solo botón, sin elegir socio.`
         : 'Un botón en Inicio para cobrar una sesión suelta con un solo toque, sin elegir socio.',
       group: 'organization',
-      icon: Ticket,
+      icon: Coupon,
       adminOnly: true,
     },
     {
@@ -97,7 +98,7 @@ export default function Settings({ data, admin, saved, notify, members, devices,
           ? `${members.length} ${members.length === 1 ? 'persona' : 'personas'} con acceso al sistema. Rol y estado de cada una.`
           : 'Quién entra al sistema y qué puede hacer: administrador, cajero o consulta.',
       group: 'organization',
-      icon: Users,
+      icon: Group,
       adminOnly: true,
     },
     {
@@ -129,7 +130,7 @@ export default function Settings({ data, admin, saved, notify, members, devices,
       label: 'Tu contraseña',
       description: 'Cambia la contraseña con la que ingresas.',
       group: 'account',
-      icon: KeyRound,
+      icon: Lock,
     },
     {
       id: 'network',
@@ -145,7 +146,7 @@ export default function Settings({ data, admin, saved, notify, members, devices,
         ? `${devices.length} ${devices.length === 1 ? 'lector registrado' : 'lectores registrados'}. Claves y conexión.`
         : 'Registra lectores externos de QR y administra sus claves.',
       group: 'equipment',
-      icon: ScanLine,
+      icon: Fingerprint,
       adminOnly: true,
     },
     {

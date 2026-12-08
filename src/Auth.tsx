@@ -1,4 +1,4 @@
-import { ArrowRight, ShieldCheck, ScanLine, Users, LockKeyhole } from 'lucide-react';
+import { ArrowRight, ShieldCheck, ScanLine, Users, LockKeyhole } from './icons';
 import { Form, Field } from './ui';
 import { api } from './api';
 import { logoUrl } from './branding';

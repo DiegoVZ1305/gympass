@@ -6,7 +6,7 @@ test('Sistema no ofrece ni consulta respaldos para el administrador local', asyn
   const h = componentHarness(); t.after(() => h.cleanup());
   const requests: string[] = [];
   const { default: SystemSettings } = h.load('../src/SystemSettings.tsx', {
-    'lucide-react': componentStubs,
+    './icons': componentStubs,
     './ui': { ...componentStubs, Badge: 'Badge', Field: 'Field', Form: 'Form', Modal: 'Modal', Skeleton: 'Skeleton', stamp: () => '' },
     './SystemTools': { default: 'SystemTools' },
     './styles/backup-transfer.css': {},

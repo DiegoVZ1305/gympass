@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Search } from 'lucide-react';
+import { Download, Search } from './icons';
 import type { Bootstrap, GymSession } from '../lib/domain';
 import { api, download } from './api';
 import { Badge, Field, PageHeader, RecordList, Skeleton, stamp, type Notify } from './ui';
@@ -317,10 +317,20 @@ export default function GymVisits({ data, notify }: { data: Bootstrap; notify: N
           </section>
         ) : (
           <>
-            <p className="gym-visits-summary" role="status">
-              {filtered.length} visitas · {filtered.length - closed.length} dentro · Promedio de visitas cerradas:{' '}
-              {closed.length ? durationLabel(0, total / closed.length, now) : 'Sin salidas registradas'}
-            </p>
+            <div className="today-stats" role="status">
+              <dl>
+                {[
+                  ['Visitas', filtered.length],
+                  ['Dentro', filtered.length - closed.length],
+                  ['Promedio por visita', closed.length ? durationLabel(0, total / closed.length, now) : '—'],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
             <RecordList
               rows={filtered}
               getKey={(row) => row.id}

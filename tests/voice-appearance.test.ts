@@ -59,7 +59,7 @@ test('Avisos y sonidos permite probar las grabaciones y oculta ajustes que sólo
   }
 });
 
-test('Apariencia guarda el tema y el color de acento solo al confirmar', async (t) => {
+test('Apariencia cambia el modo al momento y guarda el color de acento al confirmar', async (t) => {
   const h = componentHarness();
   t.after(() => h.cleanup());
   const preferences = { theme: 'light', density: 'comfortable', accent: '#636b2f' };
@@ -74,11 +74,12 @@ test('Apariencia guarda el tema y el color de acento solo al confirmar', async (
   const button = (tree: unknown, match: (element: { props: Record<string, any> }) => boolean) =>
     findElement(tree, (element) => element.type === 'button' && match(element));
   let tree = h.render(Appearance);
-  assert.equal(button(tree, (e) => elementText(e).startsWith('Oscuro')).props['aria-pressed'], false);
-  button(tree, (e) => elementText(e).startsWith('Oscuro')).props.onClick();
+  assert.equal(button(tree, (e) => e.props.role === 'switch').props['aria-checked'], false);
+  button(tree, (e) => e.props.role === 'switch').props.onClick();
+  await h.settle();
+  assert.equal(preferences.theme, 'dark', 'El interruptor se aplica al momento');
   button(h.render(Appearance), (e) => e.props['aria-label'] === 'Azul').props.onClick();
   tree = h.render(Appearance);
-  assert.equal(preferences.theme, 'light');
   assert.equal(preferences.accent, '#636b2f');
   assert.equal(button(tree, (e) => e.props['aria-label'] === 'Azul').props['aria-pressed'], true);
   assert.throws(() => findElement(tree, (e) => e.type === 'Field' && e.props.label === 'Tipo de aviso'));

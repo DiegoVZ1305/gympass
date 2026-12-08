@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { HardDrive, Server, ShieldCheck } from 'lucide-react';
+import { HardDrive, Server, ShieldCheck } from './icons';
 import { Field, Form } from './ui';
 import { connectionDestination, connectionMode } from './connection-mode';
 import { api } from './api';

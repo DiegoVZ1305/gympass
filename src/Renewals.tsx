@@ -8,7 +8,7 @@ import {
   Search,
   ChevronLeft,
   ChevronRight,
-} from 'lucide-react';
+} from './icons';
 import { api } from './api';
 import { copyText } from './browser';
 import { Avatar, Badge, Empty, Skeleton, type Notify } from './ui';
@@ -137,20 +137,21 @@ export default function Renewals({
           <CalendarClock size={15} /> Se muestran desde 3 días antes
         </Badge>
       </div>
-      <dl className="renewal-metrics" aria-label="Resumen de vencimientos">
-        {[
-          ['Por avisar', report?.summary.pending, 'Aún no se les avisó'],
-          ['Vencen hoy', report?.summary.today, 'Su plan termina hoy'],
-          ['Ya vencidas', report?.summary.overdue, 'Esperan renovar su plan'],
-          ['Sin WhatsApp', report?.summary.withoutPhone, 'No tienen teléfono registrado'],
-        ].map(([label, value, note]) => (
-          <div className="renewal-metric" key={String(label)}>
-            <dt>{label}</dt>
-            <dd>{value ?? '…'}</dd>
-            <p>{note}</p>
-          </div>
-        ))}
-      </dl>
+      <section className="today-stats ruled" aria-label="Resumen de vencimientos">
+        <dl>
+          {[
+            ['Por avisar', report?.summary.pending],
+            ['Vencen hoy', report?.summary.today],
+            ['Ya vencidas', report?.summary.overdue],
+            ['Sin WhatsApp', report?.summary.withoutPhone],
+          ].map(([label, value]) => (
+            <div key={String(label)}>
+              <dt>{label}</dt>
+              <dd>{value ?? '…'}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
       <section className="panel">
         <div className="toolbar">
           <div className="search">
@@ -275,20 +276,20 @@ export default function Renewals({
                             <Copy size={16} />
                           </button>
                           <button
-                            className="btn small secondary"
+                            className="btn small secondary fab"
                             disabled={working === row.id}
                             onClick={() => void mark(row)}
                           >
                             <CheckCheck size={15} />
-                            {row.notified_at ? 'Desmarcar aviso' : 'Ya avisé'}
+                            <span>{row.notified_at ? 'Desmarcar aviso' : 'Ya avisé'}</span>
                           </button>
                           <button
-                            className="btn small secondary"
+                            className="btn small secondary fab"
                             disabled={working === row.id}
                             aria-label={'Renovar plan de ' + row.name}
                             onClick={() => void editPerson(row.id)}
                           >
-                            <Pencil size={15} /> Renovar
+                            <Pencil size={15} /> <span>Renovar</span>
                           </button>
                         </div>
                       </td>

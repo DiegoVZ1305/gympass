@@ -13,7 +13,7 @@ import {
   Users,
   X,
   ShoppingCart,
-} from 'lucide-react';
+} from './icons';
 import { type Bootstrap, roleLabels } from '../lib/domain';
 import { api } from './api';
 import { Avatar, type Notify } from './ui';
@@ -109,6 +109,11 @@ export default function AppShell({
       if (previous?.isConnected) previous.focus();
     };
   }, [menu]);
+  // Con la navegación lista, la barra de plataforma sobra para las cuentas del gimnasio (ver platform.css).
+  useEffect(() => {
+    document.body.classList.add('has-app-shell');
+    return () => document.body.classList.remove('has-app-shell');
+  }, []);
   return (
     <div className={'app-shell' + (collapsed ? ' sidebar-collapsed' : '')}>
       <a
@@ -131,6 +136,7 @@ export default function AppShell({
       >
         <div className="sidebar-brand">
           <a href="#dashboard" className="brand" aria-label={data.settings.name + ' · Inicio'}>
+            <BrandLogo />
             <span className="brand-text">
               <strong className="brand-name">{data.settings.name}</strong>
             </span>
@@ -156,6 +162,17 @@ export default function AppShell({
             );
           })}
         </nav>
+        <button
+          type="button"
+          className="sidebar-collapse"
+          title={collapsed ? 'Expandir menú' : 'Contraer menú'}
+          aria-expanded={!collapsed}
+          aria-controls="main-navigation"
+          onClick={() => setCollapsed((value) => !value)}
+        >
+          {collapsed ? <PanelLeftOpen size={20} aria-hidden="true" /> : <PanelLeftClose size={20} aria-hidden="true" />}
+          <span>{collapsed ? 'Expandir menú' : 'Contraer menú'}</span>
+        </button>
         <div className="user-box">
           <Avatar name={data.user.name} />
           <div>
@@ -203,17 +220,6 @@ export default function AppShell({
           </div>
         )}
         <header className="topbar">
-          <button
-            type="button"
-            className="icon-btn sidebar-toggle"
-            aria-label={collapsed ? 'Expandir navegación' : 'Contraer navegación'}
-            title={collapsed ? 'Expandir navegación' : 'Contraer navegación'}
-            aria-expanded={!collapsed}
-            aria-controls="main-navigation"
-            onClick={() => setCollapsed((value) => !value)}
-          >
-            {collapsed ? <PanelLeftOpen size={21} /> : <PanelLeftClose size={21} />}
-          </button>
           <button
             ref={trigger}
             className="icon-btn mobile-menu"

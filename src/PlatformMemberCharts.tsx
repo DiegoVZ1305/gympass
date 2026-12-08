@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Users } from 'lucide-react';
+import { Users } from './icons';
 import { Skeleton } from './ui';
 
 export type MemberCountGym = { id: string; name: string; member_count?: number | null };

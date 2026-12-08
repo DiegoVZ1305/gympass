@@ -27,7 +27,7 @@ test('el cambio rápido de tema conserva las otras preferencias y puede invertir
   let theme = 'light';
   const changes: unknown[] = [];
   const { default: ThemeToggle } = h.load('../src/ThemeToggle.tsx', {
-    'lucide-react': componentStubs,
+    './icons': componentStubs,
     './preferences': {
       usePreferences: () => ({ theme, sound: true }),
       saveAppearance: (next: { theme: string }) => { changes.push(JSON.parse(JSON.stringify(next))); theme = next.theme; },

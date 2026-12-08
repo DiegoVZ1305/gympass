@@ -6,7 +6,7 @@ function editor(t: { after(fn: () => void): void }, item?: unknown) {
   const calls: any[] = [];
   const h = componentHarness(); t.after(() => h.cleanup());
   const { CatalogEditor } = h.load('../src/Pos.tsx', {
-    'react-dom': { createPortal: (value: unknown) => value }, 'lucide-react': componentStubs,
+    'react-dom': { createPortal: (value: unknown) => value }, './icons': componentStubs,
     '../lib/pos-types': {}, './api': { api: async (...args: unknown[]) => { calls.push(args); return { id: 'product' }; } },
     './usePeople': {}, './browser': {}, './PersonMemberships': { default: 'PersonMemberships' }, './PhoneField': { default: 'PhoneField' },
     './PosReports': { default: 'PosReports' }, './ShareCredentialButton': { default: 'ShareCredentialButton' },

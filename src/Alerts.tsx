@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, CheckCheck, CircleAlert, Info, Megaphone, MessageCircle, TriangleAlert } from 'lucide-react';
+import { Bell, CheckCheck, CircleAlert, Info, Megaphone, MessageCircle, TriangleAlert } from './icons';
 import { api } from './api';
 import type { Alert } from '../lib/domain';
 import { stamp } from './ui';

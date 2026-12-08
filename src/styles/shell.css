@@ -13,13 +13,11 @@
 .app-shell .sidebar {
   width: 232px;
   padding: 20px 12px 0;
-  /* Sidebar and top bar read as one L-shaped frame: the divider starts below the top bar. */
-  background:
-    linear-gradient(var(--border), var(--border)) right bottom / 1px calc(100% - 60px) no-repeat,
-    var(--surface);
+  /* El menú se separa de la pantalla de arriba abajo, con línea y una sombra corta. */
+  background: var(--surface);
   color: var(--ink);
-  border-right: 0;
-  box-shadow: none;
+  border-right: 1px solid var(--border);
+  box-shadow: 4px 0 14px var(--shadow-color);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -107,7 +105,22 @@
   background: var(--surface-2);
   color: var(--ink);
 }
+.app-shell .sidebar .brand .gympass-brand-logo {
+  width: 150px;
+  height: 36px;
+}
+.app-shell .sidebar .brand .gympass-brand-logo img {
+  object-position: left;
+}
+.app-shell .sidebar .brand-name {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+/* Un solo logo a la vista: en el menú; en la barra solo cuando el menú está oculto. */
 @media (min-width: 851px) {
+  .app-shell:not(.sidebar-collapsed) .topbar .gympass-brand-logo {
+    display: none;
+  }
   .sidebar-collapsed .sidebar .sidebar-brand {
     display: none;
   }
@@ -564,4 +577,536 @@
   .gym-watermark {
     display: none;
   }
+}
+
+/* ---- Contraer el menú: al pie del menú lateral ---- */
+.app-shell .sidebar-collapse {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: auto;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--ink-2);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.app-shell .sidebar-collapse:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.app-shell .sidebar .sidebar-collapse + .user-box {
+  margin-top: 8px;
+}
+@media (min-width: 851px) {
+  .app-shell.sidebar-collapsed .sidebar-collapse {
+    justify-content: center;
+    padding: 0;
+  }
+  .app-shell.sidebar-collapsed .sidebar-collapse span {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .app-shell .sidebar-collapse {
+    display: none;
+  }
+  .app-shell .sidebar .sidebar-collapse + .user-box {
+    margin-top: auto;
+  }
+}
+
+/* ---- Páginas planas (Inicio y Recepción): secciones separadas por una línea, sin tarjetas ---- */
+.app-shell .flat-page .panel {
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+}
+.app-shell .flat-page .panel-heading,
+.app-shell .flat-page .report-filters,
+.app-shell .flat-page .priority-list li {
+  padding-inline: 0;
+}
+.app-shell .flat-page .access-panel {
+  border-top: 0;
+  padding: 0 0 24px;
+}
+.app-shell .flat-page .access-panel .tabs {
+  gap: 24px;
+  margin-bottom: 16px;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+}
+.app-shell .flat-page .access-panel .tabs button {
+  flex: 0 0 auto;
+  padding: 10px 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.app-shell .flat-page .access-panel .tabs button.selected {
+  border-bottom-color: var(--brand-base);
+  color: var(--ink);
+}
+.today-stats {
+  margin-bottom: 24px;
+}
+.today-stats dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  margin: 0;
+}
+.today-stats dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.today-stats dt {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.today-stats dd {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 650;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-flat .presence-count {
+  display: none;
+}
+.priority-list .step-number {
+  width: 21px;
+  flex-shrink: 0;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+/* Aire para que el anillo del botón principal no se recorte. */
+.app-shell .flat-page .access-panel {
+  padding-inline: 6px;
+  margin-inline: -6px;
+}
+.app-shell .flat-page .empty {
+  padding-block: 20px;
+}
+/* La zona de lectura se alinea con el resto de la página también con el menú contraído. */
+.app-shell .flat-page.access-flat .access-grid.access-grid {
+  max-width: none;
+  margin-inline: 0;
+}
+
+/* ---- Pestañas de Caja, subrayadas como en el resto ---- */
+.app-shell nav.pos-tabs {
+  gap: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.app-shell nav.pos-tabs > button:not(.btn) {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.app-shell nav.pos-tabs > button.selected {
+  border-bottom-color: var(--brand-base);
+  color: var(--ink);
+  font-weight: 650;
+}
+/* En Caja solo el resumen de cobro conserva fondo: ahí se confirma el dinero. */
+.app-shell .flat-page .panel.pos-cart {
+  padding-inline: 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.app-shell .flat-page .saved-reports {
+  padding-inline: 0;
+}
+
+/* ---- Icono flotante: botón compacto redondo; el texto aparece al apuntarlo o enfocarlo ---- */
+.btn.fab {
+  gap: 0;
+  min-width: 40px;
+  min-height: 40px;
+  padding-inline: 11px;
+  border-radius: 99px;
+}
+.btn.fab > span:not(.hold-tip) {
+  margin-left: 8px;
+}
+@media (hover: hover) and (min-width: 851px) {
+  .btn.fab > span:not(.hold-tip) {
+    max-width: 0;
+    margin-left: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: max-width 0.18s, margin 0.18s;
+  }
+  .btn.fab:hover > span:not(.hold-tip),
+  .btn.fab:focus-visible > span:not(.hold-tip) {
+    max-width: 200px;
+    margin-left: 8px;
+  }
+}
+
+/* ---- Mantener para confirmar ---- */
+.btn.hold-btn {
+  position: relative;
+  border-color: var(--danger);
+  background: linear-gradient(var(--danger-bg), var(--danger-bg)) left / 0 100% no-repeat var(--surface);
+  color: var(--ink);
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.btn.hold-btn.holding {
+  background-size: 100% 100%;
+  transition: background-size 1.2s linear;
+}
+.hold-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  display: none;
+  width: 240px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+}
+.hold-tip b {
+  display: block;
+}
+.hold-btn:hover > .hold-tip,
+.hold-btn:focus-visible > .hold-tip,
+.hold-btn.holding > .hold-tip {
+  display: block;
+}
+.app-shell .flat-page .toolbar,
+.app-shell .flat-page .pagination,
+.app-shell .flat-page .pos-catalog-panel,
+.app-shell .flat-page .pos-catalog-panel > * {
+  padding-left: 0;
+}
+.app-shell .flat-page .pos-catalog-panel {
+  padding-right: 0;
+  border-top: 0;
+}
+.app-shell .flat-page .report-filters {
+  padding-right: 6px;
+}
+.app-shell .flat-page.flat-page .panel.pos-catalog-panel.pos-catalog-panel {
+  padding-inline: 0;
+}
+.app-shell .btn.hold-btn.hold-btn:hover:not(:disabled),
+.app-shell .btn.hold-btn.hold-btn:focus-visible {
+  color: var(--ink);
+  background-color: var(--surface);
+}
+.app-shell .btn.hold-btn.hold-btn:hover svg {
+  color: var(--danger);
+}
+
+/* ---- Socios: las acciones de cada fila en una sola línea de iconos ---- */
+.app-shell .row-fabs {
+  display: contents;
+}
+.app-shell .record-desktop .row-actions {
+  gap: 10px;
+}
+@media (min-width: 851px) {
+  .app-shell .record-desktop .row-actions {
+    flex-wrap: nowrap;
+  }
+}
+.app-shell .btn.fab {
+  text-decoration: none;
+}
+
+/* ---- Configuración: sin tarjetas y en una sola columna ---- */
+.app-shell .flat-page .settings-content,
+.app-shell .flat-page.flat-page .panel.padded {
+  padding-inline: 0;
+}
+.app-shell .flat-page .settings-content {
+  padding-top: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.app-shell .flat-page .settings-task-body > .panel:first-child,
+.app-shell .flat-page .settings-task-body > div > .panel:first-child {
+  border-top: 0;
+}
+.app-shell .flat-page .settings-organization-form.settings-organization-form {
+  max-width: 440px;
+}
+.app-shell .flat-page .settings-organization-form.settings-organization-form .form > fieldset {
+  display: block;
+}
+.app-shell .flat-page .settings-organization-form .field {
+  margin-bottom: 16px;
+}
+.app-shell .flat-page .settings-closing-policy.settings-closing-policy {
+  margin: 8px 0 16px;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+}
+
+/* ---- Ventanas emergentes: la ventana es la única caja ---- */
+.modal .panel,
+.app-shell .flat-page .modal .panel {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.modal .panel + .panel {
+  border-top: 1px solid var(--border);
+}
+.modal .panel.padded,
+.modal .panel-heading {
+  padding-inline: 0;
+}
+.modal fieldset {
+  border-inline: 0;
+  border-bottom: 0;
+  border-radius: 0;
+  padding-inline: 0;
+}
+
+/* ---- Superadmin: gimnasios como lista ---- */
+.platform-page .platform-gym-list {
+  gap: 0;
+}
+.platform-page .panel.platform-gym {
+  margin: 0;
+  padding-inline: 0;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+}
+.platform-page .panel.platform-billing-summary {
+  padding-inline: 0;
+  background: none;
+  border: 0;
+  border-block: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.btn.hold-btn.hold-btn {
+  border-color: var(--danger);
+}
+.app-shell .flat-page .settings-organization-form.settings-organization-form .form > fieldset > .field.field {
+  margin-bottom: 16px;
+}
+.platform-page .platform-gym > .platform-actions {
+  justify-content: flex-end;
+}
+@media (max-width: 600px) {
+  .today-stats dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---- Desplegables: la flecha con aire respecto al borde ---- */
+select:not([multiple]):not([size]) {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 42px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23778595' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
+/* ---- Apariencia: interruptor de modo ---- */
+.theme-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 440px;
+  margin-bottom: 24px;
+  font-weight: 600;
+}
+.theme-switch {
+  position: relative;
+  width: 74px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--border-strong);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+}
+.theme-switch::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left 0.18s;
+}
+.theme-switch[aria-checked='true'] {
+  background: var(--brand-base);
+  color: var(--on-brand);
+  text-align: left;
+}
+.theme-switch[aria-checked='true']::after {
+  left: 44px;
+}
+
+/* ---- Superadmin: las acciones de arriba en una sola línea ---- */
+@media (min-width: 900px) {
+  .platform-page .platform-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .platform-page .platform-heading .platform-actions {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+}
+/* Aire entre «Guardar cambios» de Apariencia y la sección siguiente. */
+.app-shell .flat-page .panel.appearance-panel {
+  padding-bottom: 28px;
+  overflow: visible;
+}
+.app-shell .flat-page .appearance-save {
+  padding-block: 6px;
+}
+
+/* ---- Planes por vencer y Asistencia: mismo lenguaje que Inicio ---- */
+.today-stats.ruled {
+  padding-top: 4px;
+}
+.app-shell .flat-page .report-context {
+  padding: 0 0 8px;
+  background: none;
+  border: 0;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.app-shell .flat-page .gym-visits-report .gym-visits-views {
+  gap: 24px;
+  margin-bottom: 4px;
+  padding: 0;
+}
+.app-shell .flat-page .gym-visits-report {
+  border-top: 0;
+}
+.app-shell .flat-page .gym-visits-views button {
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-2);
+}
+.app-shell .flat-page .gym-visits-views button[aria-pressed='true'] {
+  border-bottom-color: var(--brand-base);
+  color: var(--ink);
+}
+.app-shell .flat-page .gym-visits-report .today-stats {
+  margin: 0;
+  padding-block: 16px;
+  border-block: 1px solid var(--border);
+}
+.app-shell .flat-page .gym-hours-intro {
+  padding-inline: 0;
+}
+
+/* ---- Reportes de Caja: mismo lenguaje que Inicio ---- */
+.app-shell .flat-page .pos-report-controls .pos-tabs {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.app-shell .flat-page .pos-report-controls .pos-tabs > button {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-2);
+}
+.app-shell .flat-page .pos-report-controls .pos-tabs > button.selected {
+  border-bottom-color: var(--brand-base);
+  color: var(--ink);
+  font-weight: 650;
+}
+.app-shell .flat-page .pos-report-controls .pos-history-filters {
+  padding-inline: 0;
+}
+.app-shell .flat-page dl.pos-report-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 32px;
+  padding-block: 16px;
+  border-block: 1px solid var(--border);
+}
+.app-shell .flat-page dl.pos-report-cards > div {
+  align-content: start;
+  justify-items: start;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  text-align: left;
+}
+.app-shell .flat-page dl.pos-report-cards dd {
+  font-size: 26px;
+}
+@media (max-width: 900px) {
+  .app-shell .flat-page dl.pos-report-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.app-shell .flat-page .pos-report .table-scroll {
+  background: none;
+  border-inline: 0;
+  border-radius: 0;
+}
+.app-shell .flat-page .pos-report-grid {
+  column-gap: 40px;
+}
+.app-shell .flat-page .pos-report-grid > .panel.panel {
+  padding-inline: 0;
+}
+
+/* Los rankings ocupan todo el ancho: la tabla de productos tiene seis columnas. */
+.app-shell .flat-page .pos-report-grid > .pos-report-wide {
+  grid-column: 1 / -1;
+  min-width: 0;
 }

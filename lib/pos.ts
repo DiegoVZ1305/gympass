@@ -499,6 +499,15 @@ export class PosService {
         ...args,
       ),
     ]);
+    // Una sola consulta para el detalle de las ventas de la página.
+    const lines = rows.length
+      ? await this.service.all(
+          `SELECT sale_id,name,quantity FROM pos_sale_lines WHERE sale_id IN (${rows.map(() => '?').join(',')}) ORDER BY rowid`,
+          ...rows.map((row) => row.id),
+        )
+      : [];
+    for (const row of rows)
+      row.items = lines.filter((line) => line.sale_id === row.id).map(({ name, quantity }) => ({ name, quantity }));
     return { rows, total: count!.total, page, total_cents: count!.total_cents, by_method } as PosSales;
   }
   /** Ingresos pagados del rango agrupados por día, semana (lunes), mes o año, con rankings y desgloses. */

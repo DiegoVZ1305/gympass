@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink } from './icons';
 import { Modal } from './ui';
 import './styles/support.css';
 

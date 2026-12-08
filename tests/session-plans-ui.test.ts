@@ -6,7 +6,7 @@ test('crear un plan por sesiones pide cantidad y plazo por separado y los envía
   const h = componentHarness(); t.after(() => h.cleanup());
   let saved: any;
   const { CatalogEditor } = h.load('../src/Pos.tsx', {
-    'react-dom': { createPortal: (value: unknown) => value }, 'lucide-react': componentStubs,
+    'react-dom': { createPortal: (value: unknown) => value }, './icons': componentStubs,
     './api': { api: async (_path: string, _method: string, body: any) => { saved = body; return { id: 'plan' }; } },
     './usePeople': {}, './browser': {}, './PersonMemberships': { default: 'PersonMemberships' }, './PhoneField': { default: 'PhoneField' }, './PosReports': { default: 'PosReports' },
     './ShareCredentialButton': { default: 'ShareCredentialButton' }, './ui': componentStubs, './styles/pos.css': {},

@@ -1,5 +1,6 @@
+import HoldButton from './HoldButton';
 import { useCallback, useEffect, useState } from 'react';
-import { Megaphone, Trash2 } from 'lucide-react';
+import { Megaphone, Trash2 } from './icons';
 import { api } from './api';
 import { Empty, Field, Form, Skeleton } from './ui';
 
@@ -163,11 +164,11 @@ export default function PlatformAnnouncements({ gyms }: { gyms: Target[] }) {
                 </small>
               </div>
               {!announcement.revoked_at && (
-                <button
-                  className="btn secondary danger"
+                <HoldButton
+                  className="secondary danger"
+                  warning={`«${announcement.title}» dejará de verse en los gimnasios.`}
                   disabled={busy === announcement.id}
-                  onClick={async () => {
-                    if (!confirm(`¿Retirar «${announcement.title}»? Dejará de verse en los gimnasios.`)) return;
+                  onConfirm={async () => {
                     setBusy(announcement.id);
                     setError('');
                     try {
@@ -182,7 +183,7 @@ export default function PlatformAnnouncements({ gyms }: { gyms: Target[] }) {
                   }}
                 >
                   <Trash2 size={16} aria-hidden="true" /> {busy === announcement.id ? 'Retirando…' : 'Retirar'}
-                </button>
+                </HoldButton>
               )}
             </li>
           ))}

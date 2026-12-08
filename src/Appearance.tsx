@@ -26,39 +26,35 @@ export default function Appearance() {
     } catch (cause) { setSaveMessage((cause as Error).message); }
     finally { setSaving(false); }
   };
+  // El interruptor se aplica al momento, igual que el botón de la barra superior.
+  const toggleTheme = async () => {
+    if (saving || !editable) return;
+    setSaving(true);
+    setSaveMessage('');
+    try {
+      await saveAppearance({ theme: preferences.theme === 'dark' ? 'light' : 'dark' });
+    } catch (cause) { setSaveMessage((cause as Error).message); }
+    finally { setSaving(false); }
+  };
   return (
     <section
       className="panel padded appearance-panel"
       style={{ '--brand-base': accentButtonColor(draft.accent) } as CSSProperties}
     >
-      <fieldset className="appearance-themes" disabled={!editable || saving}>
-        <legend>Tema de la interfaz</legend>
-        <p className="helper">Tema compartido por todos los dispositivos de este gimnasio.</p>
-        <div className="appearance-theme-options">
-          {([
-            ['light', 'Claro', 'Superficies claras y fondo suave.'],
-            ['dark', 'Oscuro', 'Fondos grises oscuros y superficies suaves.'],
-          ] as const).map(([theme, label, description]) => (
-            <button
-              key={theme}
-              type="button"
-              className="appearance-theme-option"
-              aria-pressed={draft.theme === theme}
-              onClick={() => edit({ theme })}
-            >
-              <span className={`appearance-theme-preview ${theme}`} aria-hidden="true">
-                <span className="appearance-preview-sidebar"><i /><i /><i /></span>
-                <span className="appearance-preview-content"><i /><i /><span /></span>
-              </span>
-              <span className="appearance-theme-caption">
-                <strong>{label}</strong>
-                <span className="appearance-theme-check" aria-hidden="true">{draft.theme === theme ? '✓' : ''}</span>
-                <small>{description}</small>
-              </span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <div className="theme-switch-row">
+        <span>{preferences.theme === 'dark' ? 'Modo oscuro' : 'Modo claro'}</span>
+        <button
+          type="button"
+          role="switch"
+          className="theme-switch"
+          aria-label="Modo oscuro"
+          aria-checked={preferences.theme === 'dark'}
+          disabled={!editable || saving}
+          onClick={() => void toggleTheme()}
+        >
+          {preferences.theme === 'dark' ? 'ON' : 'OFF'}
+        </button>
+      </div>
       <fieldset className="appearance-accent-picker" disabled={!editable || saving}>
         <legend>Color de acento</legend>
         <p className="helper">Se usa en los botones, el menú activo y los enlaces del gimnasio, en ambos temas.</p>

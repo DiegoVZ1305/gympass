@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Cloud, HardDrive, WifiOff } from 'lucide-react';
+import { Cloud, HardDrive, WifiOff } from './icons';
 import { api } from './api';
 
 type Sync = { linked: boolean; online?: boolean; pending?: number; error?: string; conflict?: string; revoked?: boolean };

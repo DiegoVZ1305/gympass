@@ -202,7 +202,7 @@ function platformFixture(t: test.TestContext, initial: any, memberCounts: Record
   });
   t.after(() => h.cleanup());
   const { default: Platform } = h.load('../src/Platform.tsx', {
-    'lucide-react': componentStubs,
+    './icons': componentStubs,
     './ui': { ...componentStubs, Skeleton: 'Skeleton', Empty: 'Empty', Form: 'Form', Field: 'Field', Modal: 'Modal' },
     './App': { default: 'OperationalApp' },
     './CloudSync': { default: 'CloudSync' },
@@ -210,6 +210,7 @@ function platformFixture(t: test.TestContext, initial: any, memberCounts: Record
     './PlatformKiosk': { default: 'PlatformKiosk' },
     './AppDownloads': { default: 'AppDownloads' },
     './BrandLogo': { default: 'BrandLogo' },
+    './HoldButton': { default: 'HoldButton' },
     './PlatformMembers': { default: 'PlatformMembers' },
     './PlatformAnnouncements': { default: 'PlatformAnnouncements' },
     './PlatformTerms': { default: 'PlatformTerms' },
@@ -395,7 +396,7 @@ test('Plataforma: el administrador crea personal directamente y actualiza la lis
   const h = componentHarness({ location: { origin: 'https://gym.example.test', pathname: '/' } });
   t.after(() => h.cleanup());
   const { default: PlatformMembers } = h.load('../src/PlatformMembers.tsx', {
-    'lucide-react': componentStubs,
+    './icons': componentStubs,
     './ui': { ...componentStubs, Skeleton: 'Skeleton', Empty: 'Empty', Form: 'Form', Field: 'Field', Modal: 'Modal' },
     './api': {
       api: async (path: string, method?: string, body?: any) => {
@@ -447,7 +448,7 @@ for (const section of ['members', 'network', 'system', 'password']) {
     });
     t.after(() => h.cleanup());
     const { default: Settings } = h.load('../src/Settings.tsx', {
-      'lucide-react': componentStubs,
+      './icons': componentStubs,
       './ui': { ...componentStubs, Field: 'Field', Form: 'Form', stamp: () => '' },
       './api': { api: async () => ({ ok: true }) },
       './Members': { default: 'LocalMembers' },
@@ -523,7 +524,7 @@ test('Plataforma: restaurar un respaldo exige confirmación y contraseña centra
   const h = componentHarness();
   t.after(() => h.cleanup());
   const { default: PlatformBackups } = h.load('../src/PlatformBackups.tsx', {
-    'lucide-react': componentStubs,
+    './icons': componentStubs,
     './ui': { ...componentStubs, Skeleton: 'Skeleton', Empty: 'Empty', Form: 'Form', Field: 'Field', Modal: 'Modal' },
     './api': {
       download: async (path: string, filename: string) => {
@@ -572,7 +573,8 @@ test('Plataforma: el superadministrador envía un aviso a los gimnasios elegidos
   });
   t.after(() => h.cleanup());
   const { default: PlatformAnnouncements } = h.load('../src/PlatformAnnouncements.tsx', {
-    'lucide-react': componentStubs,
+    './HoldButton': { default: 'HoldButton' },
+    './icons': componentStubs,
     './ui': { ...componentStubs, Skeleton: 'Skeleton', Empty: 'Empty', Form: 'Form', Field: 'Field' },
     './api': {
       api: async (path: string, method?: string, body?: any) => {
@@ -630,7 +632,7 @@ test('Plataforma: el superadministrador envía un aviso a los gimnasios elegidos
   tree = await h.settle();
   assert.deepEqual([...requests.filter((request) => request.method === 'POST').at(-1)?.body.gym_ids], ['gym-a']);
 
-  findElement(tree, (el) => el.type === 'button' && elementText(el).includes('Retirar')).props.onClick();
+  findElement(tree, (el) => el.type === 'HoldButton' && elementText(el).includes('Retirar')).props.onConfirm();
   tree = await h.settle();
   const removed = requests.filter((request) => request.method === 'DELETE');
   assert.equal(removed.length, 1);

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CloudOff, Monitor } from 'lucide-react';
+import { CloudOff, Monitor } from './icons';
 import { type AccessEvent, type Bootstrap, generalAccessId } from '../lib/domain';
 import { EventTable, Field, Form, Badge } from './ui';
 import { usePreferences } from './preferences';
@@ -145,7 +145,7 @@ export default function Access({ data, reload, active = true }: { data: Bootstra
     }
   }
   return (
-    <>
+    <div className="flat-page access-flat">
       <div className="page-heading">
         <div>
           <h1>Recepción</h1>
@@ -327,6 +327,6 @@ export default function Access({ data, reload, active = true }: { data: Bootstra
         </div>
         <EventTable events={data.events} timezone={data.settings.timezone} />
       </section>
-    </>
+    </div>
   );
 }

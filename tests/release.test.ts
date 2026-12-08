@@ -7,7 +7,7 @@ import { componentHarness, componentStubs, elementText, findElement } from './co
 test('la guía inicial exige cobrar un plan antes de entregar el QR y registrar entrada', (t) => {
   const h = componentHarness(); t.after(() => h.cleanup());
   const { default: Dashboard } = h.load('../src/Dashboard.tsx', {
-    'lucide-react': componentStubs,
+    './icons': componentStubs,
     './ui': { PageHeader: 'PageHeader', EventTable: 'EventTable' },
     './api': { api: async () => ({}) },
     './browser': { newRequestId: () => 'request' },

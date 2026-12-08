@@ -1,5 +1,5 @@
 ﻿import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { DoorOpen, X } from 'lucide-react';
+import { DoorOpen, X } from './icons';
 import { api } from './api';
 import { type Bootstrap, type Settings as OrganizationSettings } from '../lib/domain';
 import Auth from './Auth';
@@ -341,7 +341,7 @@ export default function App({ onLogout }: { onLogout?: () => void } = {}) {
               <PersistentAccess key={data.installation_id + ':' + data.user.id} active={active === 'access'} data={data} reload={reload} />
             </Suspense>
           )}
-          <div key={route}>
+          <div key={route} className={['people', 'credentials', 'renewals', 'history', 'attendance', 'pos', 'settings'].includes(active) ? 'flat-page' : undefined}>
           <Suspense fallback={<Skeleton rows={4} label="Abriendo pantalla" />}>
             {active === 'dashboard' ? (
               <Dashboard data={data} reload={reload} notify={notify} />

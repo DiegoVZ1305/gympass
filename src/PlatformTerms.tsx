@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FileCheck2 } from 'lucide-react';
+import { FileCheck2 } from './icons';
 import { api } from './api';
 import { Form, Skeleton } from './ui';
 

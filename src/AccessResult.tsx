@@ -1,4 +1,4 @@
-import { CheckCircle2, CloudOff, LoaderCircle, ScanLine, ShieldX } from 'lucide-react';
+import { CheckCircle2, CloudOff, LoaderCircle, ScanLine, ShieldX } from './icons';
 import { type AccessEvent } from '../lib/domain';
 import { accessPresentation } from '../lib/access-feedback';
 import { Avatar } from './ui';

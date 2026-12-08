@@ -5,7 +5,7 @@ import { componentHarness, componentStubs, elementText, findElement } from './co
 function load() {
   const h = componentHarness();
   const module = h.load('../src/PlatformMemberCharts.tsx', {
-    'lucide-react': componentStubs,
+    './icons': componentStubs,
     './ui': { Skeleton: 'Skeleton' },
   });
   return { h, ...(module as typeof import('../src/PlatformMemberCharts.tsx')) };

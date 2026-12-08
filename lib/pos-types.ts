@@ -113,6 +113,7 @@ export type PosSale = {
   void_at: number | null;
   void_by: string | null;
 };
+export type PosSaleListRow = PosSale & { items: { name: string; quantity: number }[] };
 export type PosSaleDetail = PosSale & {
   lines: PosSaleLine[];
   memberships: PosMembership[];
@@ -150,7 +151,7 @@ export type MembershipSummary = {
 };
 export type PosCatalog = { products: PosProduct[]; plans: PosPlan[] };
 export type PosSales = {
-  rows: PosSale[];
+  rows: PosSaleListRow[];
   total: number;
   page: number;
   total_cents: number;

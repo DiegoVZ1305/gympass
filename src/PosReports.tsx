@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, Download, Printer } from 'lucide-react';
+import { ChevronDown, ChevronRight, Download, Printer } from './icons';
 import type { Bootstrap } from '../lib/domain';
 import type { PosReport, PosReportBucket, PosReportItem, PosReportPeriod } from '../lib/pos-types';
 import { api } from './api';
@@ -82,7 +82,7 @@ function Ranking({ title, items, empty, showMargin = false }: { title: string; i
     })),
   );
   return (
-    <section className="panel">
+    <section className="panel pos-report-wide">
       <h2>{title}</h2>
       {items.length ? (
         <>
@@ -249,7 +249,7 @@ export default function PosReports({ data, notify }: { data: Bootstrap; notify: 
           {(Object.keys(periodNames) as PosReportPeriod[]).map((key) => (
             <button
               key={key}
-              className={'btn ' + (period === key ? 'primary' : 'secondary')}
+              className={period === key ? 'selected' : ''}
               aria-pressed={period === key}
               onClick={() => {
                 setPeriod(key);

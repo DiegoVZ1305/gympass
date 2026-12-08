@@ -20,7 +20,7 @@ test('el lector conserva la cámara al ocultar la pestaña y la libera al apagar
   });
   t.after(() => h.cleanup());
   const { default: Scanner } = h.load('../src/CameraScanner.tsx', {
-    'lucide-react': componentStubs,
+    './icons': componentStubs,
     './scan-cooldown': { scanSeconds: () => 0, useScanCooldown: () => 0 },
     '../lib/camera-frame': { cameraFrame() {} },
     '../vendor/jsqr/jsQR.js': { default: () => null },

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Copy, Download, MessageCircle } from 'lucide-react';
+import { Copy, Download, MessageCircle } from './icons';
 import type { Settings } from '../lib/domain';
 import { Modal, type Notify } from './ui';
 import { upload } from './api';
@@ -149,7 +149,7 @@ export default function ShareCredentialButton({ id, name, phone, settings, disab
   return (
     <>
       <button
-        className="btn secondary small"
+        className="btn secondary small fab"
         disabled={disabled || !chat}
         title={!chat ? 'Registra el WhatsApp del socio en su ficha.' : undefined}
         aria-label={'Enviar credencial de ' + name + ' por WhatsApp'}
@@ -160,7 +160,7 @@ export default function ShareCredentialButton({ id, name, phone, settings, disab
           setOpen(true);
         }}
       >
-        <MessageCircle size={16} /> Enviar por WhatsApp
+        <MessageCircle size={16} /> <span>Enviar por WhatsApp</span>
       </button>
       {open &&
         createPortal(

@@ -1,3 +1,4 @@
+import HoldButton from './HoldButton';
 import { useEffect, useState, useRef } from 'react';
 import {
   Plus,
@@ -10,8 +11,12 @@ import {
   Ban,
   ChevronLeft,
   ChevronRight,
-  RotateCcw,
-} from 'lucide-react';
+  RotateCcw, Ticket,
+  IdCard,
+  Pencil,
+  CalendarClock,
+  History,
+} from './icons';
 import { api, HttpError } from './api';
 import { copyText, newRequestId } from './browser';
 import PersonMemberships from './PersonMemberships';
@@ -108,7 +113,7 @@ export function PersonForm({
         onSubmit={async (f) => {
           if (pending.current || (!savedId.current && selectedPlan)) {
             if (!pending.current) {
-              if (f.get('status') !== 'active') throw Error('El socio debe estar activo para registrar un plan.');
+              if (person && f.get('status') !== 'active') throw Error('El socio debe estar activo para registrar un plan.');
               pending.current = {
                 request_id: newRequestId(),
                 new_member: {
@@ -156,7 +161,7 @@ export function PersonForm({
               'people' + (savedId.current ? '/' + savedId.current : ''),
               savedId.current ? 'PATCH' : 'POST',
               {
-                ...(person ? { zone_ids: person.zone_ids, schedule_id: person.schedule_id } : {}),
+                ...(person ? { zone_ids: person.zone_ids, schedule_id: person.schedule_id } : { status: 'active' }),
                 ...Object.fromEntries(f),
                 expires: f.get('expires') || null,
               },
@@ -279,7 +284,7 @@ export function PersonForm({
               </p>
             </div>
           )}
-          <details className="more-fields" open={!!person}>
+          {person && <details className="more-fields" open>
             <summary>Más datos (opcional)</summary>
             <div className="form-grid">
               <Field label="Correo electrónico">
@@ -332,7 +337,7 @@ export function PersonForm({
                 />
               </Field>
             </div>
-          </details>
+          </details>}
         </fieldset>
       </Form>
       {person && planHolder(person.kind) && (
@@ -620,11 +625,11 @@ export function Credentials({
                   </button>
                 )}
                 {!!c.active && data.user.role === 'admin' && (
-                  <button
-                    className="icon-btn danger"
+                  <HoldButton
+                    className="secondary small danger fab"
+                    warning={'La persona ya no podrá entrar con esta credencial.'}
                     aria-label={'Anular ' + c.label}
-                    onClick={async () => {
-                      if (!confirm('¿Anular esta credencial? La persona ya no podrá entrar con ella.')) return;
+                    onConfirm={async () => {
                       try {
                         await api('credentials/' + c.id, 'PATCH', {});
                         await load();
@@ -636,7 +641,8 @@ export function Credentials({
                     }}
                   >
                     <Ban size={17} />
-                  </button>
+                    <span>Anular</span>
+                  </HoldButton>
                 )}
               </div>
             ))
@@ -700,8 +706,8 @@ export default function People({
   const personActions = (person: PersonSummary) =>
     person.deleted_at ? (
       <div className="row-actions">
-        <a className="btn secondary small" href={'#history?q=' + encodeURIComponent(person.document)}>
-          Movimientos
+        <a className="btn secondary small fab" href={'#history?q=' + encodeURIComponent(person.document)}>
+          <History size={16} /> <span>Movimientos</span>
         </a>
         {data.user.role === 'admin' && (
           <button
@@ -722,30 +728,30 @@ export default function People({
     ) : (
       <div className="row-actions">
         {data.user.role !== 'viewer' && (
-          <a className="btn small primary" href={'#access?person=' + encodeURIComponent(person.id) + '&direction=auto'}>
-            Entrada / salida
+          <a className="btn small primary fab" href={'#access?person=' + encodeURIComponent(person.id) + '&direction=auto'}>
+            <ScanLine size={16} /> <span>Entrada / salida</span>
           </a>
         )}
         {planHolder(person.kind) && (
-          <button className="btn secondary small" onClick={() => setMembership(person)}>
-            Planes y cobros
+          <button className="btn secondary small fab" onClick={() => setMembership(person)}>
+            <Ticket size={16} /> <span>Planes y cobros</span>
           </button>
         )}
-        <span className="row-links">
+        <span className="row-fabs">
           {data.user.role !== 'viewer' && (
-            <button className="link-action" onClick={() => setCredential(person)}>
-              Credencial QR
+            <button className="btn secondary small fab" onClick={() => setCredential(person)}>
+              <IdCard size={16} /> <span>Credencial QR</span>
             </button>
           )}
-          <a className="link-action" href={'#attendance?q=' + encodeURIComponent(person.document)}>
-            Tiempo en el gimnasio
+          <a className="btn secondary small fab" href={'#attendance?q=' + encodeURIComponent(person.document)}>
+            <CalendarClock size={16} /> <span>Tiempo en el gimnasio</span>
           </a>
-          <a className="link-action" href={'#history?q=' + encodeURIComponent(person.document)}>
-            Movimientos
+          <a className="btn secondary small fab" href={'#history?q=' + encodeURIComponent(person.document)}>
+            <History size={16} /> <span>Movimientos</span>
           </a>
           {data.user.role === 'admin' && (
             <button
-              className="link-action"
+              className="btn secondary small fab"
               aria-label={'Editar ' + person.name}
               disabled={!!loadingDetail}
               onClick={async () => {
@@ -759,25 +765,21 @@ export default function People({
                 }
               }}
             >
-              Editar ficha
+              <Pencil size={16} /> <span>Editar ficha</span>
             </button>
           )}
           {data.user.role === 'admin' && (
-            <button
-              className="link-action danger"
+            <HoldButton
+              className="secondary small danger fab"
+              warning={`Dar de baja a ${person.name}: sale del directorio y se anulan sus credenciales. Su historial se conserva y puedes restaurarla.`}
               disabled={busyRow === person.id}
-              onClick={() => {
-                if (
-                  !confirm(
-                    `¿Dar de baja a ${person.name}? Saldrá del directorio y se anularán sus credenciales. Su historial de accesos, planes y cobros se conserva y puedes restaurarla más tarde.`,
-                  )
-                )
-                  return;
+              onConfirm={() => {
                 void run(person, () => api('people/' + encodeURIComponent(person.id), 'DELETE'), 'Ficha dada de baja');
               }}
             >
-              {busyRow === person.id ? 'Dando de baja…' : 'Dar de baja'}
-            </button>
+              <Ban size={16} />
+              <span>{busyRow === person.id ? 'Dando de baja…' : 'Dar de baja'}</span>
+            </HoldButton>
           )}
         </span>
       </div>
@@ -878,13 +880,6 @@ export default function People({
                 : q
                   ? 'Prueba con otro nombre o documento.'
                   : 'Registra a tu primer socio para poder darle su credencial QR.'
-            }
-            action={
-              !q && !viewingDeleted && data.user.role === 'admin' ? (
-                <button className="btn primary" onClick={() => setEdit('new')}>
-                  <Plus size={16} /> Registrar persona
-                </button>
-              ) : undefined
             }
           />
         ) : (

@@ -1,5 +1,6 @@
+import HoldButton from './HoldButton';
 import { useEffect, useState } from 'react';
-import { Ban, Download, IdCard, Printer, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Ban, Download, IdCard, Printer, Search, ChevronLeft, ChevronRight, Eye, RefreshCw } from './icons';
 import { api } from './api';
 import { type Bootstrap, kindLabels } from '../lib/domain';
 import { cardDataUri, type CardData } from '../lib/card';
@@ -145,7 +146,6 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
     }
   }
   async function revoke(row: CredentialRow) {
-    if (!confirm('¿Anular esta credencial? La persona ya no podrá entrar con ella.')) return;
     setWorking(row.id);
     try {
       await api('credentials/' + row.id, 'PATCH', {});
@@ -300,39 +300,38 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
                             )}
                             {!!row.downloadable && (
                               <button
-                                className="btn small secondary"
+                                className="btn small secondary fab"
                                 disabled={!!working}
                                 onClick={() => void previewCard(row)}
                               >
-                                Vista previa
+                                <Eye size={16} /> <span>Vista previa</span>
                               </button>
                             )}
                             {!!row.downloadable && (
                               <button
-                                className="btn small secondary"
+                                className="btn small secondary fab"
                                 disabled={!!working}
                                 onClick={() => void downloadOne(row)}
                                 aria-label={'Descargar tarjeta de ' + row.person_name}
                               >
-                                <Download size={16} /> {working === row.id ? 'Generando…' : 'Tarjeta PNG'}
+                                <Download size={16} /> <span>{working === row.id ? 'Generando…' : 'Tarjeta PNG'}</span>
                               </button>
                             )}
                             {!!row.active && row.kind === 'qr' && !row.downloadable && (
                               <button
-                                className="btn small secondary"
+                                className="btn small secondary fab"
                                 disabled={!!working}
                                 onClick={() => void prepareLegacy(row)}
                               >
-                                Actualizar tarjeta
+                                <RefreshCw size={16} /> <span>Actualizar tarjeta</span>
                               </button>
                             )}
                             {!!row.active && (
-                              <button
-                                className="btn small secondary danger"
+                              <HoldButton
+                                className="small secondary danger fab"
+                                warning={'La persona ya no podrá entrar con esta credencial.'}
                                 aria-label={'Anular ' + row.label + ' de ' + row.person_name}
-                                onClick={async () => {
-                                  if (!confirm('¿Anular esta credencial? La persona ya no podrá entrar con ella.'))
-                                    return;
+                                onConfirm={async () => {
                                   try {
                                     await api('credentials/' + row.id, 'PATCH', {});
                                     setRevision((value) => value + 1);
@@ -342,8 +341,8 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
                                   }
                                 }}
                               >
-                                <Ban size={17} /> Anular
-                              </button>
+                                <Ban size={17} /> <span>Anular</span>
+                              </HoldButton>
                             )}
                           </div>
                         </td>
@@ -397,38 +396,39 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
                       {!!row.downloadable && (
                         <>
                           <button
-                            className="btn secondary small"
+                            className="btn secondary small fab"
                             disabled={!!working}
                             onClick={() => void previewCard(row)}
                           >
-                            Vista previa
+                            <Eye size={16} /> <span>Vista previa</span>
                           </button>
                           <button
-                            className="btn secondary small"
+                            className="btn secondary small fab"
                             disabled={!!working}
                             onClick={() => void downloadOne(row)}
                           >
-                            <Download size={16} /> Tarjeta PNG
+                            <Download size={16} /> <span>Tarjeta PNG</span>
                           </button>
                         </>
                       )}
                       {!!row.active && row.kind === 'qr' && !row.downloadable && (
                         <button
-                          className="btn secondary small"
+                          className="btn secondary small fab"
                           disabled={!!working}
                           onClick={() => void prepareLegacy(row)}
                         >
-                          Actualizar tarjeta
+                          <RefreshCw size={16} /> <span>Actualizar tarjeta</span>
                         </button>
                       )}
                       {!!row.active && (
-                        <button
-                          className="btn secondary small danger"
+                        <HoldButton
+                          className="secondary small danger"
+                          warning={'La persona ya no podrá entrar con esta credencial.'}
                           disabled={!!working}
-                          onClick={() => void revoke(row)}
+                          onConfirm={() => void revoke(row)}
                         >
-                          Anular credencial
-                        </button>
+                          <Ban size={16} /> Anular credencial
+                        </HoldButton>
                       )}
                     </div>
                   )}

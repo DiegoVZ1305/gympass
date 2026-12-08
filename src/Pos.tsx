@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, Minus, Trash2, Printer, Pencil, Package, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { Plus, Minus, Trash2, Printer, Pencil, Package, ChevronLeft, ChevronRight, RotateCcw } from './icons';
 import type { Bootstrap, PersonSummary } from '../lib/domain';
 import {
   planEndDate,
@@ -1076,6 +1076,7 @@ function SalesHistory({ data, revision, onOpen }: { data: Bootstrap; revision: n
           <tr>
             <th>Fecha / venta</th>
             <th>Socio</th>
+            <th>Qué se vendió</th>
             <th>Pago</th>
             <th className="num">Total</th>
             <th>Estado</th>
@@ -1089,6 +1090,13 @@ function SalesHistory({ data, revision, onOpen }: { data: Bootstrap; revision: n
               <small>Venta {row.id.slice(0, 8)}</small>
             </td>
             <td>{row.person_name || 'Sin socio'}</td>
+            <td>
+              {row.items?.map((item, index) => (
+                <div key={index}>
+                  {item.quantity} × {item.name}
+                </div>
+              ))}
+            </td>
             <td>{methods[row.payment_method]}</td>
             <td className="num">{money(row.total_cents)}</td>
             <td>
@@ -1114,6 +1122,7 @@ function SalesHistory({ data, revision, onOpen }: { data: Bootstrap; revision: n
             <p>
               {row.local_date} · {row.person_name || 'Sin socio'}
             </p>
+            <p>{row.items?.map((item) => `${item.quantity} × ${item.name}`).join(', ')}</p>
             <p>{methods[row.payment_method]}</p>
             <button className="btn secondary" onClick={() => onOpen(row.id)}>
               Ver venta
@@ -1243,7 +1252,7 @@ export default function Pos({
         ).map(([key, label]) => (
           <button
             key={key}
-            className={'btn ' + (tab === key ? 'primary' : 'secondary')}
+            className={tab === key ? 'selected' : ''}
             aria-current={tab === key ? 'page' : undefined}
             onClick={() => {
               setTab(key as typeof tab);

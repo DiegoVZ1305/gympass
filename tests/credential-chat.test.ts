@@ -22,7 +22,7 @@ for (const clipboardFails of [false, true]) test(`la apertura del chat no depend
   t.after(() => h.cleanup());
   const sharing = h.load('../src/credential-sharing.ts', {});
   const { default: Button } = h.load('../src/ShareCredentialButton.tsx', {
-    'react-dom': { createPortal: (tree: unknown) => tree }, 'lucide-react': componentStubs, './ui': { Modal: 'Modal' },
+    'react-dom': { createPortal: (tree: unknown) => tree }, './icons': componentStubs, './ui': { Modal: 'Modal' },
     './api': { upload: async () => ({ path: '/c/private' }) },
     './credential-sharing': { ...sharing, prepareCredentialPng: async () => ({ file, name: 'José Pérez' }) },
     './native-files': { copyCredentialImage: async () => { if (clipboardFails) throw Error('Clipboard denied'); } },
