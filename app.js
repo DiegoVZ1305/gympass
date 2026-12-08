@@ -15,6 +15,10 @@ startPlatform({
   landingHosts: process.env.GYMPASS_LANDING_HOSTS,
   maxOpen: Number(process.env.GYMPASS_MAX_OPEN || 32),
   trustedProxies: process.env.GYMPASS_TRUSTED_PROXIES,
+  smtpUser: process.env.GYMPASS_SMTP_USER,
+  smtpPassword: process.env.GYMPASS_SMTP_PASSWORD,
+  smtpHost: process.env.GYMPASS_SMTP_HOST,
+  contactEmail: process.env.GYMPASS_CONTACT_EMAIL,
 })
   .then((app) => {
     console.log('GymPASS plataforma:', process.env.PUBLIC_ORIGIN);

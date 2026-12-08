@@ -11,6 +11,7 @@ import { ApiError, Service, hash } from '../lib/service.ts';
 import { reasons } from '../lib/domain.ts';
 import { json, cookieValue, requestToken, readJson } from './platform-http.ts';
 import { acquirePlatformLock } from './platform-lock.ts';
+import { createContactHandler } from './contact.ts';
 import { staticAsset, staticBytes, streamThreshold } from './static-files.ts';
 import { authorizedDatabase } from './authorized-database.ts';
 import { createRealtime, changeTopics } from './realtime.ts';
@@ -32,6 +33,10 @@ type Options = {
   allowHttp?: boolean;
   maxOpen?: number;
   trustedProxies?: string;
+  smtpUser?: string;
+  smtpPassword?: string;
+  smtpHost?: string;
+  contactEmail?: string;
 };
 
 export async function startPlatform(options: Options) {
@@ -64,6 +69,13 @@ export async function startPlatform(options: Options) {
     announced: (gymIds) => {
       for (const gym of gymIds) realtime?.publish(gym, ['alerts']);
     },
+  });
+  const contact = createContactHandler({
+    user: options.smtpUser,
+    password: options.smtpPassword,
+    host: options.smtpHost,
+    to: options.contactEmail,
+    trustedProxies: options.trustedProxies,
   });
   const limits = new Map<string, { count: number; until: number }>();
   let maintenanceWork: Promise<void> | null = null;
@@ -155,6 +167,7 @@ export async function startPlatform(options: Options) {
           res.setHeader('X-GymPASS-Realtime', '1');
           return json(res, { ok: true, mode: 'platform', protocol: 1, version: applicationVersion });
         }
+        if (url.pathname === '/api/contact' && method === 'POST') return await contact(req, res);
         const platformBackup = /^\/api\/platform\/backups(?:\/([^/]+)\/export)?$/.exec(url.pathname);
         if (platformBackup && method === 'GET') {
           const token = requestToken(req);

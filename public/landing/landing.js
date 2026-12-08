@@ -1,13 +1,44 @@
 const demo = document.querySelector('#demo');
 const plan = document.querySelector('#demo-plan');
+const formulario = document.querySelector('#demo-form');
+const estado = document.querySelector('#demo-estado');
+const listo = document.querySelector('#demo-listo');
+
+formulario.addEventListener('submit', async evento => {
+  evento.preventDefault();
+  if (!formulario.checkValidity()) {
+    estado.textContent = 'Completa tu nombre, gimnasio y teléfono.';
+    formulario.querySelector(':invalid').focus();
+    return;
+  }
+  const enviar = formulario.querySelector('[type=submit]');
+  enviar.disabled = true;
+  estado.textContent = 'Enviando…';
+  try {
+    const respuesta = await fetch('/api/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GymPASS' },
+      body: JSON.stringify(Object.fromEntries(new FormData(formulario))),
+    });
+    const datos = await respuesta.json().catch(() => ({}));
+    if (!respuesta.ok) throw new Error(datos.error);
+    formulario.reset();
+    formulario.hidden = true;
+    listo.hidden = false;
+  } catch (error) {
+    estado.textContent = (!(error instanceof TypeError) && error.message) || 'No se pudo enviar. Escríbenos a gympassbo@gmail.com.';
+  } finally {
+    enviar.disabled = false;
+  }
+});
 document.querySelectorAll('[data-open-modal]').forEach(control => control.addEventListener('click', evento => {
   evento.preventDefault();
   plan.hidden = !control.dataset.plan;
   plan.textContent = control.dataset.plan || '';
-  demo.querySelectorAll('[data-wa]').forEach(a => {
-    const texto = control.dataset.mensaje;
-    a.href = `https://wa.me/${a.dataset.wa}${texto ? '?text=' + encodeURIComponent(texto) : ''}`;
-  });
+  formulario.hidden = false;
+  listo.hidden = true;
+  estado.textContent = '';
+  formulario.elements.plan.value = control.dataset.plan || '';
   demo.showModal();
 }));
 demo.addEventListener('click', e => { if (e.target === demo) demo.close(); });
