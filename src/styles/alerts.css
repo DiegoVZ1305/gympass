@@ -233,3 +233,58 @@ small.danger {
     text-align: left;
   }
 }
+
+/* ---- Bandeja con aire: los avisos largos se leen por párrafos ---- */
+.alerts-panel {
+  width: min(460px, calc(100vw - var(--s5)));
+  max-height: min(80vh, 680px);
+}
+.alerts-head {
+  z-index: 1;
+  padding: var(--s4) var(--s5);
+}
+.alerts-head strong {
+  font-size: 16px;
+}
+.alerts-panel li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--s3);
+  row-gap: var(--s2);
+  padding: var(--s4) var(--s5);
+}
+.alerts-panel li.read {
+  opacity: 0.75;
+}
+.alerts-panel li strong {
+  font-size: 15px;
+}
+.alerts-panel li p {
+  margin-top: var(--s2);
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.alerts-panel li p.clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.alerts-panel li small {
+  margin-top: var(--s2);
+  color: var(--muted);
+}
+.alerts-panel li .alert-actions {
+  grid-column: 2;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s4);
+}
+.alerts-panel li .alert-actions:empty {
+  display: none;
+}
+.alerts-panel li .alert-more {
+  margin-top: var(--s1);
+}

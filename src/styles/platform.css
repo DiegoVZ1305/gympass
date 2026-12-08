@@ -465,3 +465,6 @@ body.has-app-shell .platform-member .platform-context-bar {
 body.has-app-shell .platform-operational.platform-member {
   --platform-bar-height: 0px;
 }
+.platform-announcement-list p {
+  white-space: pre-line;
+}

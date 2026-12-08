@@ -70,7 +70,7 @@
     position: fixed;
     top: calc(64px + env(safe-area-inset-top) + 8px);
     right: max(12px, env(safe-area-inset-right));
-    width: min(380px, calc(100vw - 24px));
+    width: min(460px, calc(100vw - 24px));
     max-height: calc(100dvh - 100px - env(safe-area-inset-top));
   }
 }

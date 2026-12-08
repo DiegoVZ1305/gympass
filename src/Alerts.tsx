@@ -14,7 +14,8 @@ export default function Alerts({ timezone }: { timezone: string }) {
   const [open, setOpen] = useState(false),
     [alerts, setAlerts] = useState<Alert[]>([]),
     [unread, setUnread] = useState(0),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [expanded, setExpanded] = useState<string[]>([]);
   const panel = useRef<HTMLDivElement>(null),
     button = useRef<HTMLButtonElement>(null);
 
@@ -103,6 +104,8 @@ export default function Alerts({ timezone }: { timezone: string }) {
               {alerts.map((alert) => {
                 // Un aviso de GymPASS no describe el estado del gimnasio, así que se distingue a simple vista.
                 const Icon = alert.kind === 'announcement' ? Megaphone : icons[alert.severity];
+                const long = alert.detail.length > 180 || alert.detail.split('\n').length > 4;
+                const full = expanded.includes(alert.key);
                 return (
                   <li
                     key={alert.key}
@@ -113,7 +116,19 @@ export default function Alerts({ timezone }: { timezone: string }) {
                     </span>
                     <div>
                       <strong>{alert.title}</strong>
-                      <p>{alert.detail}</p>
+                      <p className={long && !full ? 'clamped' : undefined}>{alert.detail}</p>
+                      {long && (
+                        <button
+                          type="button"
+                          className="text-btn alert-more"
+                          aria-expanded={full}
+                          onClick={() =>
+                            setExpanded((keys) => (full ? keys.filter((key) => key !== alert.key) : [...keys, alert.key]))
+                          }
+                        >
+                          {full ? 'Leer menos' : 'Leer más'}
+                        </button>
+                      )}
                       <small>{stamp(alert.at, timezone, true)}</small>
                     </div>
                     <div className="alert-actions">

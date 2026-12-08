@@ -1024,7 +1024,7 @@ export class PlatformStore {
       kind: 'announcement',
       severity: row.severity as 'info' | 'warning' | 'danger',
       title: row.title as string,
-      detail: row.body + ' — ' + row.author + ', equipo GymPASS.',
+      detail: row.body + '\n\n— ' + row.author + ', equipo GymPASS.',
       at: row.created_at as number,
     }));
   }
