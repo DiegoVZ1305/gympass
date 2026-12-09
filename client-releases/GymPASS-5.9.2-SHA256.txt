@@ -1,0 +1,2 @@
+52cec374e3711929f152a46dc8e7f6d4fd42d6278705f4faa56f7ae7e425dd6b  GymPASS-Android-5.9.2.apk
+4c71f87d2d11269847c12d86e7af6fea6201e3f4b6955a9ba70171f1eadb4c0a  GymPASS-Setup-5.9.2.exe

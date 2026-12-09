@@ -1,6 +1,6 @@
 # Política de entregas
 
-La entrega 5.9.1 publica la web, Android y Windows con la misma versión. Incluye APK con código 5910 e instalador Windows; el portable no se publica. Se conserva el grafo publicado de 5.8.0 en `web-releases/previous.json`, así que las pestañas abiertas en esa versión siguen cargando sus pantallas diferidas. La prueba física de Android queda pendiente cuando haya un emulador o teléfono conectado.
+La entrega 5.9.2 publica la web, Android y Windows con la misma versión. Incluye APK con código 5902 e instalador Windows; el portable no se publica. Se conserva el grafo publicado de 5.8.0 en `web-releases/previous.json`, así que las pestañas abiertas en esa versión siguen cargando sus pantallas diferidas. La prueba física de Android queda pendiente cuando haya un emulador o teléfono conectado.
 
 ## Web reproducible
 
