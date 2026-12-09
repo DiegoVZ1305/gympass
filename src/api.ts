@@ -29,6 +29,8 @@ export async function api<T = any>(path: string, method = 'GET', body?: unknown,
   const timeout = AbortSignal.timeout(
     backupOperation ? 30 * 60000 : path === 'network/check' ||
       path.startsWith('cloud-sync/') ||
+      // Cambiar el modo de trabajo del teléfono sincroniza la copia antes de aplicarlo.
+      path === 'mobile/work-mode' ||
       path === 'system/update' ||
       path === 'system/reset'
       ? 120000

@@ -79,6 +79,8 @@ const gymSelect = 'SELECT g.*,t.accepted_at AS terms_accepted_at,t.accepted_name
 const secretHash = (secret: string) => createHash('sha256').update(secret).digest('hex');
 const token = () => randomBytes(32).toString('hex');
 const day = 86400_000;
+/** Vigencia del permiso con el que el superadministrador habilita un cambio de modo de conexión. */
+const connectionAuthorizationMs = 10 * 60_000;
 function email(value: string) {
   if (typeof value !== 'string' || value.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()))
     throw new ApiError(400, 'Introduce un correo válido.');
@@ -136,6 +138,7 @@ export class PlatformStore {
       CREATE TABLE IF NOT EXISTS platform_sessions(id TEXT PRIMARY KEY,token_hash TEXT NOT NULL UNIQUE,user_id TEXT NOT NULL REFERENCES platform_users(id),kind TEXT NOT NULL CHECK(kind IN ('web','mobile')),gym_id TEXT REFERENCES gyms(id),expires_at INTEGER NOT NULL,revoked_at INTEGER);
       CREATE TABLE IF NOT EXISTS invitations(id TEXT PRIMARY KEY,token_hash TEXT NOT NULL UNIQUE,gym_id TEXT NOT NULL REFERENCES gyms(id),email TEXT NOT NULL,name TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('admin','operator','viewer')),created_by TEXT NOT NULL REFERENCES platform_users(id),expires_at INTEGER NOT NULL,consumed_at INTEGER);
       CREATE TABLE IF NOT EXISTS password_resets(id TEXT PRIMARY KEY,token_hash TEXT NOT NULL UNIQUE,user_id TEXT NOT NULL REFERENCES platform_users(id),expires_at INTEGER NOT NULL,consumed_at INTEGER);
+      CREATE TABLE IF NOT EXISTS connection_authorizations(id TEXT PRIMARY KEY,token_hash TEXT NOT NULL UNIQUE,user_id TEXT NOT NULL REFERENCES platform_users(id),gym_id TEXT REFERENCES gyms(id),created_at INTEGER NOT NULL,expires_at INTEGER NOT NULL,consumed_at INTEGER);
       CREATE TABLE IF NOT EXISTS support_sessions(id TEXT PRIMARY KEY,token_hash TEXT NOT NULL UNIQUE,user_id TEXT NOT NULL REFERENCES platform_users(id),session_id TEXT NOT NULL REFERENCES platform_sessions(id),gym_id TEXT NOT NULL REFERENCES gyms(id),reason TEXT NOT NULL,created_at INTEGER NOT NULL,expires_at INTEGER NOT NULL,revoked_at INTEGER);
       CREATE TABLE IF NOT EXISTS platform_audit(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES platform_users(id),gym_id TEXT REFERENCES gyms(id),action TEXT NOT NULL,entity_id TEXT,created_at INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS platform_sessions_user ON platform_sessions(user_id);
@@ -303,6 +306,47 @@ export class PlatformStore {
       .prepare('UPDATE support_sessions SET revoked_at=? WHERE session_id=? AND revoked_at IS NULL')
       .run(Date.now(), session.id);
     this.audit(session.user.id, 'session.logout', session.mobileGymId);
+  }
+
+  /**
+   * Permiso para cambiar el modo de conexión de un equipo (copia local o servidor). Lo pide el
+   * cliente con el correo y la contraseña del superadministrador y se gasta en un solo cambio, así
+   * que la contraseña nunca queda guardada en la computadora ni en el teléfono.
+   */
+  async authorizeConnection(input: LoginInput & { gymId?: unknown }) {
+    const user = await this.credentials(input);
+    if (user.global_role !== 'superadmin')
+      throw new ApiError(403, 'Solo el superadministrador puede cambiar el modo de conexión.');
+    const value = token(),
+      now = Date.now(),
+      gymId = typeof input.gymId === 'string' && this.getGym(input.gymId) ? input.gymId : null;
+    return this.transaction(() => {
+      this.raw.prepare('DELETE FROM connection_authorizations WHERE expires_at<=? OR consumed_at IS NOT NULL').run(now);
+      this.raw
+        .prepare(
+          'INSERT INTO connection_authorizations(id,token_hash,user_id,gym_id,created_at,expires_at) VALUES(?,?,?,?,?,?)',
+        )
+        .run(randomUUID(), secretHash(value), user.id, gymId, now, now + connectionAuthorizationMs);
+      this.audit(user.id, 'connection.authorized', gymId ?? undefined);
+      return { token: value, expires_at: now + connectionAuthorizationMs };
+    });
+  }
+
+  /** Lo gasta el equipo justo antes de reiniciarse con el modo nuevo. Un permiso, un cambio. */
+  consumeConnectionAuthorization(value: unknown) {
+    const invalid = new ApiError(403, 'La autorización del superadministrador no es válida o venció.');
+    if (typeof value !== 'string' || !/^[a-f0-9]{64}$/.test(value)) throw invalid;
+    return this.transaction(() => {
+      const row = this.raw
+        .prepare(
+          'SELECT id,user_id,gym_id FROM connection_authorizations WHERE token_hash=? AND consumed_at IS NULL AND expires_at>?',
+        )
+        .get(secretHash(value), Date.now()) as Row | undefined;
+      if (!row) throw invalid;
+      this.raw.prepare('UPDATE connection_authorizations SET consumed_at=? WHERE id=?').run(Date.now(), row.id);
+      this.audit(row.user_id, 'connection.applied', row.gym_id ?? undefined);
+      return { ok: true };
+    });
   }
 
   async authorize(value: string, gymId: string, supportToken?: string, write = false, kiosk = false): Promise<GymAuthorization> {

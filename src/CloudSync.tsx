@@ -10,6 +10,8 @@ const stamp = (value: number) => new Date(value).toLocaleString();
 type SyncStatus = {
   linked: boolean;
   required?: boolean;
+  /** Copia local independiente: nada sale de este equipo hasta volver al modo con servidor. */
+  isolated?: boolean;
   server: string;
   gym_name?: string;
   pending: number;
@@ -114,39 +116,51 @@ export default function CloudSync({ platform = false, initial = false }: { platf
               <>
                 <h3>{status.gym_name}</h3>
                 <p role="status">
-                  {status.online ? 'Conectado al servidor' : 'Trabajando con la copia local'} ·{' '}
-                  {status.pending
-                    ? status.pending + ' cambios pendientes de enviar'
-                    : 'Sin cambios pendientes de enviar'}
+                  {status.isolated
+                    ? 'Local independiente · los cambios se quedan en este equipo'
+                    : (status.online ? 'Conectado al servidor' : 'Trabajando con la copia local') +
+                      ' · ' +
+                      (status.pending
+                        ? status.pending + ' cambios pendientes de enviar'
+                        : 'Sin cambios pendientes de enviar')}
                 </p>
                 <p>
                   {status.last_success && 'Última sincronización: ' + stamp(status.last_success)}
-                  {status.expires_at && ' · Autorización sin conexión hasta ' + stamp(status.expires_at)}
+                  {!status.isolated && status.expires_at && ' · Autorización sin conexión hasta ' + stamp(status.expires_at)}
                 </p>
                 {(status.conflict || status.error) && (
                   <p className="error-message" role="alert">
                     {status.conflict || status.error}
                   </p>
                 )}
-                <button
-                  className="btn primary"
-                  disabled={busy}
-                  onClick={() =>
-                    void run(async () => {
-                      setStatus(await api<SyncStatus>('cloud-sync/run', 'POST'));
-                      window.dispatchEvent(new Event('activation-changed'));
-                    })
-                  }
-                >
-                  {busy ? 'Sincronizando…' : 'Sincronizar ahora'}
-                </button>
-                <p className="helper">
-                  Para revisar los cambios en conflicto, entra con Internet en Configuración → Conexión del gimnasio en
-                  la plataforma. Puedes descargar un respaldo local antes de resolverlos.
-                </p>
-                <button className="btn secondary" disabled={busy} onClick={() => setRelink(true)}>
-                  Volver a vincular con mi cuenta
-                </button>
+                {status.isolated ? (
+                  <p className="helper">
+                    Este equipo no consulta ni envía nada al servidor. Para volver a sincronizar, cambia el modo de
+                    trabajo en Configuración → Conexión del gimnasio con la contraseña del superadmin.
+                  </p>
+                ) : (
+                  <>
+                    <button
+                      className="btn primary"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          setStatus(await api<SyncStatus>('cloud-sync/run', 'POST'));
+                          window.dispatchEvent(new Event('activation-changed'));
+                        })
+                      }
+                    >
+                      {busy ? 'Sincronizando…' : 'Sincronizar ahora'}
+                    </button>
+                    <p className="helper">
+                      Para revisar los cambios en conflicto, entra con Internet en Configuración → Conexión del gimnasio
+                      en la plataforma. Puedes descargar un respaldo local antes de resolverlos.
+                    </p>
+                    <button className="btn secondary" disabled={busy} onClick={() => setRelink(true)}>
+                      Volver a vincular con mi cuenta
+                    </button>
+                  </>
+                )}
               </>
             ) : (
               <Form
@@ -211,7 +225,7 @@ export default function CloudSync({ platform = false, initial = false }: { platf
           </>
         )
       )}
-      {!initial && (
+      {!initial && !status?.isolated && (
         <p className="helper">
           La copia permite trabajar hasta 7 días desde la última sincronización. Los vencimientos de los planes se
           siguen respetando. Si dos equipos modifican el mismo dato sin Internet, GymPASS conserva ambos cambios para

@@ -44,6 +44,11 @@ export class ReplicaClient {
   private online = false;
   private stopped = false;
   private syncAbort = new AbortController();
+  /**
+   * Local independiente: GymPASS de escritorio arranca su servidor con esta variable cuando el
+   * superadministrador elige ese modo. La copia sigue abierta, pero no se consulta ni se sube nada.
+   */
+  private readonly isolated = process.env.GYMPASS_SYNC_DISABLED === '1';
   private syncDone: Promise<void> | null = null;
   readonly db: SqliteDatabase;
   readonly root: string;
@@ -101,13 +106,14 @@ export class ReplicaClient {
   status() {
     const state = this.state();
     let pending = 0;
-    if (state)
+    if (state && !this.isolated)
       pending =
         state.pending?.changes.length ||
         syncChanges(state.base, replicaTables(this.db.raw, "desktop")).length;
     return {
       linked: this.linked,
       required: this.required,
+      isolated: this.isolated,
       server:
         this.configuration?.server ||
         process.env.GYMPASS_SYNC_SERVER ||
@@ -117,11 +123,9 @@ export class ReplicaClient {
         ?.name,
       pending,
       syncing: this.running,
-      online: this.online,
+      online: this.isolated ? false : this.online,
       last_success: state?.last_success,
-      expires_at: state?.base.expires_at,
-      conflict: state?.conflict,
-      error: state?.last_error,
+      ...(this.isolated ? {} : { expires_at: state?.base.expires_at, conflict: state?.conflict, error: state?.last_error }),
       revoked: state?.revoked,
     };
   }
@@ -133,10 +137,13 @@ export class ReplicaClient {
         403,
         "La vinculación fue suspendida. Vuelve a vincular con un administrador autorizado.",
       );
-    if (
-      state.base.expires_at < Date.now() ||
-      Date.now() < state.last_clock - 300000
-    )
+    if (Date.now() < state.last_clock - 300000)
+      throw new ApiError(
+        409,
+        "Corrige la hora de esta computadora para seguir registrando. Los datos guardados se conservaron.",
+      );
+    // El plazo obliga a volver al servidor; una copia independiente no vuelve a propósito.
+    if (!this.isolated && state.base.expires_at < Date.now())
       throw new ApiError(
         409,
         "Reconecta para renovar la autorización sin conexión o corrige la hora de esta computadora. Los pendientes se conservaron.",
@@ -392,7 +399,7 @@ export class ReplicaClient {
   }
 
   async synchronize() {
-    if (!this.configuration || this.running || this.stopped)
+    if (this.isolated || !this.configuration || this.running || this.stopped)
       return this.status();
     const configuration = this.configuration;
     this.running = true;
@@ -566,6 +573,7 @@ export class ReplicaClient {
       this.stopped = false;
       this.syncAbort = new AbortController();
     }
+    if (this.isolated) return;
     this.timer = setInterval(() => void this.synchronize(), 10000);
     this.timer.unref();
     if (this.linked) void this.synchronize();

@@ -13,6 +13,8 @@ const platformActions: Record<string, string> = {
   'session.login': 'Entró a la plataforma',
   'session.mobile_login': 'Entró desde el celular',
   'session.logout': 'Salió de la plataforma',
+  'connection.authorized': 'Autorizó cambiar el modo de conexión de un equipo',
+  'connection.applied': 'Un equipo aplicó el cambio de modo de conexión',
   'session.kiosk': 'Dejó un dispositivo en modo recepción',
   'session.kiosk_ended': 'Sacó un dispositivo del modo recepción',
   'gym.created': 'Se creó el gimnasio',

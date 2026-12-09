@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Cloud, HardDrive, WifiOff } from './icons';
 import { api } from './api';
 
-type Sync = { linked: boolean; online?: boolean; pending?: number; error?: string; conflict?: string; revoked?: boolean };
+type Sync = { linked: boolean; isolated?: boolean; online?: boolean; pending?: number; error?: string; conflict?: string; revoked?: boolean };
 export default function ConnectionStatus({ platform = false, replica = false }: { platform?: boolean; replica?: boolean }) {
   const [reachable, setReachable] = useState<boolean | null>(null);
   const [sync, setSync] = useState<Sync | null>(null);
@@ -38,7 +38,7 @@ export default function ConnectionStatus({ platform = false, replica = false }: 
   const problem = reachable === false || sync?.revoked || !!sync?.conflict || !!sync?.error;
   const label = reachable === false
     ? 'Sin conexión al servidor'
-    : replica ? sync?.online && !problem ? 'Servidor conectado · copia local' : 'Servidor local · copia del gimnasio'
+    : replica ? sync?.isolated ? 'Local independiente · copia del gimnasio' : sync?.online && !problem ? 'Servidor conectado · copia local' : 'Servidor local · copia del gimnasio'
     : platform ? 'Servidor central'
     : 'Servidor local · computadora';
   const Icon = reachable === false ? WifiOff : platform ? Cloud : HardDrive;

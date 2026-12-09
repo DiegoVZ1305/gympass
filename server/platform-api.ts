@@ -120,6 +120,24 @@ export function createPlatformApi(
         }
         return true;
       }
+      // Cambiar el modo de conexión de una computadora o de un teléfono exige al superadministrador.
+      // El cliente pide el permiso aquí y lo gasta en /connection-authorization/consume al aplicarlo.
+      if (method === 'POST' && path === '/api/platform/connection-authorize') {
+        const input = await body(req);
+        const email = required(input.email, 'El correo');
+        send(
+          res,
+          await limitedLogin(req, res, email, () =>
+            store.authorizeConnection({ email, password: required(input.password, 'La contraseña'), gymId: input.gym_id }),
+          ),
+        );
+        return true;
+      }
+      if (method === 'POST' && path === '/api/platform/connection-authorization/consume') {
+        const input = await body(req);
+        send(res, store.consumeConnectionAuthorization(input.token));
+        return true;
+      }
       if (method === 'POST' && path === '/api/platform/invitations/accept') {
         const input = await body(req);
         send(res, {
