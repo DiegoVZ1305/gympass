@@ -468,7 +468,14 @@ export default function Settings({ data, admin, saved, notify, members, devices,
                 <Network notify={notify} admin={admin} />
               ))}
             {admin && !platform && active.id === 'system' && (
-              <SystemSettings notify={notify} timezone={data.settings.timezone} owner={data.owner} />
+              // Solo la instalación local trae su propia activación, y es la única que
+              // administra sus respaldos aquí: la copia vinculada los ve en la plataforma.
+              <SystemSettings
+                notify={notify}
+                timezone={data.settings.timezone}
+                owner={data.owner}
+                manageBackups={!!data.activation}
+              />
             )}
             {admin &&
               active.id === 'members' &&

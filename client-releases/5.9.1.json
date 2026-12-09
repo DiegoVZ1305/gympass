@@ -1,0 +1,29 @@
+{
+  "version": "5.9.1",
+  "published": true,
+  "build_method": "local-windows-and-android",
+  "android": {
+    "package": "local.gympass.controlacceso.mobile",
+    "version_code": 5910,
+    "certificate_sha256": "a6735a9d424cb835fac4e5ca05f08df8cd9bd9007bdb8cf32f4fa42492187ded",
+    "signature_scheme_v2_verified": true,
+    "smoke_passed": false,
+    "smoke_note": "No había un emulador o dispositivo ADB conectado durante la compilación; el APK fue validado con apksigner y conserva el certificado de 5.9.0.",
+    "management_startup_passed": false,
+    "page_size": 16384,
+    "embedded_web_version": "5.9.1"
+  },
+  "windows": {
+    "package_smoke_passed": true,
+    "setup_version_verified": true,
+    "code_signed": false,
+    "electron_version": "45.0.0",
+    "architecture": "x64",
+    "minimum_os": "Windows 10"
+  },
+  "files": {
+    "GymPASS-Android-5.9.1.apk": { "sha256": "2c1c713a74a006d1888ae57caa91927f66a17b278bbcd89e1e0d5d8b487adabc", "bytes": 67905681 },
+    "GymPASS-Setup-5.9.1.exe": { "sha256": "2d918972b7c9c0df1adca23d8515f12bb4567f8d8d766b89f67ae13930a828dd", "bytes": 120939904 }
+  },
+  "release_url": "https://github.com/DiegoVZ1305/gympass/tree/main/instaladores/5.9.1"
+}
