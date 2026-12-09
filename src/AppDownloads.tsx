@@ -2,7 +2,9 @@
 import './styles/app-downloads.css';
 
 const installerBase = 'https://github.com/DiegoVZ1305/gympass/raw/refs/heads/main/instaladores/5.9.3/';
-const androidApk = installerBase + 'GymPASS-Android-5.9.3.apk';
+const installerRevision = '?rev=eaeedda';
+const androidApk = installerBase + 'GymPASS-Android-5.9.3.apk' + installerRevision;
+const windowsSetup = installerBase + 'GymPASS-Setup-5.9.3.exe' + installerRevision;
 
 export default function AppDownloads() {
   if (
@@ -28,7 +30,7 @@ export default function AppDownloads() {
         </a>
         <a
           className="app-download"
-          href={installerBase + 'GymPASS-Setup-5.9.3.exe'}
+          href={windowsSetup}
           target="_blank"
           rel="noopener noreferrer"
         >

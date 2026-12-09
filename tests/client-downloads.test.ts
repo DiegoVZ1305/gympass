@@ -20,8 +20,8 @@ for (const userAgent of [
     const tree = h.render(AppDownloads);
     if (userAgent.includes('GymPASS') || userAgent.includes('Electron')) assert.equal(tree, null);
     else {
-      findElement(tree, (element) => element.type === 'a' && element.props.href.endsWith('.apk'));
-      findElement(tree, (element) => element.type === 'a' && element.props.href.endsWith('.exe'));
+      findElement(tree, (element) => element.type === 'a' && element.props.href.includes('.apk'));
+      findElement(tree, (element) => element.type === 'a' && element.props.href.includes('.exe'));
     }
   });
 }
