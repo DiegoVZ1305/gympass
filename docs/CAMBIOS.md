@@ -1,5 +1,12 @@
 # Cambios
 
+# 5.9.4
+
+- **Local independiente:** un conflicto de sincronización antiguo ya no bloquea guardar el logo ni crear personal, porque en ese modo no hay nada que conciliar.
+- En ese modo el equipo rechaza cualquier operación hacia el servidor central, no solo la sincronización automática.
+- Configuración → Personal usa la copia local en las copias vinculadas, en lugar de pedir la plataforma central.
+- Esta entrega cambia web y servidor compartido. Los instaladores Android y Windows siguen en 5.9.3 hasta recompilarlos con estas fuentes; hasta entonces los equipos ya instalados no reciben el cambio de `replica-client.ts`.
+
 # 5.9.0
 
 - Interfaz renovada y más simple: desaparecen los recuadros anidados, se incorporan iconos nuevos, el logo permanece visible y el menú lateral se contrae. Las acciones irreversibles se confirman manteniendo presionado.

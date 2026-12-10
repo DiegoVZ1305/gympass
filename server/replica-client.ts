@@ -148,7 +148,8 @@ export class ReplicaClient {
         409,
         "Reconecta para renovar la autorización sin conexión o corrige la hora de esta computadora. Los pendientes se conservaron.",
       );
-    if (state.conflict)
+    // Sin sincronización no hay con quién conciliar: un conflicto antiguo no debe bloquear el trabajo.
+    if (state.conflict && !this.isolated)
       throw new ApiError(
         409,
         "Hay un conflicto de sincronización pendiente. Revisa la sección Conexión antes de seguir registrando cambios.",
@@ -163,6 +164,12 @@ export class ReplicaClient {
     body?: unknown,
     headers: Record<string, string> = {},
   ) {
+    // Local independiente: ninguna operación puede llegar al servidor central.
+    if (this.isolated)
+      throw new ApiError(
+        403,
+        "Este equipo trabaja en modo local independiente y no se conecta al servidor.",
+      );
     if (
       !/^https:\/\/[^/?#@\\]+$/.test(server) &&
       !(

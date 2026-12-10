@@ -65,6 +65,8 @@ const groups: { id: TaskGroup; label: string }[] = [
 
 export default function Settings({ data, admin, saved, notify, members, devices, audit }: Props) {
   const platform = data.platform;
+  // Una copia local (sincronizada o independiente) guarda su personal en la copia, no en la plataforma central.
+  const localCopy = !!platform?.local || !!data.replica?.linked;
   const [closingMode, setClosingMode] = useState<ClosingMode>(() =>
     data.settings.closing_time ? 'daily' : data.settings.auto_close_hours ? 'hours' : 'off',
   );
@@ -92,7 +94,7 @@ export default function Settings({ data, admin, saved, notify, members, devices,
     {
       id: 'members',
       label: 'Personal',
-      description: platform && !platform.local
+      description: platform && !localCopy
         ? 'Crea cuentas y administra los permisos del personal de este gimnasio.'
         : members.length
           ? `${members.length} ${members.length === 1 ? 'persona' : 'personas'} con acceso al sistema. Rol y estado de cada una.`
@@ -479,7 +481,7 @@ export default function Settings({ data, admin, saved, notify, members, devices,
             )}
             {admin &&
               active.id === 'members' &&
-              (platform && !platform.local ? (
+              (platform && !localCopy ? (
                 <PlatformMembers
                   gymId={platform.gym_id}
                   superadmin={platform.superadmin}
