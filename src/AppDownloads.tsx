@@ -1,10 +1,10 @@
 ﻿import { Download, Monitor, Smartphone } from './icons';
 import './styles/app-downloads.css';
 
-const installerBase = 'https://github.com/DiegoVZ1305/gympass/raw/refs/heads/main/instaladores/5.9.3/';
-const installerRevision = '?rev=eaeedda';
-const androidApk = installerBase + 'GymPASS-Android-5.9.3.apk' + installerRevision;
-const windowsSetup = installerBase + 'GymPASS-Setup-5.9.3.exe' + installerRevision;
+const installerBase = 'https://github.com/DiegoVZ1305/gympass/raw/refs/heads/main/instaladores/5.9.4/';
+const installerRevision = '?rev=5.9.4';
+const androidApk = installerBase + 'GymPASS-Android-5.9.4.apk' + installerRevision;
+const windowsSetup = installerBase + 'GymPASS-Setup-5.9.4.exe' + installerRevision;
 
 export default function AppDownloads() {
   if (
@@ -24,7 +24,7 @@ export default function AppDownloads() {
           <Smartphone size={24} aria-hidden="true" />
           <span>
             <strong>Móvil Android</strong>
-            <small>Descargar APK · v5.9.3</small>
+            <small>Descargar APK · v5.9.4</small>
           </span>
           <Download size={16} aria-hidden="true" />
         </a>
@@ -37,7 +37,7 @@ export default function AppDownloads() {
           <Monitor size={24} aria-hidden="true" />
           <span>
             <strong>Escritorio Windows</strong>
-            <small>Descargar instalador · v5.9.3</small>
+            <small>Descargar instalador · v5.9.4</small>
           </span>
           <Download size={16} aria-hidden="true" />
         </a>

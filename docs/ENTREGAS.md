@@ -1,6 +1,6 @@
 # Política de entregas
 
-La entrega 5.9.4 cambia la web y el servidor compartido (modo local independiente) y conserva los instaladores nativos 5.9.3 hasta recompilar los clientes. La entrega 5.9.3 publica la web, Android y Windows con la misma versión. Incluye APK con código 5930 e instalador Windows; el portable no se publica. El código 5930 mantiene el orden de actualización también desde 5.9.1, que usaba 5910. Se conserva el grafo publicado de 5.8.0 en `web-releases/previous.json`, así que las pestañas abiertas en esa versión siguen cargando sus pantallas diferidas. La migración de copia local y la gestión Android se verifican antes de publicar.
+La entrega 5.9.4 publica la web, Android y Windows con la misma versión. Incluye APK con código 5940 e instalador Windows; el portable no se publica. Corrige la administración del personal en una copia «Local independiente»: la tabla `members` nunca se replica, pero la copia la bloqueaba igual, un conflicto antiguo detenía las escrituras y la pantalla pedía la plataforma central. Como los clientes nativos se recompilan en esta entrega, los equipos ya instalados reciben el arreglo al actualizarse. Se conserva el grafo publicado de 5.9.3 en `web-releases/previous.json`, así que las pestañas abiertas en esa versión siguen cargando sus pantallas diferidas. La migración de copia local y la gestión Android se verifican antes de publicar.
 
 ## Web reproducible
 

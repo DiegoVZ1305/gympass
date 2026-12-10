@@ -97,6 +97,14 @@ export class ReplicaClient {
   get linked() {
     return !!this.configuration;
   }
+  /**
+   * Local independiente: la copia no consulta ni sube nada al servidor central, asi que la
+   * administracion que no se replica (el personal del gimnasio) se queda en manos de esta
+   * instalacion. Sin esto el modo local no podria crear ni editar su propio personal.
+   */
+  get independent() {
+    return this.isolated;
+  }
   get required() {
     const firstRun =
       process.env.GYMPASS_STANDALONE !== "1" &&

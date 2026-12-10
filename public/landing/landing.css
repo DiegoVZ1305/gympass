@@ -67,7 +67,7 @@ blockquote footer{color:var(--tinta2)}
 .preguntas{display:grid;grid-template-columns:1fr 1.3fr;gap:48px}
 details{border-bottom:1px solid var(--borde)}summary{cursor:pointer;font-weight:600;padding-block:18px}summary::marker{color:var(--oliva)}details p{padding-bottom:18px;max-width:65ch}
 @media (max-width:860px){
-  .cabecera nav,.cabecera .entrar{display:none}.cabecera .wrap{justify-content:space-between}
+  .cabecera .entrar{display:none}.cabecera .wrap{justify-content:space-between}
   
   .plan{border-right:0;border-bottom:1px solid var(--borde)}.plan:not(.popular) h3{margin-top:0}.plan>p{min-height:0}
   .foto{object-position:62% 50%;transform-origin:60% 55%}
@@ -163,11 +163,6 @@ details{border-bottom:1px solid var(--borde)}summary{cursor:pointer;font-weight:
 #faq details{overflow:hidden;transition:border-color .3s}
 @media (max-width:860px){.mosaico{grid-template-columns:minmax(0,1fr)}.mosaico>div:first-child{text-align:left}.telefono{order:-1;justify-self:center}.telefono img{width:min(260px,100%)}.mosaico>div:last-child .rasgo:first-child{border-top:1px solid #ffffff24}}
 /* Teléfono: mismas secciones y mismos movimientos que en computadora */
-@media (max-width:860px){
-  .cabecera .wrap{flex-wrap:wrap;gap:0 12px;padding-block:8px 0}
-  .cabecera nav{display:flex;order:3;width:100%;margin:0;justify-content:space-between;gap:12px;overflow-x:auto;white-space:nowrap}
-  .cabecera nav a{padding-block:10px;font-size:.85rem}
-}
 @media (max-width:860px) and (prefers-reduced-motion:no-preference){
   .recorrido{height:440vh}
   .recorrido .fijo{position:sticky;top:0;height:100svh;display:flex;flex-direction:column;justify-content:center;gap:20px;padding-block:104px 16px}
@@ -225,7 +220,6 @@ details{border-bottom:1px solid var(--borde)}summary{cursor:pointer;font-weight:
 #demo-listo{text-align:center}#demo-listo h3{font-size:2rem}
 @media (max-width:860px){.contacto-rejilla{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1000px) and (min-width:861px){.cabecera nav{gap:16px}.cabecera .entrar{display:none}}
-@media (max-width:860px){.cabecera nav{flex-wrap:wrap;justify-content:center;overflow:visible;gap:0 16px;padding-bottom:4px}.cabecera nav a{padding-block:9px}}
 /* Formulario sin cajas: solo líneas, texto y un botón recto */
 .contacto{background:#0c1117}
 .contacto-caja{background:none;border-radius:0;padding:12px 0 0;color:#fff}
@@ -248,9 +242,9 @@ details{border-bottom:1px solid var(--borde)}summary{cursor:pointer;font-weight:
 
 /* ---- Teléfono: la cabecera manda y las escenas caben enteras ---- */
 @media (max-width:860px){
-  /* La navegación ocupa una segunda línea, así que la cabecera mide bastante más que en
-     computadora. landing.js afina este valor midiendo la cabecera de verdad. */
-  :root{--cabecera:126px}
+  /* La navegación se pliega en el menú, así que la cabecera vuelve a ser una sola fila.
+     landing.js afina este valor midiendo la cabecera de verdad. */
+  :root{--cabecera:64px}
   /* En vertical el título y sus botones caen sobre la tablet encendida de la foto, que es
      la zona más clara: el velo aguanta oscuro hasta pasarla. */
   .velo{background:linear-gradient(rgb(0 0 0/.82),rgb(0 0 0/.6) 38%,rgb(0 0 0/.22))}
@@ -274,4 +268,43 @@ details{border-bottom:1px solid var(--borde)}summary{cursor:pointer;font-weight:
   .portada{height:300vh}
   .manifiesto{height:180vh}
   .recorrido{height:340vh}
+}
+
+/* ---- Teléfono: la navegación se pliega en un menú ---- */
+/* El botón y el acceso del menú solo existen en el teléfono; el listado se reparte en línea
+   dentro de la cabecera en computadora, así que ahí el contenedor desaparece. */
+.menu{display:none}
+.nav-lista{display:contents}
+.entrar-menu{display:none}
+@media (max-width:860px){
+  .cabecera .wrap{flex-wrap:nowrap;gap:12px;min-height:64px;justify-content:space-between}
+  .cabecera .entrar{display:none}
+  .cabecera>.wrap>a:first-child{flex:none}
+  .cabecera .boton.claro{flex:none;padding:9px 16px;font-size:.9rem;margin-left:auto}
+
+  .menu{display:grid;place-items:center;flex:none;width:44px;height:44px;order:3;margin-right:-10px;background:none;border:0;color:inherit;cursor:pointer}
+  .menu-barras,.menu-barras::before,.menu-barras::after{display:block;width:22px;height:2px;border-radius:2px;background:currentColor;transition:transform .3s cubic-bezier(.16,1,.3,1),opacity .2s}
+  .menu-barras::before,.menu-barras::after{content:"";position:absolute}
+  .menu-barras{position:relative}
+  .menu-barras::before{transform:translateY(-7px)}
+  .menu-barras::after{transform:translateY(7px)}
+  .cabecera.abierta .menu-barras{transform:rotate(45deg)}
+  .cabecera.abierta .menu-barras::before{opacity:0}
+  .cabecera.abierta .menu-barras::after{transform:rotate(-90deg)}
+
+  /* El panel se mide solo: la fila pasa de 0fr a 1fr y la altura la pone el contenido. */
+  .cabecera nav{position:absolute;inset:100% 0 auto;display:grid;grid-template-rows:0fr;gap:0;margin:0;
+    background:rgb(17 25 34/.97);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+    transition:grid-template-rows .32s cubic-bezier(.16,1,.3,1)}
+  .cabecera.abierta nav{grid-template-rows:1fr}
+  .nav-lista{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .cabecera nav a{display:block;padding:14px 16px;font-size:1rem;border-top:1px solid #ffffff1f;
+    width:min(1160px,100% - 32px);margin-inline:auto}
+  .cabecera nav a:first-child{border-top:0}
+  .cabecera .entrar-menu{display:block;font-weight:600;color:#c8d47a}
+  /* Mientras el menú está abierto la cabecera se vuelve sólida aunque no se haya desplazado. */
+  .cabecera.abierta{background:rgb(27 39 51/.97);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px)}
+}
+@media (max-width:860px) and (prefers-reduced-motion:reduce){
+  .cabecera nav{transition:none}
 }

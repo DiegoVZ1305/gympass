@@ -2,10 +2,30 @@
 
 # 5.9.4
 
-- **Local independiente:** un conflicto de sincronización antiguo ya no bloquea guardar el logo ni crear personal, porque en ese modo no hay nada que conciliar.
-- En ese modo el equipo rechaza cualquier operación hacia el servidor central, no solo la sincronización automática.
-- Configuración → Personal usa la copia local en las copias vinculadas, en lugar de pedir la plataforma central.
-- Esta entrega cambia web y servidor compartido. Los instaladores Android y Windows siguen en 5.9.3 hasta recompilarlos con estas fuentes; hasta entonces los equipos ya instalados no reciben el cambio de `replica-client.ts`.
+- **Personal desde el modo local.** Una copia «Local independiente» ya crea y edita su propio
+  personal sin conexión. El personal nunca viajó al servidor central (`members` no está entre las
+  tablas que se replican), pero la copia lo bloqueaba igual y respondía «Administra personal y
+  permisos centrales desde la plataforma con conexión». Lo que sí se replica —períodos, calendario
+  y red— sigue siendo de la plataforma.
+- Un conflicto de sincronización antiguo ya no bloquea guardar el logo ni crear personal cuando la
+  copia no sincroniza, porque en ese modo no hay nada que conciliar.
+- En ese modo el equipo rechaza cualquier operación hacia el servidor central, no solo la
+  sincronización automática.
+- Configuración → Personal usa la copia local en las copias vinculadas, en lugar de pedir la
+  plataforma central.
+- En la copia propia del teléfono, **Personal** pasa a ser de solo lectura y dice dónde se
+  administra: esa base se valida contra la única cuenta emparejada, así que una cuenta creada ahí
+  no podría iniciar sesión en ninguna parte. Antes ofrecía un botón «Nuevo personal» que fallaba.
+- La aplicación Android informaba la versión 5.5.3 por estar escrita a mano; ahora la toma de su
+  propio manifiesto.
+- **Página de información en el teléfono:** la navegación se pliega en un menú y la cabecera vuelve
+  a medir una sola fila (64 px en vez de 137). Las secciones que se quedan pegadas al desplazar
+  —el recorrido y los tres pasos— cuelgan de esa medida, así que recuperan la pantalla que la barra
+  de tres líneas les quitaba. **Iniciar sesión** entra en el menú, donde antes no aparecía en el
+  teléfono. El menú se cierra al elegir un destino, con Escape y al tocar fuera.
+- Web, Android y Windows actualizados a 5.9.4. Android usa código 5940; se publican APK e
+  instalador Windows, sin portable, así que los equipos ya instalados sí reciben el arreglo del
+  modo local al actualizarse.
 
 # 5.9.0
 

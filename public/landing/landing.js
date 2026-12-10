@@ -33,6 +33,30 @@ const medirCabecera = () =>
 medirCabecera();
 if ('ResizeObserver' in window) new ResizeObserver(medirCabecera).observe(cabecera);
 
+// Menú plegable del teléfono. La cabecera vuelve a medir una fila y las secciones pegadas,
+// que cuelgan de --cabecera, recuperan su sitio.
+const boton = document.querySelector('#menu');
+const navegacion = document.querySelector('#navegacion');
+const plegar = abrir => {
+  cabecera.classList.toggle('abierta', abrir);
+  boton.setAttribute('aria-expanded', String(abrir));
+  boton.setAttribute('aria-label', abrir ? 'Cerrar el menú' : 'Abrir el menú');
+};
+boton.addEventListener('click', () => plegar(!cabecera.classList.contains('abierta')));
+// Al tocar un destino el menú estorba: se cierra antes de que el desplazamiento empiece.
+navegacion.addEventListener('click', e => { if (e.target.closest('a')) plegar(false); });
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !cabecera.classList.contains('abierta')) return;
+  plegar(false);
+  boton.focus();
+});
+// Un toque fuera de la cabecera también lo cierra.
+addEventListener('pointerdown', e => {
+  if (cabecera.classList.contains('abierta') && !cabecera.contains(e.target)) plegar(false);
+});
+// En computadora la navegación vuelve a la fila: ningún estado del menú debe sobrevivir.
+matchMedia('(min-width:861px)').addEventListener('change', e => { if (e.matches) plegar(false); });
+
 let pendiente = false;
 const pintar = () => {
   pendiente = false;

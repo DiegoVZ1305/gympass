@@ -488,7 +488,7 @@ export default function Settings({ data, admin, saved, notify, members, devices,
                   currentUserId={data.user.id}
                 />
               ) : (
-                <Members members={members} saved={saved} />
+                <Members members={members} saved={saved} readOnly={!!platform?.local} />
               ))}
             {admin && active.id === 'devices' && (
               <Devices data={data} devices={devices} saved={saved} notify={notify} />
