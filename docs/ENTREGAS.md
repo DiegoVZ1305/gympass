@@ -1,6 +1,6 @@
 # Política de entregas
 
-La entrega 5.9.6 publica la web, Android y Windows con la misma versión. Incluye APK con código 5960 e instalador Windows; el portable no se publica. Corrige el bloqueo que 5.9.5 introdujo en el teléfono: el alta de personal pedía desde dentro de la cola `exclusive` la sincronización que usa esa misma cola, y la dejaba tomada para siempre. Se conserva el grafo publicado de 5.9.5 en `web-releases/previous.json`, así que las pestañas abiertas en esa versión siguen cargando sus pantallas diferidas.
+La entrega 5.9.7 publica la web, Android y Windows con la misma versión. Incluye APK con código 5970 e instalador Windows; el portable no se publica. Corrige dos operaciones que una copia local rechazaba: cambiar el logo desde el teléfono, que fallaba porque la copia no reconocía la ruta `branding/logo` del panel, y dar de alta personal desde una copia sincronizada, que 5.9.5 dejó a medias (la plataforma ya aplicaba el alta del lote, pero el servidor de la copia la seguía rechazando). Se conserva el grafo publicado de 5.9.6 en `web-releases/previous.json`, así que las pestañas abiertas en esa versión siguen cargando sus pantallas diferidas.
 
 ## Web reproducible
 

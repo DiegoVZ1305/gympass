@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { startPlatform } from '../server/platform.ts';
 import { pairReplica } from '../server/replication.ts';
+import { passwordHash } from '../server/auth.ts';
 
 function limpiar(root: string) {
   const hijo = relative(tmpdir(), root);
@@ -140,4 +142,49 @@ test('instalar la copia con el personal nuevo no rompe por las sesiones abiertas
     assert.equal(cuenta("SELECT COUNT(*) n FROM sessions WHERE user_id='super-id'"), 0);
     assert.equal(cuenta('SELECT COUNT(*) n FROM members'), 2);
   });
+});
+
+/**
+ * El escritorio no pasa por `sync/staff`: crea el personal en su propia base con scrypt y lo sube
+ * en el lote, como cualquier otro cambio. Hasta 5.9.6 el servidor de la copia rechazaba ese alta
+ * («Administra personal y permisos centrales desde la plataforma»), así que el camino existía en la
+ * plataforma pero nadie podía usarlo.
+ */
+test('el personal que crea la copia de escritorio llega a la plataforma en el lote', async (t) => {
+  const f = await montar(t);
+  const copia = await f.copia();
+  const members = copia.tables.find((table: any) => table.name === 'members');
+  const nueva = {
+    email: 'eva@example.test',
+    user_id: randomUUID(),
+    name: 'Eva Recepción',
+    role: 'operator',
+    active: 1,
+    // El escritorio cifra con el mismo scrypt del servidor, así que el hash viaja ya hecho.
+    password_hash: await passwordHash('Prueba123456'),
+  };
+  const empujar = await fetch(f.app.url + `/api/gyms/${f.gym.id}/sync/push`, {
+    method: 'POST',
+    headers: { ...f.cabeceras, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      id: randomUUID(),
+      gym_id: f.gym.id,
+      installation_id: copia.installation_id,
+      base_revision: copia.revision,
+      issued_at: copia.issued_at,
+      expires_at: copia.expires_at,
+      changes: [{ table: 'members', before: null, after: { ...nueva, ...Object.fromEntries(members.columns.filter((c: any) => !(c.name in nueva)).map((c: any) => [c.name, null])) } }],
+      assets: {},
+    }),
+  });
+  const respuesta = await empujar.json();
+  assert.equal(empujar.status, 200, JSON.stringify(respuesta));
+  assert.notEqual(respuesta.status, 'conflict', respuesta.conflict || '');
+  // La plataforma es la dueña de la identidad: queda ahí y puede entrar en la web.
+  assert.deepEqual(
+    f.app.store.gymStaff(f.gym.id).map((p) => p.email).sort(),
+    ['ana@example.test', 'beto@example.test', 'eva@example.test'],
+  );
+  const login = await f.app.store.login({ email: 'eva@example.test', password: 'Prueba123456' });
+  assert.ok(login.token, 'el personal creado en la copia debe poder entrar en la plataforma');
 });

@@ -1,5 +1,20 @@
 # Cambios
 
+# 5.9.7
+
+- **El logo se puede cambiar desde el teléfono.** El panel sube el logo a `branding/logo`, igual
+  que al servidor, pero la copia del teléfono solo reconocía `branding` a secas: respondía
+  «Operación no disponible en la copia local» y el gimnasio se quedaba con el logo anterior.
+  Ahora acepta la misma ruta, guarda la imagen en la copia y la sube en el siguiente envío.
+- **Una copia sincronizada vuelve a dar de alta a su personal.** 5.9.5 abrió el camino de vuelta
+  —el personal viaja en el lote y la plataforma lo aplica con las mismas validaciones que la
+  web—, pero el servidor de la copia seguía rechazando el alta con «Administra personal y
+  permisos centrales desde la plataforma». Solo funcionaba en «Local independiente». Ahora el
+  alta se guarda en la copia y viaja en el lote; la plataforma sigue siendo la dueña de las
+  identidades y la rechaza si el correo ya tiene cuenta.
+- Web, Android y Windows actualizados a 5.9.7. Android usa código 5970; se publican APK e
+  instalador Windows, sin portable.
+
 # 5.9.6
 
 - **El teléfono ya no se queda colgado al crear personal.** El alta llamaba a la sincronización
