@@ -11,7 +11,7 @@ import { get, type IncomingMessage } from 'node:http';
 import { startPlatform } from '../server/platform.ts';
 import { TenantManager } from '../server/tenant-manager.ts';
 import { PlatformStore } from '../server/platform-store.ts';
-import { replicaSnapshot, authorizeReplica, pairReplica } from '../server/replication.ts';
+import { replicaSnapshot, authorizeReplica, pairReplica, projectPlatformStaff } from '../server/replication.ts';
 import { streamBackupCopy } from '../server/backup-transfer.ts';
 import { backupJob } from '../server/backup-jobs.ts';
 import { maxBackupTransferBytes } from '../lib/backup-limits.ts';
@@ -84,6 +84,9 @@ test('el stream conserva las tablas, las fotos, el formato anterior y las renova
   for (const costs of [true, false]) {
     const expected = await f.app.tenants.withTenant(f.gym, async ctx => {
       const { device, auth } = authorizeReplica(f.app.store, ctx, f.pair.token);
+      // El endpoint vuelca antes el personal de la plataforma en la copia, así que aquí hay que
+      // hacer lo mismo o la revisión cambiaría entre una llamada y otra.
+      projectPlatformStaff(f.app.store, ctx, f.gym.id);
       return replicaSnapshot(ctx, device, auth, costs);
     });
     const response = await f.request(undefined, costs);

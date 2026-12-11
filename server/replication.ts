@@ -218,6 +218,52 @@ export function replicaSchema(raw: DatabaseSync, kind: 'desktop' | 'mobile', ren
   }));
 }
 
+/**
+ * Vuelca el personal de la plataforma en la tabla `members` del gimnasio. En la nube las cuentas
+ * viven en `platform_users` y `gym_memberships`; las copias leen `members`, que hasta ahora solo
+ * recibia la cuenta que vinculo el equipo, de ahi que el escritorio y el movil mostraran una sola
+ * persona. Se ejecuta antes de calcular la revision para que un cambio de personal invalide la
+ * copia y el dispositivo se la vuelva a descargar.
+ */
+export function projectPlatformStaff(store: PlatformStore, ctx: TenantContext, gymId: string) {
+  initializeReplication(ctx.db.raw);
+  const staff = store.gymStaff(gymId);
+  if (!staff.length) return;
+  const raw = ctx.db.raw;
+  const actuales = (raw.prepare('SELECT email,user_id,name,role,active,password_hash FROM members').all() as any[]);
+  const porUsuario = new Map(actuales.map(row => [String(row.user_id), row]));
+  const vigentes = new Set(staff.map(person => person.user_id));
+  for (const person of staff) {
+    const previo = porUsuario.get(person.user_id);
+    if (
+      previo &&
+      String(previo.email) === person.email &&
+      String(previo.name) === person.name &&
+      String(previo.role) === person.role &&
+      Number(previo.active) === person.active &&
+      String(previo.password_hash) === person.password_hash
+    )
+      continue;
+    // El correo es la clave primaria y el identificador es unico: una cuenta que cambio de correo
+    // dejaria una fila huerfana, asi que se limpia por identificador antes de escribir.
+    raw.prepare('DELETE FROM members WHERE user_id=? AND email<>?').run(person.user_id, person.email);
+    raw
+      .prepare(
+        'INSERT INTO members(email,user_id,name,role,active,password_hash) VALUES(?,?,?,?,?,?)' +
+          ' ON CONFLICT(email) DO UPDATE SET user_id=excluded.user_id,name=excluded.name,role=excluded.role,' +
+          'active=excluded.active,password_hash=excluded.password_hash',
+      )
+      .run(person.email, person.user_id, person.name, person.role, person.active, person.password_hash);
+  }
+  // Quien ya no pertenece al gimnasio sale de la copia, pero nunca el dueno de la instalacion.
+  const owner = raw.prepare('SELECT owner FROM settings WHERE id=1').get() as { owner?: string } | undefined;
+  for (const row of actuales) {
+    const id = String(row.user_id);
+    if (vigentes.has(id) || id === owner?.owner) continue;
+    raw.prepare('DELETE FROM sessions WHERE user_id=?').run(id);
+    raw.prepare('DELETE FROM members WHERE user_id=?').run(id);
+  }
+}
 /** Hash file metadata, never the photo contents, when checking an existing revision. */
 export function replicaRevision(ctx: TenantContext, device: Device, productCosts = true, sessionPlans = true, renewalContacts = true) {
   initializeReplication(ctx.db.raw);

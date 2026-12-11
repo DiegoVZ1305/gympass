@@ -44,6 +44,7 @@ const platformActions: Record<string, string> = {
   'backup.downloaded': 'Se descargó una copia del gimnasio',
   'backup.restored': 'Se restauró el gimnasio desde una copia',
   'backup.imported': 'Se importó una copia a este gimnasio',
+  'sync.staff_rejected': 'Se rechazó un cambio de personal enviado desde una copia',
   'platform.backup': 'Se guardó una copia de toda la plataforma',
   'platform.backup_download': 'Se descargó la copia de toda la plataforma',
   'billing.configured': 'Se fijó la mensualidad del gimnasio',

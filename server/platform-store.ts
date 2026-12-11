@@ -809,6 +809,90 @@ export class PlatformStore {
     });
   }
 
+  /**
+   * Aplica en la plataforma el personal que una copia creo o edito sin pasar por la web. La copia
+   * ya valido el rol de quien lo hizo contra su propia tabla; aqui se vuelve a comprobar contra la
+   * plataforma, que es la dueña de las identidades, y se rechaza lo que la web tampoco permitiria.
+   * Devuelve un motivo cuando algo no se puede aplicar, para que el lote quede en conflicto en vez
+   * de perderse en silencio.
+   */
+  applyReplicaStaff(
+    gymId: string,
+    actorUserId: string,
+    entries: { user_id: string; email: string; name: string; role: string; active: number; password_hash: string }[],
+  ): string | null {
+    const actor = this.raw
+      .prepare(
+        "SELECT u.global_role,m.role,m.active FROM gym_memberships m JOIN platform_users u ON u.id=m.user_id" +
+          " WHERE m.gym_id=? AND m.user_id=? AND m.active=1 AND u.active=1",
+      )
+      .get(gymId, actorUserId) as Row | undefined;
+    if (!actor || (actor.role !== 'admin' && actor.global_role !== 'superadmin'))
+      return 'Solo un administrador del gimnasio puede cambiar el personal desde una copia.';
+    const gym = this.raw.prepare('SELECT * FROM gyms WHERE id=?').get(gymId) as Row | undefined;
+    if (!gym || gym.deleted_at !== null || gym.archived_at !== null || gym.status === 'suspended')
+      return 'El gimnasio no está disponible para cambiar su personal.';
+    for (const entry of entries) {
+      if (!['admin', 'operator', 'viewer'].includes(entry.role)) return 'Rol de personal no válido: ' + entry.role;
+      const porId = this.raw.prepare('SELECT * FROM platform_users WHERE id=?').get(entry.user_id) as Row | undefined;
+      const porCorreo = this.raw.prepare('SELECT * FROM platform_users WHERE email=?').get(entry.email) as Row | undefined;
+      if (porCorreo && porCorreo.id !== entry.user_id)
+        return 'El correo ' + entry.email + ' ya tiene una cuenta en la plataforma. Usa otro para ese personal.';
+      if ((porId && porId.global_role !== 'user') || (porCorreo && porCorreo.global_role !== 'user'))
+        return 'Una cuenta de la plataforma no se administra desde una copia.';
+      if (porId && this.raw.prepare('SELECT 1 FROM gym_memberships WHERE user_id=? AND gym_id<>? LIMIT 1').get(entry.user_id, gymId))
+        return 'Esa cuenta pertenece a mas de un gimnasio y se administra desde la plataforma.';
+      if (!porId) {
+        this.raw
+          .prepare("INSERT INTO platform_users(id,email,name,password_hash,global_role,created_at) VALUES(?,?,?,?,'user',?)")
+          .run(entry.user_id, entry.email, entry.name, entry.password_hash, Date.now());
+      } else {
+        this.raw
+          .prepare('UPDATE platform_users SET email=?,name=?,password_hash=? WHERE id=?')
+          .run(entry.email, entry.name, entry.password_hash, entry.user_id);
+      }
+      this.raw
+        .prepare(
+          'INSERT INTO gym_memberships(user_id,gym_id,role,active) VALUES(?,?,?,?)' +
+            ' ON CONFLICT(user_id,gym_id) DO UPDATE SET role=excluded.role,active=excluded.active',
+        )
+        .run(entry.user_id, gymId, entry.role, entry.active ? 1 : 0);
+      this.audit(actorUserId, porId ? 'member.updated' : 'member.created', gymId, entry.user_id);
+    }
+    if (
+      !this.raw
+        .prepare(
+          "SELECT 1 FROM gym_memberships m JOIN platform_users u ON u.id=m.user_id" +
+            " WHERE m.gym_id=? AND m.role='admin' AND m.active=1 AND u.active=1 LIMIT 1",
+        )
+        .get(gymId)
+    )
+      return 'El gimnasio debe conservar al menos un administrador activo.';
+    return null;
+  }
+  /**
+   * El personal tal y como debe quedar en la base del gimnasio. En la nube las cuentas viven
+   * en `platform_users` y `gym_memberships`, pero las copias (escritorio y móvil) leen la tabla
+   * `members` del propio gimnasio, así que hay que proyectarlas ahí para que las vean completas.
+   * Lleva la contraseña porque una copia tiene que poder dar entrada sin Internet.
+   */
+  gymStaff(gymId: string) {
+    return this.raw
+      .prepare(
+        'SELECT u.id,u.email,u.name,u.password_hash,m.role,m.active AS membership_active,u.active AS user_active' +
+          ' FROM gym_memberships m JOIN platform_users u ON u.id=m.user_id' +
+          " WHERE m.gym_id=? AND u.global_role='user' ORDER BY u.name,u.id",
+      )
+      .all(gymId)
+      .map((row: any) => ({
+        user_id: String(row.id),
+        email: String(row.email),
+        name: String(row.name),
+        password_hash: String(row.password_hash),
+        role: String(row.role) as MembershipRole,
+        active: row.membership_active && row.user_active ? 1 : 0,
+      }));
+  }
   listMembers(user: PlatformUser, gymId: string) {
     const actor = this.gymAdmin(user, gymId);
     return (

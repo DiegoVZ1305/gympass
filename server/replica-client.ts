@@ -307,9 +307,15 @@ export class ReplicaClient {
       last_error: "",
       last_clock: Date.now(),
     });
+    // Desde 5.9.5 el personal viene en la copia con su propia contraseña. Volver a escribir la
+    // fila con un hash generado aquí la dejaría distinta de la copia base (scrypt usa una sal
+    // nueva cada vez) y la sincronización la subiría como un cambio que nadie pidió. El hash del
+    // servidor corresponde a esta misma contraseña, así que entrar sin Internet sigue funcionando.
+    // Solo se escribe cuando el servidor no mandó al usuario, que es el caso de una copia anterior.
     this.db.raw
       .prepare(
-        "INSERT INTO members(email,user_id,name,role,active,password_hash) VALUES(?,?,?,?,1,?) ON CONFLICT(email) DO UPDATE SET user_id=excluded.user_id,name=excluded.name,role=excluded.role,active=1,password_hash=excluded.password_hash",
+        "INSERT INTO members(email,user_id,name,role,active,password_hash) SELECT ?,?,?,?,1,?" +
+          " WHERE NOT EXISTS(SELECT 1 FROM members WHERE user_id=? OR email=?)",
       )
       .run(
         snapshot.user.email,
@@ -317,6 +323,8 @@ export class ReplicaClient {
         snapshot.user.name,
         "admin",
         hashed,
+        snapshot.user.id,
+        snapshot.user.email,
       );
     mkdirSync(this.root, { recursive: true });
     writeFileSync(
@@ -358,6 +366,11 @@ export class ReplicaClient {
           statement.run(...names.map((n) => row[n]));
       }
       for (const trigger of triggers) raw.exec(trigger.sql);
+      // `sessions` apunta a `members` por clave foránea y el personal se reemplaza entero. Quien ya
+      // no figura en el gimnasio pierde su sesión aquí; si no, la copia no podría ni cerrar la
+      // transacción. Pasa, por ejemplo, con un superadministrador que vinculó el equipo sin ser
+      // parte del personal.
+      raw.exec("DELETE FROM sessions WHERE user_id NOT IN(SELECT user_id FROM members)");
       this.save(state);
       raw.exec("COMMIT");
     } catch (error) {

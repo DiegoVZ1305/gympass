@@ -1,9 +1,11 @@
+import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { PlatformStore } from "./platform-store.ts";
 import type { TenantManager } from "./tenant-manager.ts";
 import { ApiError } from "../lib/service.ts";
 import { json, readJson, requestToken } from "./platform-http.ts";
 import { loadMedia } from "./media.ts";
+import { passwordHash } from "./auth.ts";
 import {
   authorizeReplica,
   pairReplica,
@@ -11,6 +13,7 @@ import {
   replicaMetadata,
   replicaRevision,
   initializeReplication,
+  projectPlatformStaff,
 } from "./replication.ts";
 import { prepareReplicaSnapshot } from './replication-stream.ts';
 
@@ -154,6 +157,7 @@ export async function replicationApi(
   if (action === 'snapshot' && method === 'GET') {
     const unchanged = await manager.withTenant(gym, async ctx => {
       const { device, auth } = authorizeReplica(store, ctx, token);
+      projectPlatformStaff(store, ctx, gymId);
       if (url.searchParams.get('revision') !== replicaRevision(ctx, device, productCosts, sessionPlans, renewalContacts)) return false;
       const metadata = await replicaMetadata(ctx, device, auth, productCosts, sessionPlans, renewalContacts);
       authorizeReplica(store, ctx, token);
@@ -177,11 +181,60 @@ export async function replicationApi(
       return json(res, { photo_path: person.photo_path,
         data_uri: `data:image/${String(person.photo_path).endsWith('.webp') ? 'webp' : 'png'};base64,${bytes.toString('base64')}` });
     }
+    // El telefono no puede cifrar la contraseña como lo hace el servidor (usa scrypt, que no existe
+    // en Expo), asi que para dar de alta personal pide al servidor que la cree y luego se baja la
+    // copia nueva. El escritorio no pasa por aqui: la crea en su propia base y la sube en el lote.
+    if (action === "staff" && method === "POST") {
+      const alta = body as Record<string, any>;
+      const correo = String(alta.email || '').trim().toLowerCase();
+      const nombre = String(alta.name || '').trim();
+      const rol = String(alta.role || '');
+      const clave = String(alta.password || '');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo) || correo.length > 200)
+        throw new ApiError(400, 'Escribe un correo válido para el personal.');
+      if (!nombre || nombre.length > 120) throw new ApiError(400, 'Escribe el nombre del personal.');
+      if (!['admin', 'operator', 'viewer'].includes(rol)) throw new ApiError(400, 'Elige un rol válido.');
+      const existente = store.gymStaff(gymId).find(person => person.email === correo);
+      if (!existente && clave.length < 6) throw new ApiError(400, 'Establece una contraseña de al menos 6 caracteres.');
+      const hashed = clave ? await passwordHash(clave) : existente!.password_hash;
+      const motivo = store.applyReplicaStaff(gymId, auth.actor.id, [{
+        user_id: existente?.user_id || randomUUID(),
+        email: correo,
+        name: nombre,
+        role: rol,
+        active: Number(alta.active) === 0 ? 0 : 1,
+        password_hash: hashed,
+      }]);
+      if (motivo) throw new ApiError(409, motivo);
+      projectPlatformStaff(store, ctx, gymId);
+      return json(res, { ok: true });
+    }
     if (action === "snapshot" && method === "GET") {
+      projectPlatformStaff(store, ctx, gymId);
       return prepareReplicaSnapshot(ctx, res, device, auth, store, token, productCosts, undefined, sessionPlans, renewalContacts);
     }
     if (action === "push" && method === "POST") {
       const result = mergeReplica(ctx, device, auth, body as any);
+      // El personal que cambio la copia tiene que llegar a la plataforma, que es la dueña de
+      // las identidades; si no, la siguiente proyeccion lo borraria sin avisar.
+      if (result.status !== 'conflict') {
+        const staff = ((body.changes || []) as any[])
+          .filter(change => change.table === 'members' && change.after)
+          .map(change => ({
+            user_id: String(change.after.user_id),
+            email: String(change.after.email),
+            name: String(change.after.name),
+            role: String(change.after.role),
+            active: Number(change.after.active) ? 1 : 0,
+            password_hash: String(change.after.password_hash || ''),
+          }));
+        const motivo = staff.length ? store.applyReplicaStaff(gymId, auth.actor.id, staff) : null;
+        if (motivo) {
+          projectPlatformStaff(store, ctx, gymId);
+          store.audit(auth.user.id, 'sync.staff_rejected', gymId, String(body.id));
+          return json(res, { status: 'conflict', conflict: motivo });
+        }
+      }
       store.audit(
         auth.user.id,
         "sync." + result.status,

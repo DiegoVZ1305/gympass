@@ -134,6 +134,9 @@ export type SyncPatch = {
   assets?: Record<string, { before: string | null; after: string | null }>;
 };
 export const syncTables = [
+  // El personal del gimnasio: la copia lo necesita entero para mostrarlo y para dar entrada
+  // sin Internet. En la nube se proyecta desde la plataforma antes de armar el envio.
+  "members",
   "settings",
   "zones",
   "schedules",
@@ -162,6 +165,7 @@ export const syncTables = [
   "audit",
 ] as const;
 export const mobileSyncTables = new Set<string>([
+  "members",
   "settings",
   "zones",
   "schedules",

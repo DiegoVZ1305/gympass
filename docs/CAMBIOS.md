@@ -1,5 +1,24 @@
 # Cambios
 
+# 5.9.5
+
+- **El personal completo llega a las copias.** En la nube las cuentas viven en la plataforma, pero
+  el escritorio y el móvil leen la tabla del propio gimnasio, que hasta ahora solo recibía la cuenta
+  que había vinculado el equipo: un gimnasio con dos personas mostraba una sola. Ahora el personal
+  se vuelca en la copia antes de enviarla, viaja con su contraseña para poder entrar sin Internet, y
+  cualquier alta o baja invalida la copia para que el equipo la descargue.
+- **Se puede crear personal desde el móvil y desde el escritorio.** El escritorio lo crea en su
+  propia base y lo sube en el siguiente envío. El teléfono no puede cifrar la contraseña como el
+  servidor (usa scrypt, que no existe en Expo), así que pide al servidor que la cree y acto seguido
+  se baja la copia; por eso el alta desde el teléfono necesita conexión.
+- La plataforma sigue siendo la dueña de las identidades: un alta hecha desde una copia se rechaza
+  si el correo ya tiene cuenta, si la cuenta pertenece a varios gimnasios, si no la hace un
+  administrador o si dejaría al gimnasio sin ningún administrador activo.
+- Se revierte el bloqueo de 5.9.4, que había dejado la pantalla de **Personal** de solo lectura en
+  la copia del teléfono.
+- Web, Android y Windows actualizados a 5.9.5. Android usa código 5950; se publican APK e
+  instalador Windows, sin portable.
+
 # 5.9.4
 
 - **Personal desde el modo local.** Una copia «Local independiente» ya crea y edita su propio

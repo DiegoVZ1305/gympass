@@ -4,20 +4,7 @@ import { type Member, roleLabels } from '../lib/domain';
 import { Badge, Field, Form, Modal } from './ui';
 import { api } from './api';
 
-/**
- * `readOnly` es la copia propia del teléfono: su base se valida contra un único usuario
- * emparejado, así que una cuenta creada ahí no podría entrar en ninguna parte. El personal se
- * administra en la computadora del gimnasio, que sí lo guarda y lo deja iniciar sesión.
- */
-export default function Members({
-  members,
-  saved,
-  readOnly = false,
-}: {
-  members: Member[];
-  saved: () => Promise<void>;
-  readOnly?: boolean;
-}) {
+export default function Members({ members, saved }: { members: Member[]; saved: () => Promise<void> }) {
   const [member, setMember] = useState<Member | 'new' | null>(null);
   const m = member && member !== 'new' ? member : undefined;
   return (
@@ -28,18 +15,10 @@ export default function Members({
             <h2>Personal del gimnasio</h2>
             <p>Administrador: gestión completa · Cajero: recepción, socios y caja · Consulta: solo lectura</p>
           </div>
-          {!readOnly && (
-            <button className="btn primary" onClick={() => setMember('new')}>
-              <Plus size={16} /> Nuevo personal
-            </button>
-          )}
+          <button className="btn primary" onClick={() => setMember('new')}>
+            <Plus size={16} /> Nuevo personal
+          </button>
         </div>
-        {readOnly && (
-          <p className="helper">
-            Esta es la copia del teléfono y pertenece a tu cuenta. El personal se crea y se edita en la computadora
-            donde está instalado GymPASS.
-          </p>
-        )}
         <div className="table-scroll">
           <table>
             <thead>
@@ -47,7 +26,7 @@ export default function Members({
                 <th>Persona</th>
                 <th>Rol</th>
                 <th>Estado</th>
-                {!readOnly && <th>Acciones</th>}
+                <th>Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -61,13 +40,11 @@ export default function Members({
                   <td>
                     <Badge tone={item.active ? 'green' : 'gray'}>{item.active ? 'Activo' : 'Deshabilitado'}</Badge>
                   </td>
-                  {!readOnly && (
-                    <td>
-                      <button className="icon-btn" aria-label={'Editar ' + item.name} onClick={() => setMember(item)}>
-                        <Pencil size={16} />
-                      </button>
-                    </td>
-                  )}
+                  <td>
+                    <button className="icon-btn" aria-label={'Editar ' + item.name} onClick={() => setMember(item)}>
+                      <Pencil size={16} />
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

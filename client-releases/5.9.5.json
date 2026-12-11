@@ -1,0 +1,36 @@
+{
+  "version": "5.9.5",
+  "published": true,
+  "build_method": "local-windows-and-android",
+  "android": {
+    "package": "local.gympass.controlacceso.mobile",
+    "version_code": 5950,
+    "certificate_sha256": "a6735a9d424cb835fac4e5ca05f08df8cd9bd9007bdb8cf32f4fa42492187ded",
+    "signature_scheme_v2_verified": true,
+    "smoke_passed": false,
+    "smoke_note": "No se ejecutó en emulador ni en teléfono. Verificado: aapt2 dump badging (versionName 5.9.5, versionCode 5950, paquete sin cambios), apksigner verify con el mismo certificado que 5.9.4, y la presencia en el paquete de la pantalla de Personal editable y del alta contra el servidor.",
+    "management_startup_passed": false,
+    "page_size": 16384,
+    "embedded_web_version": "5.9.5"
+  },
+  "windows": {
+    "package_smoke_passed": true,
+    "package_smoke_note": "El backend empaquetado x64 arrancó con datos aislados y respondió /api/health con {\"ok\":true}. Incluye la proyección del personal, el alta desde copia y la limpieza de sesiones huérfanas. No incluye firma de código de Windows.",
+    "setup_version_verified": true,
+    "code_signed": false,
+    "electron_version": "45.0.0",
+    "architecture": "x64",
+    "minimum_os": "Windows 10"
+  },
+  "files": {
+    "GymPASS-Android-5.9.5.apk": {
+      "sha256": "5cc47597d596c5948a1190a3983cec1b8d454d7583d51c4df5bacfc8e5d54cf4",
+      "bytes": 67916877
+    },
+    "GymPASS-Setup-5.9.5.exe": {
+      "sha256": "e6c8e5781a37559ae01d2fdeb52d10f3d3bcb7a91417ce5808f0ad3e023b4c74",
+      "bytes": 145603667
+    }
+  },
+  "release_url": "https://github.com/DiegoVZ1305/gympass/tree/main/instaladores/5.9.5"
+}

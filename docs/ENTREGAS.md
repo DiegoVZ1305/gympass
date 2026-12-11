@@ -1,6 +1,6 @@
 # Política de entregas
 
-La entrega 5.9.4 publica la web, Android y Windows con la misma versión. Incluye APK con código 5940 e instalador Windows; el portable no se publica. Corrige la administración del personal en una copia «Local independiente»: la tabla `members` nunca se replica, pero la copia la bloqueaba igual, un conflicto antiguo detenía las escrituras y la pantalla pedía la plataforma central. Como los clientes nativos se recompilan en esta entrega, los equipos ya instalados reciben el arreglo al actualizarse. Se conserva el grafo publicado de 5.9.3 en `web-releases/previous.json`, así que las pestañas abiertas en esa versión siguen cargando sus pantallas diferidas. La migración de copia local y la gestión Android se verifican antes de publicar.
+La entrega 5.9.5 publica la web, Android y Windows con la misma versión. Incluye APK con código 5950 e instalador Windows; el portable no se publica. Lleva el personal del gimnasio a las copias: la tabla `members` pasa a replicarse y se proyecta desde la plataforma antes de enviar la copia, de modo que el escritorio y el móvil ven a todo el personal y pueden darlo de alta. Se conserva el grafo publicado de 5.9.4 en `web-releases/previous.json`, así que las pestañas abiertas en esa versión siguen cargando sus pantallas diferidas.
 
 ## Web reproducible
 
