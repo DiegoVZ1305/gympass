@@ -30,6 +30,20 @@ export type Gym = {
   terms_accepted_at: number | null;
   terms_accepted_name: string;
   role?: 'admin' | 'operator' | 'viewer';
+  /** Presente mientras un dispositivo tenga el gimnasio en uso exclusivo. */
+  local_lock?: GymLocalLock | null;
+};
+/**
+ * Uso exclusivo de un gimnasio. Lo toma el dispositivo que pasa a «Local independiente», en el
+ * único momento en que ese cambio habla con el servidor, y mientras exista nadie más entra a ese
+ * gimnasio: ni la web ni otra copia. Se suelta cuando ese dispositivo vuelve al modo con servidor
+ * o cuando el superadministrador lo libera a mano, que es la salida si el equipo se perdió.
+ */
+export type GymLocalLock = {
+  gym_id: string;
+  device_kind: 'desktop' | 'mobile';
+  device_name: string;
+  claimed_at: number;
 };
 /** El ticket de términos que se abre al crear un gimnasio y que su administrador firma una vez. */
 export type GymTerms = {
@@ -147,7 +161,8 @@ export class PlatformStore {
       CREATE TABLE IF NOT EXISTS announcement_targets(announcement_id TEXT NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,gym_id TEXT NOT NULL REFERENCES gyms(id),PRIMARY KEY(announcement_id,gym_id));
       CREATE INDEX IF NOT EXISTS announcements_live ON announcements(revoked_at,expires_at);
       CREATE INDEX IF NOT EXISTS platform_audit_date ON platform_audit(created_at);
-      CREATE TABLE IF NOT EXISTS gym_terms(gym_id TEXT PRIMARY KEY REFERENCES gyms(id),version TEXT NOT NULL,body TEXT NOT NULL,created_at INTEGER NOT NULL,accepted_at INTEGER,accepted_by TEXT REFERENCES platform_users(id),accepted_name TEXT NOT NULL DEFAULT '',accepted_email TEXT NOT NULL DEFAULT '');`);
+      CREATE TABLE IF NOT EXISTS gym_terms(gym_id TEXT PRIMARY KEY REFERENCES gyms(id),version TEXT NOT NULL,body TEXT NOT NULL,created_at INTEGER NOT NULL,accepted_at INTEGER,accepted_by TEXT REFERENCES platform_users(id),accepted_name TEXT NOT NULL DEFAULT '',accepted_email TEXT NOT NULL DEFAULT '');
+      CREATE TABLE IF NOT EXISTS gym_local_locks(gym_id TEXT PRIMARY KEY REFERENCES gyms(id),device_kind TEXT NOT NULL CHECK(device_kind IN ('desktop','mobile')),device_name TEXT NOT NULL,claimed_by TEXT NOT NULL REFERENCES platform_users(id),claimed_at INTEGER NOT NULL);`);
     const gymColumns = new Set(
       (this.raw.prepare('PRAGMA table_info(gyms)').all() as Row[]).map((column) => column.name),
     );
@@ -265,6 +280,8 @@ export class PlatformStore {
     if (!input.gymId && gyms.length > 1) return { gyms };
     const gym = input.gymId ? gyms.find((entry) => entry.id === input.gymId) : gyms[0];
     if (!gym) throw new ApiError(403, 'No tienes acceso a un gimnasio activo.');
+    // Mejor decirlo al iniciar sesión que dejar entrar y fallar en la primera pantalla.
+    this.requireUnlockedGym(gym.id, user);
     const login = this.newSession(user, true, gym.id);
     return {
       token: login.token,
@@ -332,10 +349,24 @@ export class PlatformStore {
     });
   }
 
-  /** Lo gasta el equipo justo antes de reiniciarse con el modo nuevo. Un permiso, un cambio. */
-  consumeConnectionAuthorization(value: unknown) {
+  /**
+   * Lo gasta el equipo justo antes de reiniciarse con el modo nuevo. Un permiso, un cambio.
+   *
+   * Es también el único instante en que un dispositivo que se va a aislar habla con el servidor,
+   * así que aquí se toma y se suelta el uso exclusivo del gimnasio: `work: 'isolated'` lo toma y
+   * cualquier otro modo lo libera. El gimnasio sale de la autorización, que el cliente pidió con
+   * el suyo, para que un permiso no pueda bloquear un gimnasio ajeno.
+   */
+  consumeConnectionAuthorization(value: unknown, input: Record<string, unknown> = {}) {
     const invalid = new ApiError(403, 'La autorización del superadministrador no es válida o venció.');
     if (typeof value !== 'string' || !/^[a-f0-9]{64}$/.test(value)) throw invalid;
+    const work = typeof input.work === 'string' ? input.work : '';
+    const deviceKind = input.device_kind === 'mobile' ? 'mobile' : 'desktop';
+    // El nombre solo se muestra, así que se recorta en vez de rechazarse: un nombre largo no debe
+    // tumbar un cambio de modo.
+    const deviceName =
+      (typeof input.device_name === 'string' ? input.device_name.replace(/\s+/g, ' ').trim().slice(0, 80) : '') ||
+      (deviceKind === 'mobile' ? 'un teléfono o tablet' : 'una computadora');
     return this.transaction(() => {
       const row = this.raw
         .prepare(
@@ -343,10 +374,67 @@ export class PlatformStore {
         )
         .get(secretHash(value), Date.now()) as Row | undefined;
       if (!row) throw invalid;
+      const gymId = row.gym_id as string | null;
+      if (gymId && work === 'isolated') {
+        const current = this.gymLocalLock(gymId);
+        if (current && current.device_name !== deviceName)
+          throw new ApiError(
+            409,
+            `«${current.device_name}» ya tiene este gimnasio en uso exclusivo. Devuélvelo al modo con servidor o libéralo desde la plataforma antes de aislar otro dispositivo.`,
+          );
+        this.raw
+          .prepare(
+            'INSERT INTO gym_local_locks(gym_id,device_kind,device_name,claimed_by,claimed_at) VALUES(?,?,?,?,?)' +
+              ' ON CONFLICT(gym_id) DO UPDATE SET device_kind=excluded.device_kind,device_name=excluded.device_name,claimed_by=excluded.claimed_by,claimed_at=excluded.claimed_at',
+          )
+          .run(gymId, deviceKind, deviceName, row.user_id, Date.now());
+        this.audit(row.user_id, 'gym.local_lock.claimed', gymId);
+      } else if (gymId && work) {
+        if (this.raw.prepare('DELETE FROM gym_local_locks WHERE gym_id=?').run(gymId).changes)
+          this.audit(row.user_id, 'gym.local_lock.released', gymId);
+      }
       this.raw.prepare('UPDATE connection_authorizations SET consumed_at=? WHERE id=?').run(Date.now(), row.id);
-      this.audit(row.user_id, 'connection.applied', row.gym_id ?? undefined);
+      this.audit(row.user_id, 'connection.applied', gymId ?? undefined);
       return { ok: true };
     });
+  }
+
+  /** El dispositivo que tiene el gimnasio en uso exclusivo, si hay alguno. */
+  gymLocalLock(gymId: string): GymLocalLock | null {
+    const row = this.raw.prepare('SELECT * FROM gym_local_locks WHERE gym_id=?').get(gymId) as Row | undefined;
+    return row
+      ? { gym_id: row.gym_id, device_kind: row.device_kind, device_name: row.device_name, claimed_at: row.claimed_at }
+      : null;
+  }
+
+  /**
+   * La salida cuando el dispositivo aislado se perdió, se rompió o se reinstaló y ya no va a
+   * devolver el gimnasio por su cuenta. Solo el superadministrador, que es quien autoriza los
+   * cambios de modo. Lo que ese dispositivo guardó mientras estuvo aislado sigue en él.
+   */
+  releaseGymLocalLock(user: PlatformUser, gymId: string) {
+    const actor = this.superadmin(user);
+    if (!this.getGym(gymId)) throw new ApiError(404, 'Gimnasio no encontrado.');
+    return this.transaction(() => {
+      const released = this.raw.prepare('DELETE FROM gym_local_locks WHERE gym_id=?').run(gymId).changes;
+      if (released) this.audit(actor.id, 'gym.local_lock.released', gymId);
+      return { ok: true, released: !!released };
+    });
+  }
+
+  /**
+   * Nadie más trabaja en un gimnasio que un dispositivo tiene en uso exclusivo. El superadmin
+   * queda fuera a propósito: es quien tiene que poder mirarlo y liberarlo.
+   */
+  private requireUnlockedGym(gymId: string, user: PlatformUser) {
+    if (user.global_role === 'superadmin') return;
+    const lock = this.gymLocalLock(gymId);
+    if (!lock) return;
+    throw new ApiError(
+      423,
+      `Este gimnasio está en uso exclusivo por «${lock.device_name}», que trabaja en modo local independiente. ` +
+        'Devuelve ese dispositivo al modo con servidor para volver a entrar desde aquí, o pide al superadministrador que libere el gimnasio.',
+    );
   }
 
   async authorize(value: string, gymId: string, supportToken?: string, write = false, kiosk = false): Promise<GymAuthorization> {
@@ -384,6 +472,7 @@ export class PlatformStore {
     if (gym.deleted) throw new ApiError(403, 'Este gimnasio está dado de baja.');
     if (gym.archived || gym.status === 'provisioning' || (gym.status === 'suspended' && !support))
       throw new ApiError(403, 'El gimnasio no está activo.');
+    this.requireUnlockedGym(gymId, session.user);
     const readOnly = gym.status === 'suspended' || memberRole === 'viewer';
     if (write && readOnly) throw new ApiError(403, 'Este acceso es de solo lectura.');
     return {
@@ -406,6 +495,9 @@ export class PlatformStore {
     const gym = this.requireOperationalGym(gymId);
     const member = this.raw.prepare('SELECT role FROM gym_memberships WHERE user_id=? AND gym_id=? AND active=1').get(userId, gymId) as Row | undefined;
     if (!member) throw new ApiError(403, 'La cuenta ya no pertenece a este gimnasio.');
+    // Por aquí pasan las copias vinculadas: mientras otro dispositivo tenga el gimnasio en uso
+    // exclusivo, ninguna sincroniza. El aislado no llega aquí porque no consulta al servidor.
+    this.requireUnlockedGym(gymId, user);
     return { user, gym, actor: { id: user.id, name: user.name, email: user.email, role: member.role }, support: false, readOnly: member.role === 'viewer' };
   }
   linkedCredentialRevision(userId: string): string {
@@ -470,11 +562,21 @@ export class PlatformStore {
             )
             .all(current.id);
     const superadmin = current.global_role === 'superadmin';
-    return (rows as Row[]).map(publicGym).filter((gym) => {
-      if (scope === 'deleted') return superadmin && gym.deleted;
-      if (gym.deleted) return false;
-      return scope === 'archived' ? superadmin && gym.archived : !gym.archived;
-    });
+    // El uso exclusivo viaja en el listado para que la ficha pueda decir qué dispositivo lo tiene
+    // en vez de limitarse a fallar cuando alguien intente entrar.
+    const locks = new Map(
+      (this.raw.prepare('SELECT * FROM gym_local_locks').all() as Row[]).map((row) => [
+        row.gym_id as string,
+        { gym_id: row.gym_id, device_kind: row.device_kind, device_name: row.device_name, claimed_at: row.claimed_at } as GymLocalLock,
+      ]),
+    );
+    return (rows as Row[])
+      .map((row) => ({ ...publicGym(row), local_lock: locks.get(row.id as string) ?? null }))
+      .filter((gym) => {
+        if (scope === 'deleted') return superadmin && gym.deleted;
+        if (gym.deleted) return false;
+        return scope === 'archived' ? superadmin && gym.archived : !gym.archived;
+      });
   }
 
   /**

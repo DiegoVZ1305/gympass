@@ -135,7 +135,7 @@ export function createPlatformApi(
       }
       if (method === 'POST' && path === '/api/platform/connection-authorization/consume') {
         const input = await body(req);
-        send(res, store.consumeConnectionAuthorization(input.token));
+        send(res, store.consumeConnectionAuthorization(input.token, input));
         return true;
       }
       if (method === 'POST' && path === '/api/platform/invitations/accept') {
@@ -277,7 +277,7 @@ export function createPlatformApi(
           return true;
         }
         const gymRoute =
-          /^\/api\/platform\/gyms\/([^/]+)(?:\/(members|invitations|support|restore|terms)(?:\/([^/]+))?)?$/.exec(path);
+          /^\/api\/platform\/gyms\/([^/]+)(?:\/(members|invitations|support|restore|terms|local-lock)(?:\/([^/]+))?)?$/.exec(path);
         const memberPasswordRoute = /^\/api\/platform\/gyms\/([^/]+)\/members\/([^/]+)\/password$/.exec(path);
         const supportRoute = /^\/api\/platform\/support\/([a-f0-9]{64})$/.exec(path);
         const recoveryRoute = /^\/api\/platform\/users\/([^/]+)\/recovery$/.exec(path);
@@ -296,6 +296,9 @@ export function createPlatformApi(
           if (method === 'DELETE' && !resource) send(res, { gym: store.deleteGym(actor, gymId) });
           else if (method === 'POST' && resource === 'restore' && !memberId)
             send(res, { gym: store.restoreGym(actor, gymId) });
+          // La salida cuando el dispositivo aislado ya no va a devolver el gimnasio por su cuenta.
+          else if (method === 'DELETE' && resource === 'local-lock' && !memberId)
+            send(res, store.releaseGymLocalLock(actor, gymId));
           else if (method === 'PATCH' && !resource)
             send(res, {
               gym: store.updateGym(actor, gymId, {

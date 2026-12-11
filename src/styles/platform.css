@@ -346,6 +346,28 @@
 .platform-terms-chip.aceptado strong {
   color: var(--green);
 }
+/* Uso exclusivo: un dispositivo en «Local independiente» tiene el gimnasio para él solo. */
+.platform-lock-chip {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: var(--surface-2);
+  border-left: 3px solid var(--danger);
+  border-radius: 8px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.platform-lock-chip svg {
+  flex: none;
+  margin-top: 2px;
+}
+.platform-lock-chip strong {
+  font-weight: 600;
+  color: var(--ink-1);
+}
 .platform-terms-state {
   display: flex;
   align-items: center;

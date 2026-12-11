@@ -55,6 +55,8 @@ type Gym = {
   terms_accepted_at: number | null;
   terms_accepted_name: string;
   member_count?: number | null;
+  /** Un dispositivo en «Local independiente» tiene el gimnasio en uso exclusivo. */
+  local_lock?: { device_kind: 'desktop' | 'mobile'; device_name: string; claimed_at: number } | null;
 };
 type Status = {
   mode: 'platform' | 'local';
@@ -714,6 +716,16 @@ export default function Platform() {
                             : gym.member_count === null ? 'No disponible' : gym.member_count.toLocaleString('es-BO')}</strong></span>
                         </p>
                       )}
+                      {gym.local_lock && (
+                        <p className="platform-lock-chip">
+                          <ShieldCheck size={15} aria-hidden="true" />
+                          <span>
+                            En uso exclusivo por <strong>{gym.local_lock.device_name}</strong>, en modo local
+                            independiente desde el {new Date(gym.local_lock.claimed_at).toLocaleDateString('es-BO')}.
+                            Nadie más entra hasta que ese dispositivo vuelva al modo con servidor.
+                          </span>
+                        </p>
+                      )}
                     </div>
                     <span className={'platform-state platform-state-' + gym.status}>
                       {gym.deleted ? 'Dado de baja' : gym.archived ? 'Archivado' : statuses[gym.status]}
@@ -766,6 +778,21 @@ export default function Platform() {
                         >
                           Abrir soporte
                         </button>
+                        {gym.local_lock && (
+                          <HoldButton
+                            className="secondary fab"
+                            warning={`Libera «${gym.name}» para que vuelva a entrar todo el mundo. Úsalo solo si ${gym.local_lock.device_name} se perdió, se rompió o se reinstaló: lo que ese dispositivo guardó mientras estuvo aislado sigue únicamente en él y no se sincronizará solo.`}
+                            disabled={busyGym === gym.id}
+                            onConfirm={() => {
+                              void runOnGym(gym, () =>
+                                api('platform/gyms/' + encodeURIComponent(gym.id) + '/local-lock', 'DELETE'),
+                              );
+                            }}
+                          >
+                            <ShieldCheck size={16} aria-hidden="true" />{' '}
+                            <span>{busyGym === gym.id ? 'Liberando…' : 'Liberar uso exclusivo'}</span>
+                          </HoldButton>
+                        )}
                         <HoldButton
                           className="secondary danger fab"
                           warning={`«${gym.name}» saldrá del panel, nadie podrá operarlo y dejará de cobrarse desde el mes siguiente. Sus datos se conservan.`}
@@ -788,8 +815,12 @@ export default function Platform() {
                         </button>
                       </>
                     ) : (
-                      <button className="btn primary" disabled={gym.status !== 'active'} onClick={() => enter({ gym })}>
-                        Entrar a {gym.name}
+                      <button
+                        className="btn primary"
+                        disabled={gym.status !== 'active' || !!gym.local_lock}
+                        onClick={() => enter({ gym })}
+                      >
+                        {gym.local_lock ? 'En uso exclusivo' : 'Entrar a ' + gym.name}
                       </button>
                     )}
                   </div>

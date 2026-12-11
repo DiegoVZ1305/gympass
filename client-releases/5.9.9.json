@@ -1,0 +1,36 @@
+{
+  "version": "5.9.9",
+  "published": true,
+  "build_method": "local-windows-and-android",
+  "android": {
+    "package": "local.gympass.controlacceso.mobile",
+    "version_code": 5990,
+    "certificate_sha256": "a6735a9d424cb835fac4e5ca05f08df8cd9bd9007bdb8cf32f4fa42492187ded",
+    "signature_scheme_v2_verified": true,
+    "smoke_passed": false,
+    "smoke_note": "No se ejecutó en emulador ni en teléfono. Verificado: aapt2 dump badging (versionName 5.9.9, versionCode 5990, paquete sin cambios), apksigner verify con el mismo certificado que 5.9.8 y solo esquema v2, la interfaz embebida marcada 5.9.9 en mobile-release.json, y en el paquete JavaScript la presencia de lo que el teléfono manda al tomar el uso exclusivo (device_kind y el nombre del dispositivo), ausente en 5.9.8.",
+    "management_startup_passed": false,
+    "page_size": 16384,
+    "embedded_web_version": "5.9.9"
+  },
+  "windows": {
+    "package_smoke_passed": true,
+    "package_smoke_note": "El backend empaquetado x64 arrancó con datos aislados y respondió /api/health con {\"ok\":true}; la ruta de personal responde al control de sesión (401). El almacén de plataforma empaquetado incluye la tabla gym_local_locks y la aplicación empaquetada manda device_kind al gastar el permiso del superadministrador. No incluye firma de código de Windows.",
+    "setup_version_verified": true,
+    "code_signed": false,
+    "electron_version": "45.0.0",
+    "architecture": "x64",
+    "minimum_os": "Windows 10"
+  },
+  "files": {
+    "GymPASS-Android-5.9.9.apk": {
+      "sha256": "53f1bf9bfdd865480b014871a0f4c1554ba63d0c29d6732e87e693dd0d5f7693",
+      "bytes": 67927013
+    },
+    "GymPASS-Setup-5.9.9.exe": {
+      "sha256": "4ea9d240125cee96162dcbfed70b602f4b687d0cb16d6d5de5865c58f2f069ed",
+      "bytes": 146586537
+    }
+  },
+  "release_url": "https://github.com/DiegoVZ1305/gympass/tree/main/instaladores/5.9.9"
+}

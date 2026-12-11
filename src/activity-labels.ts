@@ -15,6 +15,8 @@ const platformActions: Record<string, string> = {
   'session.logout': 'Salió de la plataforma',
   'connection.authorized': 'Autorizó cambiar el modo de conexión de un equipo',
   'connection.applied': 'Un equipo aplicó el cambio de modo de conexión',
+  'gym.local_lock.claimed': 'Un dispositivo se quedó el gimnasio en uso exclusivo',
+  'gym.local_lock.released': 'Se liberó el uso exclusivo del gimnasio',
   'session.kiosk': 'Dejó un dispositivo en modo recepción',
   'session.kiosk_ended': 'Sacó un dispositivo del modo recepción',
   'gym.created': 'Se creó el gimnasio',

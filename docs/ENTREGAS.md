@@ -1,6 +1,6 @@
 # Política de entregas
 
-La entrega 5.9.8 publica la web, Android y Windows con la misma versión. Incluye APK con código 5980 e instalador Windows; el portable no se publica. Un teléfono en «Local independiente» ya puede dar de alta a su personal: lleva su propio scrypt, con los mismos parámetros que `node:crypto` y comprobado contra él, así que el alta se guarda en la copia y viaja en el lote al volver al modo con servidor. Iniciar sesión en el teléfono sigue necesitando el servidor. Se conserva el grafo publicado de 5.9.7 en `web-releases/previous.json`, así que las pestañas abiertas en esa versión siguen cargando sus pantallas diferidas.
+La entrega 5.9.9 publica la web, Android y Windows con la misma versión. Incluye APK con código 5990 e instalador Windows; el portable no se publica. Un dispositivo que pasa a «Local independiente» deja el gimnasio en uso exclusivo: mientras lo tenga, nadie más entra ni desde la página ni con otra copia. Se suelta al devolver ese dispositivo al modo con servidor, y si se perdió lo libera el superadministrador desde la ficha del gimnasio. Se conserva el grafo publicado de 5.9.8 en `web-releases/previous.json`, así que las pestañas abiertas en esa versión siguen cargando sus pantallas diferidas.
 
 ## Web reproducible
 

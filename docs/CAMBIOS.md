@@ -1,5 +1,24 @@
 # Cambios
 
+# 5.9.9
+
+- **Un dispositivo en «Local independiente» se queda el gimnasio para él solo.** Mientras lo
+  tenga, nadie más entra: ni la página, ni el lector automático, ni otra computadora o teléfono
+  con su copia. Quien lo intente ve qué dispositivo lo tiene y desde cuándo.
+- El uso exclusivo se toma y se suelta en el único momento en que ese cambio de modo habla con
+  el servidor: al gastar el permiso del superadministrador. Devolver ese dispositivo a «Servidor
+  y copia automática» libera el gimnasio para todos.
+- Si el dispositivo se perdió, se rompió o se reinstaló y ya no va a devolverlo, el
+  superadministrador lo libera desde la ficha del gimnasio en la plataforma. Es la única salida,
+  y avisa de lo que implica: lo que ese dispositivo guardó mientras estuvo aislado se queda en
+  él y no se sincroniza solo.
+- El permiso sale atado al gimnasio desde que lo pide la copia, así que no puede bloquear un
+  gimnasio ajeno, y un segundo dispositivo no puede aislarse sobre uno que ya está en uso.
+- De paso: en la computadora el permiso se gasta al confirmar el cambio, no al abrir el aviso.
+  Antes, cancelar también lo consumía.
+- Web, Android y Windows actualizados a 5.9.9. Android usa código 5990; se publican APK e
+  instalador Windows, sin portable.
+
 # 5.9.8
 
 - **Un teléfono en «Local independiente» ya puede dar de alta a su personal.** Antes contestaba
