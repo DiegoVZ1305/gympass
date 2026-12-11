@@ -1,5 +1,20 @@
 # Cambios
 
+# 5.9.8
+
+- **Un teléfono en «Local independiente» ya puede dar de alta a su personal.** Antes contestaba
+  «Crea el personal en la computadora del gimnasio», porque Expo no trae scrypt y el teléfono no
+  podía cifrar la contraseña como el servidor. Ahora lleva su propio scrypt con los mismos
+  parámetros (`src/password-hash.ts`), comprobado byte a byte contra `node:crypto`: el alta se
+  guarda en la copia, se ve en la lista al momento y viaja en el lote si el teléfono vuelve al
+  modo con servidor, donde la plataforma la valida igual que a cualquier otra.
+- Con conexión el alta la sigue haciendo el servidor, para que un correo que ya tiene cuenta se
+  rechace en el momento en vez de volver como conflicto de sincronización un rato después.
+- Queda un límite: iniciar sesión en el teléfono necesita el servidor, así que la persona recién
+  creada entra desde la web o la computadora, no desde un teléfono aislado.
+- Web, Android y Windows actualizados a 5.9.8. Android usa código 5980; se publican APK e
+  instalador Windows, sin portable.
+
 # 5.9.7
 
 - **El logo se puede cambiar desde el teléfono.** El panel sube el logo a `branding/logo`, igual

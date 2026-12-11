@@ -1,0 +1,36 @@
+{
+  "version": "5.9.8",
+  "published": true,
+  "build_method": "local-windows-and-android",
+  "android": {
+    "package": "local.gympass.controlacceso.mobile",
+    "version_code": 5980,
+    "certificate_sha256": "a6735a9d424cb835fac4e5ca05f08df8cd9bd9007bdb8cf32f4fa42492187ded",
+    "signature_scheme_v2_verified": true,
+    "smoke_passed": false,
+    "smoke_note": "No se ejecutó en emulador ni en teléfono. Verificado: aapt2 dump badging (versionName 5.9.8, versionCode 5980, paquete sin cambios), apksigner verify con el mismo certificado que 5.9.7 y solo esquema v2, la interfaz embebida marcada 5.9.8 en mobile-release.json, y en el paquete JavaScript la presencia del scrypt propio (su aviso de contraseña) junto con la desaparición del mensaje que remitía a la computadora del gimnasio.",
+    "management_startup_passed": false,
+    "page_size": 16384,
+    "embedded_web_version": "5.9.8"
+  },
+  "windows": {
+    "package_smoke_passed": true,
+    "package_smoke_note": "El backend empaquetado x64 arrancó con datos aislados y respondió /api/health con {\"ok\":true}. La ruta de personal de la copia responde al control de sesión (401) y no a los permisos centrales, cuya lista empaquetada es ['activation','network','periods','calendar']. No incluye firma de código de Windows.",
+    "setup_version_verified": true,
+    "code_signed": false,
+    "electron_version": "45.0.0",
+    "architecture": "x64",
+    "minimum_os": "Windows 10"
+  },
+  "files": {
+    "GymPASS-Android-5.9.8.apk": {
+      "sha256": "96feb390ba127387a5bc066349e11c08f4423e501b2eb4709f05e6acd2af22c5",
+      "bytes": 67926805
+    },
+    "GymPASS-Setup-5.9.8.exe": {
+      "sha256": "a285639e6868ba819306e259f591caf5162f07e8391acfb8ba83be9da25b3015",
+      "bytes": 146259439
+    }
+  },
+  "release_url": "https://github.com/DiegoVZ1305/gympass/tree/main/instaladores/5.9.8"
+}

@@ -1,6 +1,6 @@
 # Política de entregas
 
-La entrega 5.9.7 publica la web, Android y Windows con la misma versión. Incluye APK con código 5970 e instalador Windows; el portable no se publica. Corrige dos operaciones que una copia local rechazaba: cambiar el logo desde el teléfono, que fallaba porque la copia no reconocía la ruta `branding/logo` del panel, y dar de alta personal desde una copia sincronizada, que 5.9.5 dejó a medias (la plataforma ya aplicaba el alta del lote, pero el servidor de la copia la seguía rechazando). Se conserva el grafo publicado de 5.9.6 en `web-releases/previous.json`, así que las pestañas abiertas en esa versión siguen cargando sus pantallas diferidas.
+La entrega 5.9.8 publica la web, Android y Windows con la misma versión. Incluye APK con código 5980 e instalador Windows; el portable no se publica. Un teléfono en «Local independiente» ya puede dar de alta a su personal: lleva su propio scrypt, con los mismos parámetros que `node:crypto` y comprobado contra él, así que el alta se guarda en la copia y viaja en el lote al volver al modo con servidor. Iniciar sesión en el teléfono sigue necesitando el servidor. Se conserva el grafo publicado de 5.9.7 en `web-releases/previous.json`, así que las pestañas abiertas en esa versión siguen cargando sus pantallas diferidas.
 
 ## Web reproducible
 
