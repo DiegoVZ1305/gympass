@@ -1,6 +1,6 @@
 # Política de entregas
 
-La entrega 5.9.5 publica la web, Android y Windows con la misma versión. Incluye APK con código 5950 e instalador Windows; el portable no se publica. Lleva el personal del gimnasio a las copias: la tabla `members` pasa a replicarse y se proyecta desde la plataforma antes de enviar la copia, de modo que el escritorio y el móvil ven a todo el personal y pueden darlo de alta. Se conserva el grafo publicado de 5.9.4 en `web-releases/previous.json`, así que las pestañas abiertas en esa versión siguen cargando sus pantallas diferidas.
+La entrega 5.9.6 publica la web, Android y Windows con la misma versión. Incluye APK con código 5960 e instalador Windows; el portable no se publica. Corrige el bloqueo que 5.9.5 introdujo en el teléfono: el alta de personal pedía desde dentro de la cola `exclusive` la sincronización que usa esa misma cola, y la dejaba tomada para siempre. Se conserva el grafo publicado de 5.9.5 en `web-releases/previous.json`, así que las pestañas abiertas en esa versión siguen cargando sus pantallas diferidas.
 
 ## Web reproducible
 

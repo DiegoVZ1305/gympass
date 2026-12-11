@@ -1,5 +1,20 @@
 # Cambios
 
+# 5.9.6
+
+- **El teléfono ya no se queda colgado al crear personal.** El alta llamaba a la sincronización
+  desde dentro de la cola que esa misma sincronización necesita, así que se esperaba a sí misma.
+  La petición moría con «Solicitud cancelada» y, peor, la cola quedaba tomada para siempre: por eso
+  después tampoco se actualizaba el personal ni se podía cambiar de modo de trabajo. Los tres
+  síntomas eran el mismo fallo, introducido en 5.9.5.
+- El inicio de sesión de la aplicación móvil usa la misma presentación que la página: el titular
+  «Tu gimnasio. Cada visita cuenta.», su texto de apoyo y las etiquetas de credenciales QR y tiempo
+  en el gimnasio, apilados como la web en pantalla estrecha.
+- Las pruebas del móvil vuelven a ejecutarse enteras: 5.9.5 añadió una dependencia que sus bancos
+  de prueba no declaraban y dejó tres sin correr, que es como el fallo anterior llegó a publicarse.
+- Web, Android y Windows actualizados a 5.9.6. Android usa código 5960; se publican APK e
+  instalador Windows, sin portable.
+
 # 5.9.5
 
 - **El personal completo llega a las copias.** En la nube las cuentas viven en la plataforma, pero
