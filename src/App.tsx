@@ -134,6 +134,12 @@ export default function App({ onLogout }: { onLogout?: () => void } = {}) {
       notify('Datos borrados. Vuelve a entrar con la cuenta del administrador principal.');
     };
     const navigate = (event: HashChangeEvent) => {
+      // Entre páginas de Caja la pantalla sigue montada: no se pierde nada y no hay que preguntar.
+      if (pageFromHash(new URL(event.oldURL).hash) === 'pos' && pageFromHash(location.hash) === 'pos') {
+        setRoute(location.hash);
+        setCommands(false);
+        return;
+      }
       if (document.querySelector('[data-payment-pending="true"]')) {
         history.replaceState(null, '', new URL(event.oldURL).hash || '#dashboard');
         notify('Resuelve la confirmación del cobro pendiente antes de cambiar de pantalla.', true);
@@ -341,7 +347,7 @@ export default function App({ onLogout }: { onLogout?: () => void } = {}) {
               <PersistentAccess key={data.installation_id + ':' + data.user.id} active={active === 'access'} data={data} reload={reload} />
             </Suspense>
           )}
-          <div key={route} className={['people', 'credentials', 'renewals', 'history', 'attendance', 'pos', 'settings'].includes(active) ? 'flat-page' : undefined}>
+          <div key={active === 'pos' ? active : route} className={['people', 'credentials', 'renewals', 'history', 'attendance', 'pos', 'settings'].includes(active) ? 'flat-page' : undefined}>
           <Suspense fallback={<Skeleton rows={4} label="Abriendo pantalla" />}>
             {active === 'dashboard' ? (
               <Dashboard data={data} reload={reload} notify={notify} />

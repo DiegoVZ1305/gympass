@@ -201,9 +201,14 @@ test("WhatsApp obligatorio y QR permanente atómico e idempotente", async (t) =>
         payment_method: "cash",
         lines: [{ kind: "plan", id: plan.id, quantity: 1 }],
       };
-      await assert.rejects(() => operator.savePerson(registration.new_member), {
-        status: 403,
-      });
+      const desk = await operator.savePerson({ ...registration.new_member, document: "CAJA-DIRECTA" });
+      for (const change of [
+        () => operator.savePerson({ ...registration.new_member, document: "CAJA-DIRECTA" }, desk.id),
+        () => operator.savePerson({ ...registration.new_member, document: "CAJA-VENCE", expires: "2099-01-01" }),
+        () => operator.savePerson({ ...registration.new_member, document: "CAJA-PERSONAL", kind: "employee" }),
+        () => operator.deletePerson(desk.id),
+      ])
+        await assert.rejects(change, { status: 403 });
       await assert.rejects(
         () =>
           cashierPos.checkout({

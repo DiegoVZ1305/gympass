@@ -7,6 +7,9 @@
   gap: var(--s2);
   margin-bottom: var(--s5);
 }
+.pos-tabs[hidden] {
+  display: none;
+}
 .pos-checkout {
   display: grid;
   gap: var(--s4);

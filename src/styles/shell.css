@@ -85,6 +85,75 @@
 .app-shell .sidebar nav a.active::before {
   display: none;
 }
+/* Menú desplegable: el botón se ve como un enlace más y sus páginas van sangradas debajo. */
+.app-shell .sidebar .nav-dropdown > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.app-shell .sidebar .nav-dropdown > button svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.app-shell .sidebar .nav-dropdown > button:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.app-shell .sidebar .nav-dropdown > button.current {
+  color: var(--ink);
+  font-weight: 650;
+}
+.app-shell .sidebar .nav-dropdown > button .nav-chevron {
+  margin-left: auto;
+  transition: transform 0.15s;
+}
+.app-shell .sidebar .nav-dropdown > button[aria-expanded='true'] .nav-chevron {
+  transform: rotate(180deg);
+}
+.app-shell .sidebar .nav-sub {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 4px 21px;
+  padding-left: 11px;
+  border-left: 1px solid var(--border);
+}
+.app-shell .sidebar .nav-sub[hidden] {
+  display: none;
+}
+.app-shell .sidebar .nav-sub a {
+  min-height: 40px;
+  font-size: 14px;
+}
+/* Con el menú a la vista, las páginas de Socios, Caja y Reportes ya están ahí: sobran las pestañas. */
+@media (min-width: 851px) {
+  .app-shell:not(.sidebar-collapsed) .pos-tabs,
+  .app-shell:not(.sidebar-collapsed) .section-tabs:is([data-section='people'], [data-section='reports']) {
+    display: none;
+  }
+  .app-shell.sidebar-collapsed .sidebar .nav-dropdown > button {
+    justify-content: center;
+    padding: 10px;
+  }
+  .app-shell.sidebar-collapsed .sidebar .nav-dropdown > button.current {
+    background: var(--brand-100);
+  }
+  .app-shell.sidebar-collapsed .sidebar .nav-dropdown > button :is(span, .nav-chevron),
+  .app-shell.sidebar-collapsed .sidebar .nav-sub {
+    display: none;
+  }
+}
 .app-shell .sidebar .user-box {
   margin-top: auto;
   padding: 14px 8px 16px;
@@ -656,6 +725,59 @@
   border-bottom-color: var(--brand-base);
   color: var(--ink);
 }
+.home-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-bottom: 32px;
+}
+.home-action {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 80px;
+  padding: 16px 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.home-action:disabled {
+  cursor: progress;
+}
+.home-action:hover {
+  border-color: var(--brand-base);
+  background: var(--surface-2);
+}
+.home-action:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.home-action svg {
+  flex-shrink: 0;
+  box-sizing: content-box;
+  padding: 11px;
+  border-radius: 99px;
+  background: var(--brand-base);
+  color: var(--on-brand);
+}
+.home-action span {
+  display: flex;
+  flex-direction: column;
+}
+.home-action strong {
+  font-size: 17px;
+  font-weight: 650;
+}
+.home-action small {
+  font-size: 14px;
+  color: var(--ink-2);
+}
 .today-stats {
   margin-bottom: 24px;
 }
@@ -679,6 +801,32 @@
   font-weight: 650;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
+}
+.today-stats.split dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  text-align: center;
+}
+.today-stats.split dl > div {
+  padding: 4px 12px;
+}
+.today-stats.split dl > div + div {
+  border-left: 1px solid var(--border);
+}
+.today-stats.split .tone-info dd { color: var(--info); }
+.today-stats.split .tone-ok dd { color: var(--ok); }
+.today-stats.split .tone-warn dd { color: var(--warn); }
+.today-stats.split .tone-danger dd { color: var(--danger); }
+.today-stats.split .tone-purple dd { color: var(--purple); }
+@media (max-width: 600px) {
+  .today-stats.split dl {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 20px;
+  }
+  .today-stats.split dl > div:nth-child(odd) {
+    border-left: 0;
+  }
 }
 .dashboard-flat .presence-count {
   display: none;

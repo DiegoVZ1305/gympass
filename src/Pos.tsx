@@ -27,6 +27,7 @@ import SessionDeadline from './SessionDeadline';
 import PosReports from './PosReports';
 import ShareCredentialButton from './ShareCredentialButton';
 import { Badge, Empty, Field, Form, Modal, RecordList, Skeleton, type Notify } from './ui';
+import { posTabFromHash, posTabs, type PosTab } from './navigation';
 import './styles/pos.css';
 
 const money = (cents: number) =>
@@ -1167,9 +1168,8 @@ export default function Pos({
 }) {
   const canWrite = data.user.role !== 'viewer' && !data.platform?.read_only;
   const admin = data.user.role === 'admin' && canWrite;
-  const [tab, setTab] = useState<'checkout' | 'products' | 'plans' | 'sales' | 'reports'>(
-      canWrite ? 'checkout' : 'sales',
-    ),
+  const tabs = posTabs(data.user.role, data.platform?.read_only);
+  const [tab, setTab] = useState<PosTab>(() => posTabFromHash(location.hash, tabs)),
     [catalog, setCatalog] = useState<PosCatalog | null>(null),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(true),
@@ -1220,12 +1220,18 @@ export default function Pos({
       setOpening(false);
     }
   }
+  // El menú lateral cambia de página sin volver a montar Caja, para no perder el cobro a medias.
   useEffect(() => {
-    const id = new URLSearchParams(location.hash.split('?')[1]).get('sale');
-    if (id) {
-      setTab('sales');
-      void openSale(id);
-    }
+    const follow = () => {
+      if (!/^#pos(\?|$)/.test(location.hash)) return;
+      setTab(posTabFromHash(location.hash, tabs));
+      setQuery('');
+      const id = new URLSearchParams(location.hash.split('?')[1]).get('sale');
+      if (id) void openSale(id);
+    };
+    follow();
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
   }, []);
   const saved = async () => {
     setRevision((value) => value + 1);
@@ -1236,27 +1242,24 @@ export default function Pos({
     <div className={'pos-page' + (tab === 'reports' || tab === 'checkout' ? ' pos-page-flow' : '')}>
       <div className="page-heading">
         <div>
-          <h1>Caja y planes</h1>
-          <p>Cobra productos y planes a tus socios y consulta lo que ya vendiste.</p>
+          <h1>{tabs.find((item) => item.id === tab)?.label}</h1>
+          <p>
+            {tab === 'reports'
+              ? 'Mira cuánto vendiste por día, semana, mes o año.'
+              : 'Cobra productos y planes a tus socios y consulta lo que ya vendiste.'}
+          </p>
         </div>
       </div>
-      <nav className="pos-tabs" aria-label="Secciones de caja">
-        {(
-          [
-            ...(canWrite ? [['checkout', 'Caja']] : []),
-            ['products', 'Productos'],
-            ['plans', 'Planes'],
-            ['sales', 'Ventas hechas'],
-            ...(data.user.role === 'admin' ? [['reports', 'Reportes']] : []),
-          ] as const
-        ).map(([key, label]) => (
+      <nav className="pos-tabs" aria-label="Secciones de caja" hidden={tab === 'reports'}>
+        {tabs.filter((item) => item.id !== 'reports').map(({ id, label, href }) => (
           <button
-            key={key}
-            className={tab === key ? 'selected' : ''}
-            aria-current={tab === key ? 'page' : undefined}
+            key={id}
+            className={tab === id ? 'selected' : ''}
+            aria-current={tab === id ? 'page' : undefined}
             onClick={() => {
-              setTab(key as typeof tab);
+              setTab(id);
               setQuery('');
+              location.hash = href;
             }}
           >
             {label}

@@ -290,7 +290,7 @@ export class PosService {
     };
     const previous = await retry();
     if (previous) return previous;
-    const registration = p.new_member ? await this.service.prepareCheckoutMember(p.new_member) : null;
+    const registration = p.new_member ? await this.service.prepareNewMember(p.new_member) : null;
     const personId = registration?.id || p.person_id;
     const person =
       registration?.person || (personId ? await this.service.one('SELECT * FROM people WHERE id=?', personId) : null);

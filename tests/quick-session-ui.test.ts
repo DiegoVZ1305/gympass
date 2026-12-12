@@ -111,24 +111,19 @@ test('una respuesta perdida pide revisar las ventas antes de volver a cobrar', a
 });
 
 test('el botón aparece solo cuando hay sesión configurada y la cuenta puede cobrar', async t => {
-  const visible = dashboard(t, bootstrap({ quick_session: quickSession }));
-  const header = findElement(visible.h.render(() => visible.module.default(visible.props)), element => element.type === 'PageHeader');
-  assert.ok(findElement(header.props.primaryAction, element => element.type === visible.module.SellSession));
-
-  const unset = dashboard(t, bootstrap({ quick_session: null }));
-  const withoutSession = findElement(unset.h.render(() => unset.module.default(unset.props)), element => element.type === 'PageHeader');
-  assert.throws(() => findElement(withoutSession.props.primaryAction, element => element.type === unset.module.SellSession));
-
-  const viewer = dashboard(t, bootstrap({ quick_session: quickSession }, { role: 'viewer' }));
-  const viewerHeader = findElement(viewer.h.render(() => viewer.module.default(viewer.props)), element => element.type === 'PageHeader');
-  assert.equal(viewerHeader.props.primaryAction, false);
-
-  const readOnly = dashboard(
-    t,
-    bootstrap({ quick_session: quickSession }, { role: 'admin' }, { platform: { gym_id: 'g', read_only: true } }),
-  );
-  const readOnlyHeader = findElement(readOnly.h.render(() => readOnly.module.default(readOnly.props)), element => element.type === 'PageHeader');
-  assert.throws(() => findElement(readOnlyHeader.props.primaryAction, element => element.type === readOnly.module.SellSession));
+  const sells = (settings: Record<string, unknown>, user = { role: 'operator' }, extra = {}) => {
+    const view = dashboard(t, bootstrap(settings, user, extra));
+    const tree = view.h.render(() => view.module.default(view.props));
+    try {
+      return !!findElement(tree, element => element.type === view.module.SellSession);
+    } catch {
+      return false;
+    }
+  };
+  assert.equal(sells({ quick_session: quickSession }), true);
+  assert.equal(sells({ quick_session: null }), false);
+  assert.equal(sells({ quick_session: quickSession }, { role: 'viewer' }), false);
+  assert.equal(sells({ quick_session: quickSession }, { role: 'admin' }, { platform: { gym_id: 'g', read_only: true } }), false);
 });
 
 function panel(t: { after(fn: () => void): void }, settings: Record<string, unknown>, products: unknown[]) {
@@ -206,4 +201,36 @@ test('desactivarla borra el producto guardado y avisa cuando el producto ya no e
   const inactive = panel(t, stored, [{ ...sessionProduct, active: 0 }]);
   const tree2 = await inactive.h.settle();
   assert.match(elementText(tree2), /desactivado/);
+});
+
+test('Inicio ofrece vender y registrar socio según lo que la cuenta puede hacer', t => {
+  const links = (user: { role: string }, extra = {}) => {
+    const view = dashboard(t, bootstrap({}, user, extra));
+    const tree = view.h.render(() => view.module.default(view.props));
+    return ['#pos', '#people?new'].filter(href => {
+      try {
+        return !!findElement(tree, element => element.props.className === 'home-action' && element.props.href === href);
+      } catch {
+        return false;
+      }
+    });
+  };
+  assert.deepEqual(links({ role: 'admin' }), ['#pos', '#people?new']);
+  assert.deepEqual(links({ role: 'operator' }), ['#pos', '#people?new']);
+  assert.deepEqual(links({ role: 'viewer' }), []);
+  assert.deepEqual(links({ role: 'admin' }, { platform: { gym_id: 'g', read_only: true } }), []);
+});
+
+test('las páginas de Caja dependen de la cuenta y se eligen desde la dirección', () => {
+  const h: Harness = componentHarness();
+  const { posTabs, posTabFromHash } = h.load('../src/navigation.ts');
+  const ids = (role: string, readOnly = false) => posTabs(role, readOnly).map((tab: { id: string }) => tab.id).join();
+  assert.equal(ids('admin'), 'checkout,products,plans,sales,reports');
+  assert.equal(ids('operator'), 'checkout,products,plans,sales');
+  assert.equal(ids('admin', true), 'products,plans,sales,reports');
+  const tabs = posTabs('operator');
+  assert.equal(posTabFromHash('#pos', tabs), 'checkout');
+  assert.equal(posTabFromHash('#pos?tab=plans', tabs), 'plans');
+  assert.equal(posTabFromHash('#pos?sale=abc', tabs), 'sales');
+  assert.equal(posTabFromHash('#pos?tab=reports', tabs), 'checkout');
 });

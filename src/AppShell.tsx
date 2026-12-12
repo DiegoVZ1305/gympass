@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   BarChart3,
+  ChevronDownLine,
   Home,
   LogOut,
   Menu,
@@ -17,7 +18,7 @@ import {
 import { type Bootstrap, roleLabels } from '../lib/domain';
 import { api } from './api';
 import { Avatar, type Notify } from './ui';
-import { sectionOf, sectionsFor, type Page, type SectionId } from './navigation';
+import { posTabFromHash, posTabs, sectionOf, sectionsFor, type Page, type SectionId } from './navigation';
 import MobileNavigation from './MobileNavigation';
 import Alerts from './Alerts';
 import Support from './Support';
@@ -73,7 +74,21 @@ export default function AppShell({
   const sidebar = useRef<HTMLElement>(null),
     trigger = useRef<HTMLButtonElement>(null);
   const sections = sectionsFor(data.user.role),
-    current = sectionOf(page);
+    pos = posTabs(data.user.role, data.platform?.read_only),
+    posTab = page === 'pos' ? posTabFromHash(location.hash, pos) : null,
+    // Los reportes de caja viven en la pantalla de Caja, pero en el menú pertenecen a Reportes.
+    current = posTab === 'reports' ? 'reports' : sectionOf(page);
+  const [opened, setOpened] = useState<Partial<Record<SectionId, boolean>>>({ [current]: true });
+  useEffect(() => setOpened((value) => ({ ...value, [current]: true })), [current]);
+  /** Páginas que cuelgan de una sección desplegable; las demás secciones son un enlace. */
+  const subItems = (section: (typeof sections)[number]) => {
+    if (section.id === 'pos')
+      return pos.filter((tab) => tab.id !== 'reports').map((tab) => ({ ...tab, active: tab.id === posTab }));
+    const tabs = section.tabs.map((tab) => ({ ...tab, active: tab.id === page }));
+    const cash = section.id === 'reports' && pos.find((tab) => tab.id === 'reports');
+    const items = cash ? [{ ...cash, active: posTab === 'reports' }, ...tabs] : tabs;
+    return items.length > 1 ? items : null;
+  };
   useEffect(() => {
     const close = () => setMenu(false);
     window.addEventListener('hashchange', close);
@@ -148,6 +163,41 @@ export default function AppShell({
         <nav aria-label="Secciones">
           {sections.map((section) => {
             const Icon = icons[section.id];
+            const items = subItems(section);
+            if (items)
+              return (
+                <div className="nav-dropdown" key={section.id}>
+                  <button
+                    type="button"
+                    title={section.label}
+                    className={current === section.id ? 'current' : ''}
+                    aria-expanded={!!opened[section.id]}
+                    aria-controls={'nav-' + section.id}
+                    onClick={() => {
+                      // Con el menú contraído no caben las opciones: primero se expande.
+                      const expand = collapsed && !menu;
+                      if (expand) setCollapsed(false);
+                      setOpened((value) => ({ ...value, [section.id]: expand || !value[section.id] }));
+                    }}
+                  >
+                    <Icon size={20} aria-hidden="true" />
+                    <span>{section.label}</span>
+                    <ChevronDownLine size={20} className="nav-chevron" aria-hidden="true" />
+                  </button>
+                  <div className="nav-sub" id={'nav-' + section.id} hidden={!opened[section.id]}>
+                    {items.map((item) => (
+                      <a
+                        href={item.href}
+                        key={item.id}
+                        className={item.active ? 'active' : ''}
+                        aria-current={item.active ? 'page' : undefined}
+                      >
+                        <span>{item.label}</span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              );
             return (
               <a
                 href={section.href}
