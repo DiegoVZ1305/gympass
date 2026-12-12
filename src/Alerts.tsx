@@ -135,7 +135,7 @@ export default function Alerts({ timezone }: { timezone: string }) {
                       {alert.whatsapp && (
                         <a
                           className="btn small whatsapp"
-                          href={`https://wa.me/${alert.whatsapp.phone}?text=${encodeURIComponent(alert.whatsapp.text)}`}
+                          href={`https://wa.me/${encodeURIComponent(alert.whatsapp.phone)}?text=${encodeURIComponent(alert.whatsapp.text)}`}
                           target="_blank"
                           rel="noreferrer"
                           onClick={() => void markRead([alert.key])}

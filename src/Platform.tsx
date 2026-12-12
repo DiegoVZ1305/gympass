@@ -27,6 +27,7 @@ import { Empty, Field, Form, Modal, Skeleton } from './ui';
 import { setPlatformContext } from './platform-context';
 import { activityDetail, platformActionLabel } from './activity-labels';
 import './styles/platform.css';
+import { dropGymParam } from './gym-url';
 const App = lazy(() => import('./App'));
 const PlatformKiosk = lazy(() => import('./PlatformKiosk'));
 const PlatformMembers = lazy(() => import('./PlatformMembers'));
@@ -162,12 +163,18 @@ export default function Platform() {
             .then(result => updateCounts(result.counts || {}))
             .catch(() => updateCounts({}));
         }
+        let entered = false;
         if (autoOpen && next.user?.global_role === 'user' && !tokenFromHash()) {
           const allowed = next.gyms.filter((gym) => gym.status === 'active');
           const requested = new URLSearchParams(location.search).get('gym');
           const gym = allowed.find((item) => item.id === requested) || (allowed.length === 1 ? allowed[0] : undefined);
-          if (gym) enter({ gym });
+          if (gym) {
+            enter({ gym });
+            entered = true;
+          }
         }
+        // El enlace directo solo sirve con sesión y pertenencia: sin ellas, o si no abrió ningún gimnasio, no se deja en la barra.
+        if (!entered && (!next.user || (autoOpen && !tokenFromHash()))) dropGymParam();
         if (!next.user) {
           setPlatformContext(null);
           setSelection(null);

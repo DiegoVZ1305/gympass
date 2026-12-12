@@ -253,7 +253,7 @@ export default function Renewals({
                           {row.phone && (
                             <a
                               className="btn small whatsapp"
-                              href={'https://wa.me/' + row.phone + '?text=' + encodeURIComponent(row.message)}
+                              href={'https://wa.me/' + encodeURIComponent(row.phone) + '?text=' + encodeURIComponent(row.message)}
                               target="_blank"
                               rel="noreferrer"
                             >

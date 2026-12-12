@@ -655,3 +655,17 @@ test('Plataforma: el superadministrador abre los respaldos de un gimnasio desde 
   assert.equal(backups.props.canRestore, true);
   assert.equal(f.calls.some(call => call.path.endsWith('/support')), false);
 });
+
+test('URL: dropGymParam quita ?gym= y conserva el resto de la dirección y el hash del enlace', async (t) => {
+  const previous = { location: (globalThis as any).location, history: (globalThis as any).history };
+  t.after(() => Object.assign(globalThis, previous));
+  const replaced: string[] = [];
+  (globalThis as any).history = { replaceState: (_: unknown, __: string, url: string) => replaced.push(url) };
+  const { dropGymParam } = await import('../src/gym-url.ts');
+  (globalThis as any).location = { href: 'https://gympass.site/app?gym=3f2c9d1e-0000-4000-8000-000000000000&x=1#recover=abc' };
+  dropGymParam();
+  assert.deepEqual(replaced, ['/app?x=1#recover=abc']);
+  (globalThis as any).location = { href: 'https://gympass.site/app#dashboard' };
+  dropGymParam();
+  assert.equal(replaced.length, 1);
+});
