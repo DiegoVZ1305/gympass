@@ -35,6 +35,26 @@ test('la landing conserva lo que Google necesita para mostrarla', () => {
   assert.match(read('public/404.html'), /<meta name="robots" content="noindex"/);
 });
 
+test('la landing ofrece las descargas sin fijar ninguna version', () => {
+  const landing = read('public/landing.html');
+  const script = read('public/landing/landing.js');
+  // El bloque llega oculto: si el servidor no tiene nada publicado, no se ofrece una descarga
+  // que no existe.
+  assert.match(landing, /<div class="descargas" id="descargas" hidden>/);
+  assert.match(landing, /<div class="descargas-opciones" id="descargas-opciones"><\/div>/);
+  // La version sale del servidor, no del HTML: publicar una entrega no obliga a editar la pagina.
+  const bloque = landing.slice(landing.indexOf('id="descargas"'), landing.indexOf('class="cinta"'));
+  assert.ok(!/\d+\.\d+\.\d+/.test(bloque), 'el bloque de descargas no debe fijar una version');
+  assert.ok(script.includes("fetch('/api/downloads'"), 'la landing debe preguntar que hay publicado');
+  assert.ok(script.includes('`/descargas/${name}`'), 'los enlaces deben salir del propio dominio');
+  assert.ok(script.includes('descargas.hidden = false'), 'el bloque solo se muestra si hay algo');
+
+  // Un cambio en el CSS o el JS sin subir la marca deja a los visitantes con la copia vieja.
+  const marcas = [...landing.matchAll(/\/landing\/[\w.-]+\?v=(\w+)/g)].map(([, marca]) => marca);
+  assert.ok(marcas.length >= 3, 'se esperaban las marcas de version de la landing');
+  assert.equal(new Set(marcas).size, 1, 'todas las marcas de la landing deben ir juntas');
+});
+
 test('robots y sitemap describen solo las paginas publicas', () => {
   const robots = read('public/robots.txt');
   // Rastrear un instalador de 147 MB gasta el presupuesto de rastreo y no aporta nada.

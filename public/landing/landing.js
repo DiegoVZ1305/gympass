@@ -124,3 +124,36 @@ if (!quieto && matchMedia('(hover: hover)').matches) {
   });
   credencial.addEventListener('pointerleave', () => credencial.removeAttribute('style'));
 }
+
+// Descargas: la landing pregunta al servidor que instaladores hay publicados. No lleva ninguna
+// version escrita, asi que publicar una entrega nueva desde el superadministrador cambia estos
+// botones sin tocar la pagina. Si no hay nada, o el servidor no responde, el bloque no aparece.
+const descargas = document.getElementById('descargas');
+if (descargas) {
+  const sistemas = [
+    { clave: 'windows', titulo: 'Para Windows', detalle: 'Instalador para la computadora del mostrador' },
+    { clave: 'android', titulo: 'Para Android', detalle: 'APK para instalar en el telefono' },
+  ];
+  const megas = bytes => `${Math.round(bytes / (1024 * 1024))} MB`;
+  fetch('/api/downloads', { headers: { Accept: 'application/json' } })
+    .then(respuesta => (respuesta.ok ? respuesta.json() : Promise.reject(respuesta.status)))
+    .then(publicado => {
+      const opciones = sistemas.filter(sistema => publicado[sistema.clave]);
+      if (!opciones.length) return;
+      document.getElementById('descargas-opciones').append(
+        ...opciones.map(({ clave, titulo, detalle }) => {
+          const { name, version, bytes } = publicado[clave];
+          const enlace = document.createElement('a');
+          enlace.className = 'descarga';
+          enlace.href = `/descargas/${name}`;
+          enlace.setAttribute('download', '');
+          enlace.innerHTML =
+            `<strong>${titulo}</strong><span>${detalle}</span>` +
+            `<em>Version ${version} · ${megas(bytes)}</em>`;
+          return enlace;
+        }),
+      );
+      descargas.hidden = false;
+    })
+    .catch(() => {});
+}

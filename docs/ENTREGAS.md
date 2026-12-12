@@ -1,6 +1,6 @@
 # Política de entregas
 
-La entrega 5.9.9 publica la web, Android y Windows con la misma versión. Incluye APK con código 5990 e instalador Windows; el portable no se publica. Un dispositivo que pasa a «Local independiente» deja el gimnasio en uso exclusivo: mientras lo tenga, nadie más entra ni desde la página ni con otra copia. Se suelta al devolver ese dispositivo al modo con servidor, y si se perdió lo libera el superadministrador desde la ficha del gimnasio. Se conserva el grafo publicado de 5.9.8 en `web-releases/previous.json`, así que las pestañas abiertas en esa versión siguen cargando sus pantallas diferidas.
+La entrega 6.0.0 publica la web, Android y Windows con la misma version. Incluye APK con codigo 6000 e instalador Windows; el portable no se publica. Los binarios ya no viven en el repositorio ni en Git LFS: el superadministrador los sube desde la seccion **Instaladores** al directorio de descargas del servidor, fuera de `dist/`, y la pagina ofrece la version mas nueva que encuentre ahi preguntando a `/api/downloads`. El repositorio conserva el manifiesto `client-releases/6.0.0.json` y las huellas. Se conserva el grafo publicado de 5.9.9 en `web-releases/previous.json`, asi que las pestanas abiertas en esa version siguen cargando sus pantallas diferidas.
 
 ## Web reproducible
 

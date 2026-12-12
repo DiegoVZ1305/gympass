@@ -142,6 +142,17 @@ details{border-bottom:1px solid var(--borde)}summary{cursor:pointer;font-weight:
 .mosaico{display:grid;grid-template-columns:1fr auto 1fr;gap:clamp(32px,6vw,88px);align-items:center;margin-top:24px}
 .rasgo{padding-block:36px;border-top:1px solid #ffffff24}
 .rasgo:first-child{border-top:0}
+/* Descargas. Vive dentro del bloque oscuro y solo aparece cuando hay algo publicado. */
+.descargas{margin-top:clamp(40px,6vw,72px);padding-top:clamp(32px,4vw,48px);border-top:1px solid #ffffff24;text-align:center}
+.descargas h3{font-size:clamp(1.3rem,3vw,1.75rem);margin:0 0 10px}
+.descargas>p{color:#aab6c2;max-width:52ch;margin:0 auto 28px}
+.descargas-opciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;max-width:680px;margin-inline:auto}
+.descarga{display:grid;gap:4px;padding:20px 22px;border:1px solid #ffffff2e;border-radius:14px;background:#ffffff0f;color:#fff;text-decoration:none;text-align:left;transition:border-color .15s,background .15s,transform .12s ease-out}
+.descarga:hover{border-color:var(--oliva-cl);background:#ffffff1a}
+.descarga:active{transform:scale(.99)}
+.descarga strong{font-size:1.05rem}
+.descarga span{color:#aab6c2;font-size:.9rem}
+.descarga em{color:#8d9aa7;font-size:.82rem;font-style:normal;margin-top:6px}
 .rasgo h3{font-size:1.5rem}.rasgo p{color:#aab6c2}
 .mosaico>div:first-child{text-align:right}
 .telefono img{width:300px;border-radius:38px;border:8px solid #000;box-shadow:0 0 0 1px #ffffff26,0 40px 80px -30px #000}

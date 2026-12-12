@@ -107,3 +107,8 @@
 !/instaladores/5.9.9/GymPASS-Setup-5.9.9.exe
 /instaladores/5.9.9/GymPASS-Portable-5.9.9.exe
 /instaladores/5.9.9/GymPASS-Setup-5.9.9.exe.blockmap
+
+# Desde 6.0.0 los instaladores no se publican en el repositorio ni por Git LFS: los sube el
+# superadministrador al servidor y la pagina los ofrece desde /descargas. La carpeta local se
+# conserva para tener el archivo a mano al publicar, pero queda fuera de Git.
+/instaladores/6.0.0/

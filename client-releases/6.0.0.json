@@ -1,0 +1,38 @@
+{
+  "version": "6.0.0",
+  "published": true,
+  "build_method": "local-windows-and-android",
+  "distribution": "server",
+  "distribution_note": "Los instaladores ya no se publican en el repositorio ni por Git LFS: se suben desde el superadministrador al directorio de descargas del servidor y la página los ofrece desde https://gympass.site/descargas/. El repositorio conserva solo este manifiesto y las huellas.",
+  "android": {
+    "package": "local.gympass.controlacceso.mobile",
+    "version_code": 6000,
+    "certificate_sha256": "a6735a9d424cb835fac4e5ca05f08df8cd9bd9007bdb8cf32f4fa42492187ded",
+    "signature_scheme_v2_verified": true,
+    "smoke_passed": false,
+    "smoke_note": "No se ejecutó en emulador ni en teléfono. Verificado: aapt2 dump badging (versionName 6.0.0, versionCode 6000, paquete sin cambios), apksigner verify --print-certs con el mismo certificado que 5.9.9 y solo esquema v2, y la interfaz embebida marcada 6.0.0 en mobile-release.json. La suite de acceso/mobile pasó completa (90 pruebas).",
+    "management_startup_passed": false,
+    "page_size": 16384,
+    "embedded_web_version": "6.0.0"
+  },
+  "windows": {
+    "package_smoke_passed": true,
+    "package_smoke_note": "El backend empaquetado x64 arrancó con datos aislados (DB_PATH a un archivo temporal) y respondió /api/health con {\"ok\":true}; la ruta de personal responde al control de sesión (401). No incluye firma de código de Windows.",
+    "setup_version_verified": true,
+    "code_signed": false,
+    "electron_version": "45.0.0",
+    "architecture": "x64",
+    "minimum_os": "Windows 10"
+  },
+  "files": {
+    "GymPASS-Android-6.0.0.apk": {
+      "sha256": "d40f67ee8f81fe197a566c8986f58274bb9769b06f930b660f803ce0d5beb9f5",
+      "bytes": 68464934
+    },
+    "GymPASS-Setup-6.0.0.exe": {
+      "sha256": "291ec277b622d5be213338739b5a59ce5837ab54297cc4eed3776fbafc0d1e58",
+      "bytes": 147561677
+    }
+  },
+  "release_url": "https://gympass.site/descargas/"
+}

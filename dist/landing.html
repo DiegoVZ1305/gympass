@@ -92,7 +92,7 @@
             "url": "https://gympass.site/",
             "image": "https://gympass.site/og-gympass.jpg",
             "inLanguage": "es",
-            "softwareVersion": "5.9.9",
+            "softwareVersion": "6.0.0",
             "description": "Software para gimnasios: control de acceso con credencial QR, registro de socios, caja e informes. Sigue registrando entradas sin internet y sincroniza al volver la conexión.",
             "featureList": [
               "Control de acceso con credencial QR",
@@ -175,8 +175,8 @@
     </script>
     <link rel="icon" type="image/svg+xml" href="/gympass-tab.svg" />
     <link rel="preload" as="image" type="image/webp" imagesrcset="/login-photo-560.webp 560w, /login-photo-840.webp 840w, /login-photo-1122.webp 1122w" imagesizes="(min-width: 861px) 64vw, 100vw" />
-    <script src="/landing/ir-app.js?v=20261211a"></script>
-    <link rel="stylesheet" href="/landing/landing.css?v=20261211a" />
+    <script src="/landing/ir-app.js?v=20261212a"></script>
+    <link rel="stylesheet" href="/landing/landing.css?v=20261212a" />
   </head>
   <body>
     <header class="cabecera" id="cabecera">
@@ -237,6 +237,13 @@
             <div><article class="rasgo"><h3>Registra desde el móvil</h3><p>Entradas y salidas con el teléfono, sin ocupar la computadora de recepción.</p></article><article class="rasgo"><h3>El resumen del día</h3><p>Cuántos entrenan ahora, quién llegó y qué se cobró, en una sola pantalla.</p></article></div>
             <div class="telefono"><img src="/landing/app-movil.webp" srcset="/landing/app-movil-414.webp 414w, /landing/app-movil.webp 828w" sizes="(max-width: 860px) 260px, 300px" width="828" height="1524" loading="lazy" alt="GymPASS en el teléfono: resumen del día y botón para registrar una entrada o salida" /></div>
             <div><article class="rasgo"><h3>Funciona sin conexión</h3><p>Si se cae el internet sigue registrando y sincroniza solo cuando vuelve.</p></article><article class="rasgo"><h3>Web, Windows y Android</h3><p>Elige dónde trabajar: el navegador, la computadora del mostrador o tu teléfono.</p></article></div>
+          </div>
+          <!-- Lo rellena landing.js con lo que el superadministrador tenga publicado. Queda oculto
+               mientras no haya nada, para no ofrecer nunca una descarga que no existe. -->
+          <div class="descargas" id="descargas" hidden>
+            <h3>Descárgalo ahora</h3>
+            <p>Instala GymPASS en la computadora del mostrador o llévalo en tu teléfono. También puedes usarlo desde el navegador, sin instalar nada.</p>
+            <div class="descargas-opciones" id="descargas-opciones"></div>
           </div>
         </div>
       </section>
@@ -363,7 +370,7 @@
       </div>
     </footer>
 
-    <script src="/landing/landing.js?v=20261211a" defer></script>
-    <script src="/landing/contacto.js?v=20261211a" defer></script>
+    <script src="/landing/landing.js?v=20261212a" defer></script>
+    <script src="/landing/contacto.js?v=20261212a" defer></script>
   </body>
 </html>
