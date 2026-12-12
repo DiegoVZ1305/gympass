@@ -31,9 +31,6 @@ h3{font-size:1.35rem;margin-bottom:8px}
 .acciones{display:flex;gap:24px;justify-content:center;align-items:center;flex-wrap:wrap}
 .palabras{list-style:none;position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
 .palabras li{grid-area:1/1;padding-inline:16px;text-align:center;font-size:clamp(2.6rem,8vw,6.5rem);font-weight:700;letter-spacing:-.035em;line-height:1.05;opacity:0;text-shadow:0 2px 24px rgb(0 0 0/.5)}
-.manifiesto{height:240vh;background:#000;color:#fff}
-.manifiesto p{position:sticky;top:0;min-height:100svh;display:flex;flex-wrap:wrap;align-content:center;column-gap:.28em;max-width:960px;font-size:clamp(2rem,4.8vw,3.75rem);font-weight:700;letter-spacing:-.025em;line-height:1.15}
-.manifiesto span{opacity:.18;transition:opacity .25s}.manifiesto span.vista{opacity:1}
 .recorrido{height:440vh;background:var(--hoja)}
 .recorrido .fijo{display:grid;grid-template-columns:1fr 1.75fr;grid-template-rows:auto auto;align-content:center;gap:40px 48px}
 .recorrido h2{grid-column:1/-1;text-align:center}
@@ -76,8 +73,7 @@ details{border-bottom:1px solid var(--borde)}summary{cursor:pointer;font-weight:
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}*{transition:none!important}
-  .portada,.manifiesto{height:auto}.portada .fijo{position:relative}.palabras{display:none}
-  .manifiesto p{position:static;min-height:0;padding-block:96px}.manifiesto span{opacity:1}
+  .portada{height:auto}.portada .fijo{position:relative}.palabras{display:none}
   .recorrido{height:auto}.recorrido .fijo{position:static;height:auto;display:block;padding-block:72px}
   .pantallas{display:none}.escenas{display:block}.escena{opacity:1;transform:none;margin-top:48px}.en-linea{display:block;margin-top:16px}
 }
@@ -86,7 +82,7 @@ details{border-bottom:1px solid var(--borde)}summary{cursor:pointer;font-weight:
   .velo{background:linear-gradient(rgb(0 0 0/.55),transparent 22%)}
   .titular{position:absolute;top:50%;left:max(16px,calc((100% - 1160px)/2));text-align:left;padding:0;transform:translateY(calc(-50% - var(--sale)*48px))}
   .titular h1{font-size:clamp(2.75rem,5.2vw,5rem)}
-  .titular p{max-width:22ch}
+  .titular p{max-width:30ch}
   .acciones{justify-content:flex-start}
 }
 @media (min-width:861px) and (prefers-reduced-motion:reduce){.portada .fijo{height:100svh}}
@@ -266,7 +262,6 @@ details{border-bottom:1px solid var(--borde)}summary{cursor:pointer;font-weight:
   /* Las mismas animaciones, con menos dedo: en el teléfono la portada ocupaba más de
      cuatro pantallas de desplazamiento antes de dejar pasar a la siguiente sección. */
   .portada{height:300vh}
-  .manifiesto{height:180vh}
   .recorrido{height:340vh}
 }
 

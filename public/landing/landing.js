@@ -4,17 +4,9 @@ const cabecera = document.querySelector('#cabecera');
 const portada = document.querySelector('.portada');
 const palabras = [...document.querySelectorAll('.palabras li')];
 const titular = document.querySelector('.titular');
-const manifiesto = document.querySelector('.manifiesto');
-const parrafo = manifiesto.querySelector('p');
 const recorrido = document.querySelector('.recorrido');
 const escenas = [...recorrido.querySelectorAll('.escena')];
 const pantallas = [...recorrido.querySelectorAll('.pantallas img')];
-
-parrafo.replaceChildren(...parrafo.textContent.trim().split(/\s+/).map(texto => {
-  const s = document.createElement('span');
-  s.textContent = texto;
-  return s;
-}));
 
 const limitar = v => Math.min(1, Math.max(0, v));
 // El recorrido de una sección es lo que se mueve antes de despegar lo que está pegado.
@@ -74,8 +66,6 @@ const pintar = () => {
     li.style.opacity = o;
     li.style.transform = `translateY(${(1 - o) * (t < 0.5 ? 40 : -40)}px)`;
   });
-  const leidas = Math.round(limitar(avance(manifiesto) / 0.85) * parrafo.children.length);
-  [...parrafo.children].forEach((s, i) => s.classList.toggle('vista', i < leidas));
   const actual = Math.min(escenas.length - 1, Math.floor(avance(recorrido) * escenas.length));
   [escenas, pantallas].forEach(lista => lista.forEach((e, i) => e.classList.toggle('activa', i === actual)));
 };
