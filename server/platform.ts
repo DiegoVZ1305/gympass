@@ -21,7 +21,13 @@ import { replicationApi } from './replication-api.ts';
 import { applicationVersion } from './backups.ts';
 import { withBackupUpload } from './backup-transfer.ts';
 import { serveCredentialShare } from './credential-shares.ts';
-import { serveInstaller } from './installer-downloads.ts';
+import {
+  listInstallers,
+  publishedDownloads,
+  receiveInstaller,
+  removeInstaller,
+  serveInstaller,
+} from './installer-downloads.ts';
 import { sendStream } from './stream-transfer.ts';
 import { createGymMemberCounter } from './gym-member-counts.ts';
 import { clientAddressResolver } from './auth-rate-limit.ts';
@@ -88,15 +94,16 @@ export async function startPlatform(options: Options) {
   const clientAddress = clientAddressResolver(options.trustedProxies);
   let maintenanceWork: Promise<void> | null = null;
   let backupUploadInProgress = false;
+  let installerUploadInProgress = false;
   let realtime: ReturnType<typeof createRealtime> | undefined;
   const server = createServer(async (req, res) => {
-    // Keep the former two-minute body deadline except for authenticated backup uploads.
+    // Keep the former two-minute body deadline except for authenticated large uploads.
     let bodyTimer = setTimeout(() => { if (!req.complete) req.destroy(); }, 120000);
     const clearBodyTimer = () => clearTimeout(bodyTimer);
     req.once('end', clearBodyTimer);
     res.once('finish', clearBodyTimer);
     res.once('close', clearBodyTimer);
-    const allowBackupUpload = () => {
+    const allowLongUpload = () => {
       clearBodyTimer();
       bodyTimer = setTimeout(() => { if (!req.complete) req.destroy(); }, 30 * 60000);
     };
@@ -186,6 +193,45 @@ export async function startPlatform(options: Options) {
           return json(res, { ok: true, mode: 'platform', protocol: 1, version: applicationVersion });
         }
         if (url.pathname === '/api/contact' && method === 'POST') return await contact(req, res);
+        // Lo que la pagina ofrece descargar sale del disco, no del paquete compilado: subir una
+        // entrega nueva desde el superadministrador actualiza los botones sin recompilar.
+        if (url.pathname === '/api/downloads' && method === 'GET') {
+          res.setHeader('Cache-Control', 'no-cache');
+          return json(res, await publishedDownloads(downloadsDirectory));
+        }
+        const installerRoute = /^\/api\/platform\/installers(?:\/([^/]+))?$/.exec(url.pathname);
+        if (installerRoute) {
+          const requireSuperadmin = async () => {
+            const session = await store.requireWebSession(requestToken(req));
+            if (session.user.global_role !== 'superadmin') throw new ApiError(403, 'Se requiere superadministrador.');
+            return session;
+          };
+          const session = await requireSuperadmin();
+          if (method === 'GET' && !installerRoute[1])
+            return json(res, { installers: await listInstallers(downloadsDirectory) });
+          if (method === 'POST' && installerRoute[1]) {
+            if (installerUploadInProgress) throw new ApiError(429, 'Ya se está subiendo un instalador. Inténtalo en unos instantes.');
+            // Son cientos de MB: sin esto el plazo de dos minutos del cuerpo corta la subida.
+            allowLongUpload();
+            installerUploadInProgress = true;
+            let installer;
+            try {
+              installer = await receiveInstaller(req, downloadsDirectory, installerRoute[1]);
+            } finally {
+              installerUploadInProgress = false;
+            }
+            // La subida tarda minutos: la sesion se vuelve a comprobar antes de dar por buena la entrega.
+            await requireSuperadmin();
+            store.audit(session.user.id, 'installer.published', undefined, installer.name);
+            return json(res, { installer }, 201);
+          }
+          if (method === 'DELETE' && installerRoute[1]) {
+            await removeInstaller(downloadsDirectory, installerRoute[1]);
+            store.audit(session.user.id, 'installer.removed', undefined, installerRoute[1]);
+            return json(res, { ok: true });
+          }
+          throw new ApiError(405, 'Método no permitido.');
+        }
         const platformBackup = /^\/api\/platform\/backups(?:\/([^/]+)\/export)?$/.exec(url.pathname);
         if (platformBackup && method === 'GET') {
           const token = requestToken(req);
@@ -253,7 +299,7 @@ export async function startPlatform(options: Options) {
           if (method === 'GET' && gymBackup[3] === 'export')
             return await downloadGymBackup(res, tenants, store, selected.gym, gymBackup[2], selected.user.id, () => { authorize(); });
           if (importing) {
-            allowBackupUpload();
+            allowLongUpload();
             if (backupUploadInProgress) throw new ApiError(429, 'Ya se está subiendo un respaldo.');
             backupUploadInProgress = true;
             try {
@@ -366,7 +412,7 @@ export async function startPlatform(options: Options) {
         }
         if (method === 'POST' && path.join('/') === 'backups/import') {
           if (auth.user.global_role !== 'superadmin') throw new ApiError(403, 'Solo el superadministrador puede importar un respaldo.');
-          allowBackupUpload();
+          allowLongUpload();
           if (backupUploadInProgress) throw new ApiError(429, 'Ya se está subiendo un respaldo. Inténtalo en unos instantes.');
           backupUploadInProgress = true;
           let copy;

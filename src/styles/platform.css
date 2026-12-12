@@ -492,3 +492,57 @@ body.has-app-shell .platform-operational.platform-member {
 .platform-announcement-list p {
   white-space: pre-line;
 }
+
+/* Secciones del superadministrador. En pantalla ancha es una fila de pestañas; en un teléfono
+   se desliza en horizontal, que es preferible a apilar seis botones sobre el contenido. */
+.platform-sections {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 24px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.platform-section {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 8px 8px 0 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.platform-section:hover {
+  color: var(--ink);
+  background: var(--bg);
+}
+.platform-section.activa {
+  color: var(--brand-base);
+  border-bottom-color: var(--brand-base);
+}
+.platform-section:focus-visible {
+  outline: 2px solid var(--brand-base);
+  outline-offset: -2px;
+}
+.platform-maintenance h2 {
+  margin: 0;
+}
+.platform-maintenance .helper {
+  margin: 6px 0 16px;
+}
+@media (max-width: 640px) {
+  /* El texto del botón se va cuando no cabe: el icono y la pestaña activa bastan para ubicarse. */
+  .platform-section span {
+    display: none;
+  }
+  .platform-section.activa span {
+    display: inline;
+  }
+}

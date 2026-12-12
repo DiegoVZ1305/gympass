@@ -42,15 +42,24 @@ export function componentHarness(globals: Record<string, unknown> = {}) {
   let index = 0;
   let dirty = false;
   let renderComponent: () => unknown;
+  let lazyFailure: Error | undefined;
   let tree: unknown;
   const hooks = {
     useSyncExternalStore(_subscribe: unknown, snapshot: () => unknown) { return snapshot(); },
     lazy(load: () => Promise<{ default: unknown }>) {
       const component: { resolved?: unknown } = {};
-      void load().then((module) => {
-        component.resolved = module.default;
-        dirty = true;
-      });
+      // Sin el catch, olvidar el stub de un componente perezoso deja una promesa rechazada que
+      // cuelga la prueba en vez de señalar que falta: el error se guarda y lo lanza el render.
+      void load().then(
+        (module) => {
+          component.resolved = module.default;
+          dirty = true;
+        },
+        (cause) => {
+          lazyFailure = cause as Error;
+          dirty = true;
+        },
+      );
       return component;
     },
     Suspense: 'Suspense',
@@ -157,6 +166,7 @@ export function componentHarness(globals: Record<string, unknown> = {}) {
   return {
     load,
     render(component: () => unknown) {
+      if (lazyFailure) throw lazyFailure;
       renderComponent = component;
       index = 0;
       dirty = false;
@@ -167,6 +177,7 @@ export function componentHarness(globals: Record<string, unknown> = {}) {
     async settle() {
       for (let turn = 0; turn < 20; turn++) {
         await new Promise<void>((resolve) => setImmediate(resolve));
+        if (lazyFailure) throw lazyFailure;
         if (dirty) this.render(renderComponent);
       }
       return tree;

@@ -37,20 +37,11 @@ test('la entrega conserva exactamente los recursos actuales y anteriores con sus
   const downloads = readFileSync(new URL('../src/AppDownloads.tsx', import.meta.url), 'utf8');
   // Los instaladores salen del propio dominio: ningun boton puede volver a enlazar a GitHub.
   assert.ok(!/https?:\/\//.test(downloads), 'Las descargas no deben salir a otro sitio.');
-  // Server-only patches keep the last verified native installers; never point at nonexistent binaries.
-  const nativeVersion = /^const version = '(\d+\.\d+\.\d+)';$/m.exec(downloads)?.[1];
-  assert.ok(nativeVersion, 'Las descargas deben apuntar a una entrega nativa identificable.');
-  const native = JSON.parse(readFileSync(new URL(`../client-releases/${nativeVersion}.json`, import.meta.url), 'utf8'));
-  assert.equal(native.published, true);
-  assert.equal(native.version, nativeVersion);
-  for (const [route, filename] of [
-    ['/descargas/GymPASS-Android-${version}.apk', `GymPASS-Android-${nativeVersion}.apk`],
-    ['/descargas/GymPASS-Setup-${version}.exe', `GymPASS-Setup-${nativeVersion}.exe`],
-  ]) {
-    assert.ok(downloads.includes(route), route);
-    assert.match(native.files[filename].sha256, /^[a-f\d]{64}$/);
-    assert.ok(native.files[filename].bytes > 0);
-  }
+  // La version ya no se compila en la pagina: sale de lo que el servidor tiene publicado, asi que
+  // subir una entrega nueva desde el superadministrador no puede dejar los enlaces desfasados.
+  assert.ok(!/\d+\.\d+\.\d+/.test(downloads), 'La pagina no debe fijar una version de instalador.');
+  assert.ok(downloads.includes("'/descargas/' + installer!.name"), 'Las descargas deben salir de /descargas.');
+  assert.ok(downloads.includes("api<Published>('downloads')"), 'La pagina debe preguntar que hay publicado.');
   // La página y la entrega solo ofrecen el APK Android y el instalador Windows.
   assert.ok(!downloads.includes('GymPASS-Portable-'));
 });

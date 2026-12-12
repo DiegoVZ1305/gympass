@@ -2,7 +2,9 @@ import HoldButton from './HoldButton';
 import { lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Building2,
   Community,
+  Download,
   FileCheck2,
   History,
   LogOut,
@@ -14,6 +16,7 @@ import {
   ShieldCheck,
   Trash2,
   Users,
+  Wallet,
   HardDrive,
   Pencil,
   Ticket,
@@ -37,11 +40,61 @@ const CloudSync = lazy(() => import('./CloudSync'));
 const PlatformBilling = lazy(() => import('./PlatformBilling'));
 const PlatformTerms = lazy(() => import('./PlatformTerms'));
 const PlatformMemberCharts = lazy(() => import('./PlatformMemberCharts'));
+const PlatformInstallers = lazy(() => import('./PlatformInstallers'));
 const PlatformBillingSummary = lazy(() =>
   import('./PlatformBilling').then((module) => ({ default: module.PlatformBillingSummary })),
 );
 
 type CentralUser = { id: string; email: string; name: string; global_role: 'superadmin' | 'user' };
+
+/**
+ * El panel crecia agregando un boton mas a la misma fila; ya no cabian ni en un telefono. Cada
+ * grupo de tareas es ahora una seccion, y la fila de arriba solo lleva la accion principal de la
+ * que este abierta.
+ */
+const sections = [
+  { id: 'gimnasios', label: 'Gimnasios', icon: Building2, title: 'Gimnasios', hint: 'Administra accesos, usuarios y soporte de la plataforma.' },
+  { id: 'socios', label: 'Socios', icon: Users, title: 'Socios por gimnasio', hint: 'Cuántas personas activas tiene cada gimnasio.' },
+  { id: 'mensualidades', label: 'Mensualidades', icon: Wallet, title: 'Mensualidades', hint: 'Lo cobrado y lo pendiente de cada gimnasio.' },
+  { id: 'instaladores', label: 'Instaladores', icon: Download, title: 'Instaladores', hint: 'Las versiones que la página ofrece descargar.' },
+  { id: 'avisos', label: 'Avisos', icon: Megaphone, title: 'Avisos a los gimnasios', hint: 'Mensajes que aparecen en la campana de cada gimnasio.' },
+  { id: 'mantenimiento', label: 'Mantenimiento', icon: History, title: 'Mantenimiento', hint: 'Copias de la plataforma y registro de actividad.' },
+] as const;
+type Section = (typeof sections)[number]['id'];
+
+function AuditTable({ audit, gyms }: { audit: Audit[]; gyms: Gym[] }) {
+  return (
+    <div className="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Qué pasó</th>
+            <th>Gimnasio</th>
+            <th>Fecha</th>
+          </tr>
+        </thead>
+        <tbody>
+          {audit.map((entry) => {
+            const detail = activityDetail(entry);
+            return (
+              <tr key={entry.id}>
+                <td>{entry.actor_name || entry.actor_email || entry.actor || '—'}</td>
+                <td>
+                  {platformActionLabel(entry.action)}
+                  {detail && <small className="activity-detail">{detail}</small>}
+                </td>
+                <td>{gyms.find((gym) => gym.id === entry.gym_id)?.name || entry.gym_id || 'Toda la plataforma'}</td>
+                <td>{new Date(entry.created_at).toLocaleString('es-BO')}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 type Gym = {
   id: string;
   name: string;
@@ -79,7 +132,7 @@ type Audit = {
   created_at: number;
 };
 type Editor =
-  | { kind: 'create' | 'backup' | 'announcements' | 'password' }
+  | { kind: 'create' | 'backup' | 'password' }
   | { kind: 'edit' | 'members' | 'support' | 'gym-backups' | 'terms'; gym: Gym }
   | { kind: 'billing'; gym: { id: string; name: string } };
 const statuses = { active: 'Activo', suspended: 'Suspendido', provisioning: 'En preparación' };
@@ -119,8 +172,7 @@ export default function Platform() {
   const [existingAccount, setExistingAccount] = useState(false);
   const [scope, setScope] = useState<'active' | 'archived' | 'deleted'>('active');
   const [busyGym, setBusyGym] = useState('');
-  const [showBilling, setShowBilling] = useState(false);
-  const [showMembers, setShowMembers] = useState(false);
+  const [section, setSection] = useState<Section>('gimnasios');
   const [billingLocked, setBillingLocked] = useState(false);
   const billingPending = useRef(false);
   const [search, setSearch] = useState('');
@@ -215,6 +267,18 @@ export default function Platform() {
     };
   }, [refresh]);
 
+  // La actividad se pide al abrir Mantenimiento, no al cargar el panel: son muchas filas.
+  useEffect(() => {
+    if (section !== 'mantenimiento') return;
+    let current = true;
+    api<{ audit: Audit[] }>('platform/audit')
+      .then((result) => current && setAudit(result.audit))
+      .catch((cause) => current && setError((cause as Error).message));
+    return () => {
+      current = false;
+    };
+  }, [section]);
+
   useEffect(() => {
     if (!selection?.expiresAt) return;
     const remaining = selection.expiresAt - Date.now();
@@ -259,7 +323,7 @@ export default function Platform() {
       setEditor(null);
       setAudit(null);
       setScope('active');
-      setShowBilling(false);
+      setSection('gimnasios');
       setSearch('');
       writeGymUrl();
       await refresh(false);
@@ -301,6 +365,7 @@ export default function Platform() {
     );
 
   const superadmin = status?.user?.global_role === 'superadmin';
+  const seccion = sections.find((item) => item.id === section) ?? sections[0];
   /** Baja o restauración de un gimnasio, con el panel recargado al terminar. */
   async function runOnGym(gym: Gym, work: () => Promise<unknown>) {
     setBusyGym(gym.id);
@@ -549,14 +614,30 @@ export default function Platform() {
         </div>
       </header>
       <main className="platform-main" id="main-content">
+        {superadmin && (
+          <nav className="platform-sections" aria-label="Secciones de la plataforma">
+            {sections.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                className={'platform-section' + (section === id ? ' activa' : '')}
+                aria-current={section === id ? 'page' : undefined}
+                onClick={() => {
+                  setNotice('');
+                  setError('');
+                  setSection(id);
+                }}
+              >
+                <Icon size={18} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </nav>
+        )}
         <header className="platform-heading">
           <div>
-            <h1>{superadmin ? 'Gimnasios' : 'Elige tu gimnasio'}</h1>
-            <p>
-              {superadmin
-                ? 'Administra accesos, usuarios y soporte de la plataforma.'
-                : 'Tu cuenta tiene acceso a estos gimnasios.'}
-            </p>
+            <h1>{superadmin ? seccion.title : 'Elige tu gimnasio'}</h1>
+            <p>{superadmin ? seccion.hint : 'Tu cuenta tiene acceso a estos gimnasios.'}</p>
           </div>
           <div className="platform-actions">
             <button
@@ -567,66 +648,24 @@ export default function Platform() {
             >
               <RefreshCw size={16} aria-hidden="true" />
             </button>
-            {superadmin && (
-              <>
-                <button className="btn secondary" onClick={() => setEditor({ kind: 'backup' })}>
-                  Copia de plataforma
-                </button>
-                <button
-                  className="btn secondary"
-                  onClick={() => {
-                    setNotice('');
-                    setEditor({ kind: 'announcements' });
-                  }}
-                >
-                  <Megaphone size={16} aria-hidden="true" />
-                  Avisos
-                </button>
-                <button
-                  className="btn secondary"
-                  aria-pressed={showBilling}
-                  onClick={() => setShowBilling((value) => !value)}
-                >
-                  {showBilling ? 'Ocultar mensualidades' : 'Mensualidades'}
-                </button>
-                <button
-                  className="btn secondary"
-                  aria-pressed={showMembers}
-                  onClick={() => setShowMembers((value) => !value)}
-                >
-                  <Users size={16} aria-hidden="true" />
-                  {showMembers ? 'Ocultar socios' : 'Socios'}
-                </button>
-                <button
-                  className="btn secondary"
-                  disabled={busy}
-                  onClick={async () => {
-                    setBusy(true);
-                    setError('');
-                    try {
-                      const result = await api<{ audit: Audit[] }>('platform/audit');
-                      setAudit(result.audit);
-                    } catch (cause) {
-                      setError((cause as Error).message);
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  <History size={16} aria-hidden="true" />
-                  Actividad
-                </button>
-                <button
-                  className="btn primary"
-                  onClick={() => {
-                    setNotice('');
-                    setEditor({ kind: 'create' });
-                  }}
-                >
-                  <Plus size={16} aria-hidden="true" />
-                  Crear gimnasio
-                </button>
-              </>
+            {/* Solo la accion principal de la seccion abierta: el resto vive en su propia seccion. */}
+            {superadmin && section === 'gimnasios' && (
+              <button
+                className="btn primary"
+                onClick={() => {
+                  setNotice('');
+                  setEditor({ kind: 'create' });
+                }}
+              >
+                <Plus size={16} aria-hidden="true" />
+                Crear gimnasio
+              </button>
+            )}
+            {superadmin && section === 'mantenimiento' && (
+              <button className="btn secondary" onClick={() => setEditor({ kind: 'backup' })}>
+                <HardDrive size={16} aria-hidden="true" />
+                Copia de plataforma
+              </button>
             )}
           </div>
         </header>
@@ -640,8 +679,37 @@ export default function Platform() {
             {error}
           </p>
         )}
-        {superadmin && showMembers && <PlatformMemberCharts gyms={status.gyms} />}
-        {superadmin && showBilling && <PlatformBillingSummary onOpen={(gym) => setEditor({ kind: 'billing', gym })} />}
+        {superadmin && section === 'socios' && <PlatformMemberCharts gyms={status.gyms} />}
+        {superadmin && section === 'mensualidades' && (
+          <PlatformBillingSummary onOpen={(gym) => setEditor({ kind: 'billing', gym })} />
+        )}
+        {superadmin && section === 'instaladores' && <PlatformInstallers />}
+        {superadmin && section === 'avisos' && (
+          <section className="panel padded">
+            <p>
+              Escribe un aviso y aparecerá en la campana de alertas de cada gimnasio: mantenimientos programados,
+              actualizaciones o cualquier cosa que deban saber.
+            </p>
+            <PlatformAnnouncements gyms={status.gyms.map((gym) => ({ id: gym.id, name: gym.name }))} />
+          </section>
+        )}
+        {superadmin && section === 'mantenimiento' && (
+          <section className="panel padded platform-maintenance">
+            <h2>Actividad de la plataforma</h2>
+            <p className="helper">Las últimas operaciones hechas desde las cuentas centrales.</p>
+            {!audit ? (
+              <p className="helper">Cargando…</p>
+            ) : !audit.length ? (
+              <Empty title="Sin actividad" text="Todavía no hay operaciones registradas." />
+            ) : (
+              <AuditTable audit={audit} gyms={status.gyms} />
+            )}
+          </section>
+        )}
+        {/* La lista de gimnasios es la seccion inicial, y la unica que ve una cuenta sin
+            superadministrador: para ella no hay secciones que elegir. */}
+        {superadmin && section !== 'gimnasios' ? null : (
+          <>
         <div className="platform-billing-filters">
           <Field label="Buscar gimnasio">
             <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
@@ -839,6 +907,8 @@ export default function Platform() {
           !status.gyms.some((gym) =>
             (gym.name + ' ' + gym.slug).toLocaleLowerCase().includes(search.toLocaleLowerCase()),
           ) && <Empty title="Sin coincidencias" text="Prueba con otro nombre o identificador." />}
+        </>
+        )}
       </main>
       {editor?.kind === 'create' && (
         <Modal title="Crear gimnasio" onClose={() => setEditor(null)}>
@@ -1029,15 +1099,6 @@ export default function Platform() {
           </Form>
         </Modal>
       )}
-      {editor?.kind === 'announcements' && (
-        <Modal title="Avisos a los gimnasios" wide onClose={() => setEditor(null)}>
-          <p>
-            Escribe un aviso y aparecerá en la campana de alertas de cada gimnasio: mantenimientos programados,
-            actualizaciones o cualquier cosa que deban saber.
-          </p>
-          <PlatformAnnouncements gyms={status.gyms.map((gym) => ({ id: gym.id, name: gym.name }))} />
-        </Modal>
-      )}
       {editor?.kind === 'password' && (
         <Modal title="Cambiar contraseña" onClose={() => setEditor(null)}>
           <p>
@@ -1096,46 +1157,6 @@ export default function Platform() {
             </Field>
           </Form>
           <PlatformBackups key={notice} gymName="la plataforma" global />
-        </Modal>
-      )}
-      {audit && (
-        <Modal title="Actividad de la plataforma" wide onClose={() => setAudit(null)}>
-          {!audit.length ? (
-            <Empty text="Las acciones administrativas aparecerán aquí." />
-          ) : (
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Usuario</th>
-                    <th>Qué pasó</th>
-                    <th>Gimnasio</th>
-                    <th>Fecha</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {audit.map((entry) => {
-                    const detail = activityDetail(entry);
-                    return (
-                      <tr key={entry.id}>
-                        <td>{entry.actor_name || entry.actor_email || entry.actor || '—'}</td>
-                        <td>
-                          {platformActionLabel(entry.action)}
-                          {detail && <small className="activity-detail">{detail}</small>}
-                        </td>
-                        <td>
-                          {status.gyms.find((gym) => gym.id === entry.gym_id)?.name ||
-                            entry.gym_id ||
-                            'Toda la plataforma'}
-                        </td>
-                        <td>{new Date(entry.created_at).toLocaleString('es-BO')}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
         </Modal>
       )}
     </div>

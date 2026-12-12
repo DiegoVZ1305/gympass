@@ -215,6 +215,7 @@ function platformFixture(t: test.TestContext, initial: any, memberCounts: Record
     './PlatformAnnouncements': { default: 'PlatformAnnouncements' },
     './PlatformTerms': { default: 'PlatformTerms' },
     './PlatformMemberCharts': { default: 'PlatformMemberCharts' },
+    './PlatformInstallers': { default: 'PlatformInstallers' },
     './PlatformBilling': { default: 'PlatformBilling', PlatformBillingSummary: 'PlatformBillingSummary' },
     './styles/platform.css': {},
     './platform-context': {

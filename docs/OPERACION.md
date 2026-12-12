@@ -34,17 +34,27 @@ El directorio público `dist/` se sincroniza con eliminación de archivos obsole
 
 Los botones de descarga de la aplicacion apuntan a `https://gympass.site/descargas/GymPASS-Android-<version>.apk` y `.../GymPASS-Setup-<version>.exe`. El servidor los entrega desde `GYMPASS_DOWNLOADS_DIR` por partes y admite reanudar una descarga cortada.
 
-Ese directorio esta fuera de `dist/` a proposito: el despliegue sincroniza `dist/` con borrado y eliminaria cada entrega. Subir los instaladores es un paso manual por version, no lo hace el workflow.
+Ese directorio esta fuera de `dist/` a proposito: el despliegue sincroniza `dist/` con borrado y eliminaria cada entrega. No hace falta crearlo a mano; la primera subida lo crea.
 
-Al publicar una version:
+La pagina no lleva ninguna version fija: pregunta a `/api/downloads` que hay en el disco y ofrece la mas nueva de cada sistema. Si un sistema no tiene instalador subido, su boton no aparece.
 
-1. Sube los dos archivos al directorio de descargas, con su nombre exacto, por SFTP o con el Administrador de archivos de cPanel.
-2. Borra los de la version anterior: cada pareja ocupa unos 215 MB.
-3. Comprueba que `curl -I https://gympass.site/descargas/GymPASS-Android-<version>.apk` responde 200 antes de anunciar la entrega.
+Al publicar una version, entra como superadministrador en **Instaladores**:
 
-El servidor solo entrega nombres con la forma `GymPASS-Android-<version>.apk` y `GymPASS-Setup-<version>.exe`. Cualquier otro archivo que quede en ese directorio no se publica.
+1. Sube el `.apk` y el `.exe` con el nombre que les da la compilacion, sin renombrar. La barra muestra el avance; no cierres la pestaña hasta que termine.
+2. Comprueba con **Probar la descarga** que el archivo llega completo.
+3. Borra las versiones anteriores que ya nadie necesite: cada pareja ocupa unos 215 MB.
+
+El servidor solo acepta y solo publica nombres con la forma `GymPASS-Android-<version>.apk` y `GymPASS-Setup-<version>.exe`, y rechaza cualquier otro antes de escribir en el disco. Solo el superadministrador puede subir o borrar, y cada operacion queda en el registro de actividad. Subir el mismo nombre otra vez reemplaza el archivo completo, asi que publicar una firma nueva de la misma version no deja restos.
+
+Tambien se pueden dejar los archivos directamente en ese directorio por SFTP: el resultado es el mismo.
 
 Tras publicar, comprueba `/api/health`, `/release.json` y el login. `npm run check:realtime-host` verifica si el hosting permite WebSocket; el sondeo HTTP permanece como respaldo.
+
+## Secciones del panel central
+
+El superadministrador trabaja por secciones: **Gimnasios** (la lista, con crear, editar, soporte y respaldos de cada uno), **Socios**, **Mensualidades**, **Instaladores**, **Avisos** y **Mantenimiento** (copia de plataforma y registro de actividad). La fila de arriba solo lleva la accion principal de la seccion abierta. En un telefono las pestañas se deslizan en horizontal y solo la activa muestra su nombre.
+
+Una cuenta que no es superadministrador no ve secciones: entra directamente a elegir entre sus gimnasios.
 
 ## Avisos a los gimnasios
 

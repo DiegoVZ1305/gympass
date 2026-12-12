@@ -1,0 +1,81 @@
+.platform-installers {
+  padding: 20px;
+  min-width: 0;
+}
+.installers-heading h2 {
+  margin: 0;
+}
+.installers-heading p {
+  margin: 6px 0 0;
+}
+.installers-current {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+.installer-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.installer-slot.vacio {
+  border-style: dashed;
+}
+.installer-slot h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+}
+.installer-slot p {
+  margin: 0;
+}
+.installer-version {
+  font-size: 22px;
+  font-weight: 600;
+}
+/* El boton empuja la accion al pie para que las dos tarjetas la alineen aunque digan cosas distintas. */
+.installer-slot .installer-upload {
+  margin-top: auto;
+}
+.installer-progress {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.installer-progress p {
+  margin: 0 0 8px;
+}
+.installer-progress p + p {
+  margin: 8px 0 0;
+}
+.installer-progress progress {
+  width: 100%;
+  height: 10px;
+}
+.installers-subtitulo {
+  margin: 24px 0 12px;
+  font-size: 15px;
+}
+.platform-installers table {
+  white-space: nowrap;
+}
+.installer-actual {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--bg);
+  color: var(--brand-base);
+  border: 1px solid var(--brand-base);
+}

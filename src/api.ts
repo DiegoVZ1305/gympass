@@ -120,6 +120,44 @@ export async function uploadBackup<T>(file: File, path = 'backups/import'): Prom
   if (!data) throw new NetworkError('El servidor no confirmó la importación.');
   return data as T;
 }
+/**
+ * Un instalador pesa cientos de MB: se manda con XMLHttpRequest, que es lo unico que informa del
+ * avance de la subida, y el llamante dibuja la barra con `onProgress`.
+ */
+export function uploadInstaller<T>(path: string, file: File, onProgress: (fraction: number) => void) {
+  const generation = getPlatformGeneration();
+  return new Promise<T>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('POST', apiUrl(path));
+    request.setRequestHeader('Content-Type', 'application/octet-stream');
+    request.setRequestHeader('X-Requested-With', 'GymPASS');
+    request.withCredentials = true;
+    request.timeout = 60 * 60000;
+    request.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable) onProgress(event.loaded / event.total);
+    });
+    request.addEventListener('load', () => {
+      let data: any = null;
+      try {
+        data = JSON.parse(request.responseText);
+      } catch {
+        data = null;
+      }
+      try {
+        assertPlatformGeneration(generation);
+      } catch (cause) {
+        reject(cause);
+        return;
+      }
+      if (request.status >= 200 && request.status < 300 && data) resolve(data as T);
+      else reject(new HttpError(request.status, data?.error || 'No se pudo subir el instalador.'));
+    });
+    request.addEventListener('error', () => reject(new NetworkError('Se cortó la conexión durante la subida.')));
+    request.addEventListener('timeout', () => reject(new NetworkError('La subida tardó demasiado.')));
+    request.addEventListener('abort', () => reject(new NetworkError('Subida cancelada.')));
+    request.send(file);
+  });
+}
 export async function upload(path: string, file: Blob) {
   const revision = sessionRevision;
   const generation = getPlatformGeneration();
