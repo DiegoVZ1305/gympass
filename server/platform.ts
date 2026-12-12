@@ -23,6 +23,7 @@ import { withBackupUpload } from './backup-transfer.ts';
 import { serveCredentialShare } from './credential-shares.ts';
 import { sendStream } from './stream-transfer.ts';
 import { createGymMemberCounter } from './gym-member-counts.ts';
+import { clientAddressResolver } from './auth-rate-limit.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 type Options = {
@@ -79,6 +80,8 @@ export async function startPlatform(options: Options) {
     trustedProxies: options.trustedProxies,
   });
   const limits = new Map<string, { count: number; until: number }>();
+  // Tras el proxy, remoteAddress es siempre el del proxy: sin esto todos los anónimos comparten un cupo.
+  const clientAddress = clientAddressResolver(options.trustedProxies);
   let maintenanceWork: Promise<void> | null = null;
   let backupUploadInProgress = false;
   let realtime: ReturnType<typeof createRealtime> | undefined;
@@ -120,7 +123,9 @@ export async function startPlatform(options: Options) {
       'Content-Security-Policy',
       `default-src 'self'; script-src 'self'${voiceWorker ? " 'wasm-unsafe-eval'" : ''}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ${origin ? origin.replace(/^https:/, 'wss:') : `ws://${req.headers.host}`}${voiceWorker ? ' https://huggingface.co https://*.hf.co' : ''}; media-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`,
     );
-    if (origin) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+    if (origin) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     try {
       const url = new URL(req.url || '/', 'http://localhost');
       const method = req.method || 'GET';
@@ -154,7 +159,7 @@ export async function startPlatform(options: Options) {
             throw new ApiError(403, 'Solicitud no permitida.');
         }
         if (/\/(accept|password)$/.test(url.pathname) && writing) {
-          const key = requestToken(req) || req.socket.remoteAddress || 'unknown';
+          const key = requestToken(req) || 'ip:' + clientAddress(req);
           const now = Date.now();
           if (limits.size > 10000) for (const [key, value] of limits) if (value.until < now) limits.delete(key);
           let value = limits.get(key);
