@@ -6,5 +6,5 @@ export function logoUrl(path: string | null) {
 export function applyBrand(_settings: Pick<Settings, 'brand_color'>) {
   document.documentElement.style.removeProperty('--organization-brand');
   document.documentElement.style.removeProperty('--organization-on-brand');
-  document.querySelector('link[rel="icon"]')?.setAttribute('href', '/gympass-mark.svg');
+  document.querySelector('link[rel="icon"]')?.setAttribute('href', '/gympass-tab.svg');
 }
