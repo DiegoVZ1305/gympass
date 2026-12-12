@@ -93,6 +93,8 @@ const gymSelect = 'SELECT g.*,t.accepted_at AS terms_accepted_at,t.accepted_name
 const secretHash = (secret: string) => createHash('sha256').update(secret).digest('hex');
 const token = () => randomBytes(32).toString('hex');
 const day = 86400_000;
+let decoy: Promise<string> | undefined;
+const decoyHash = () => (decoy ??= passwordHash(randomBytes(16).toString('hex')));
 /** Vigencia del permiso con el que el superadministrador habilita un cambio de modo de conexión. */
 const connectionAuthorizationMs = 10 * 60_000;
 function email(value: string) {
@@ -242,7 +244,12 @@ export class PlatformStore {
       throw new ApiError(401, 'Correo o contraseña incorrectos.');
     const before = this.raw.prepare('SELECT * FROM platform_users WHERE email=? AND active=1').get(normalized) as
       Row | undefined;
-    if (!before || !(await verifyPassword(input.password, before.password_hash)))
+    // Sin usuario también se calcula scrypt: la respuesta tarda igual y no revela qué correos existen.
+    if (!before) {
+      await verifyPassword(input.password, await decoyHash());
+      throw new ApiError(401, 'Correo o contraseña incorrectos.');
+    }
+    if (!(await verifyPassword(input.password, before.password_hash)))
       throw new ApiError(401, 'Correo o contraseña incorrectos.');
     const current = this.raw
       .prepare('SELECT * FROM platform_users WHERE id=? AND active=1 AND password_hash=?')

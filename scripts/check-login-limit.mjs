@@ -64,3 +64,40 @@ test('HTTP: fallos detrás del mismo proxy no bloquean otra cuenta y web/móvil 
     assert.equal(blocked.status, 429); assert.ok(Number(blocked.headers.get('retry-after')) > 0); await blocked.text();
   } finally { await app.close(); rmSync(directory, { recursive: true, force: true }); }
 });
+
+test('HTTP: el cupo anónimo de /accept es por cliente detrás del proxy de confianza y las cabeceras de aislamiento salen siempre', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'gympass-accept-'));
+  const app = await startPlatform({ dataDirectory: directory, allowHttp: true, port: 0, trustedProxies: '127.0.0.1,::1' });
+  try {
+    const accept = (ip) => fetch(app.url + '/api/platform/recovery/accept', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'GymPASS', 'X-Forwarded-For': ip }, body: JSON.stringify({ token: 'x', password: '123456' }),
+    });
+    for (let i = 0; i < 31; i++) await (await accept('203.0.113.1')).text();
+    const blocked = await accept('203.0.113.1');
+    assert.equal(blocked.status, 429); await blocked.text();
+    const other = await accept('203.0.113.2');
+    assert.equal(other.status, 400); await other.text();
+    assert.equal(other.headers.get('cross-origin-opener-policy'), 'same-origin');
+    assert.equal(other.headers.get('cross-origin-resource-policy'), 'same-site');
+  } finally { await app.close(); rmSync(directory, { recursive: true, force: true }); }
+});
+
+test('login: un correo inexistente tarda como uno existente con contraseña errónea', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'gympass-timing-'));
+  const app = await startPlatform({ dataDirectory: directory, allowHttp: true, port: 0 });
+  try {
+    await app.store.bootstrap({ name: 'Owner', email: 'owner@example.test', password: 'owner-secret' });
+    const median = async (email) => {
+      const times = [];
+      for (let i = 0; i < 7; i++) {
+        const start = process.hrtime.bigint();
+        await assert.rejects(() => app.store.login({ email, password: 'incorrecta-1' }), { status: 401 });
+        times.push(Number(process.hrtime.bigint() - start) / 1e6);
+      }
+      return times.sort((a, b) => a - b)[3];
+    };
+    await median('missing@example.test');
+    const missing = await median('missing@example.test'), existing = await median('owner@example.test');
+    assert.ok(missing > existing * 0.5, `inexistente ${missing}ms vs existente ${existing}ms`);
+  } finally { await app.close(); rmSync(directory, { recursive: true, force: true }); }
+});
