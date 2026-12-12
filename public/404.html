@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#000000" />
+    <title>Página no encontrada · GymPASS</title>
+    <link rel="icon" type="image/svg+xml" href="/gympass-mark.svg" />
+    <link rel="preload" as="image" type="image/webp" imagesrcset="/login-photo-560.webp 560w, /login-photo-840.webp 840w, /login-photo-1122.webp 1122w" imagesizes="100vw" />
+    <link rel="stylesheet" href="/landing/landing.css" />
+    <style>
+      .nf{background:#000;color:#fff}
+      .nf-main{position:relative;min-height:100svh;display:grid;align-items:center;overflow:hidden}
+      .nf-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 55%}
+      .nf-velo{position:absolute;inset:0;background:linear-gradient(90deg,rgb(0 0 0/.94),rgb(0 0 0/.7) 50%,rgb(0 0 0/.3)),linear-gradient(rgb(0 0 0/.6),transparent 28%)}
+      .nf-cont{position:relative;padding-block:calc(var(--cabecera) + 40px) 72px}
+      .nf-codigo{font-family:Michroma,sans-serif;font-size:clamp(4.5rem,16vw,10rem);line-height:1;letter-spacing:.02em;color:var(--oliva-cl);margin-bottom:8px}
+      .nf h1{font-size:clamp(2rem,5.5vw,3.75rem);margin-bottom:16px}
+      .nf-texto{max-width:34ch;font-size:clamp(1.05rem,2vw,1.35rem);color:#dfe5eb;margin-bottom:28px}
+      .nf-acciones{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px}
+      .nf-acciones a:not(.boton){font-weight:500}
+      .nf-enlaces{display:flex;flex-wrap:wrap;gap:8px 24px;list-style:none;margin-top:44px;padding-top:20px;border-top:1px solid #ffffff2e;max-width:520px;font-size:.95rem}
+      .nf-enlaces a{color:#c5ced8;text-decoration:none}.nf-enlaces a:hover{color:#fff;text-decoration:underline}
+      @media (max-width:860px){.nf-velo{background:linear-gradient(rgb(0 0 0/.82),rgb(0 0 0/.72))}.nf-cont{padding-block:calc(var(--cabecera) + 24px) 56px}}
+    </style>
+  </head>
+  <body class="nf">
+    <header class="cabecera">
+      <div class="wrap">
+        <a href="/"><img src="/gympass-logo-white.svg" alt="GymPASS" width="128" height="31" /></a>
+        <a class="entrar" href="/app" style="margin-left:auto">Iniciar sesión</a>
+        <a class="boton claro" href="/#contacto">Pedir demo</a>
+      </div>
+    </header>
+    <main class="nf-main">
+      <picture class="nf-foto" aria-hidden="true">
+        <source type="image/webp" srcset="/login-photo-560.webp 560w, /login-photo-840.webp 840w, /login-photo-1122.webp 1122w" sizes="100vw" />
+        <img src="/login-photo.jpg" width="1122" height="1402" alt="" />
+      </picture>
+      <div class="nf-velo"></div>
+      <div class="wrap nf-cont">
+        <p class="nf-codigo" aria-hidden="true">404</p>
+        <h1>Esta página no existe</h1>
+        <p class="nf-texto">La dirección que buscas cambió o nunca estuvo aquí. Vuelve al inicio y sigue desde ahí.</p>
+        <div class="nf-acciones">
+          <a class="boton claro grande" href="/">Volver al inicio</a>
+          <a href="/#contacto">Hablar con nosotros</a>
+        </div>
+        <ul class="nf-enlaces">
+          <li><a href="/#solucion">Solución</a></li>
+          <li><a href="/#planes">Planes</a></li>
+          <li><a href="/#faq">Preguntas</a></li>
+          <li><a href="/app">Iniciar sesión</a></li>
+        </ul>
+      </div>
+    </main>
+  </body>
+</html>

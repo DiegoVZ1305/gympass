@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ZodError } from 'zod';
@@ -416,13 +417,16 @@ export async function startPlatform(options: Options) {
         !url.pathname.startsWith('/c/') &&
         !['/', '/app', '/app/'].includes(url.pathname)
       ) {
-        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
-        res.end(
-          '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+        // La pagina con el diseno de la landing; si el archivo falta, una minima para no responder en blanco.
+        const page = await readFile(resolve(root, 'dist', '404.html')).catch(
+          () =>
+            '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
             '<meta name="robots" content="noindex"><title>Página no encontrada · GymPASS</title>' +
             '<body style="font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center">' +
             '<main><h1>Página no encontrada</h1><p><a href="/">Volver al inicio de GymPASS</a></p></main></body></html>',
         );
+        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+        res.end(page);
         return;
       }
       const publicPath = landingRequest ? '/landing.html' : url.pathname;
