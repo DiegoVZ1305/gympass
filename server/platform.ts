@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
-import { resolve } from 'node:path';
+import { extname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ZodError } from 'zod';
 import { PlatformStore } from './platform-store.ts';
@@ -401,6 +401,24 @@ export async function startPlatform(options: Options) {
         url.pathname === '/info' ||
         url.pathname === '/info/' ||
         (landingHosts.has(requestHost) && url.pathname === '/');
+      // /landing.html es el archivo interno de la landing: una sola dirección por página.
+      if (url.pathname === '/landing.html') {
+        res.writeHead(301, { Location: landingHosts.has(requestHost) ? '/' : '/info', 'Cache-Control': 'no-cache' });
+        res.end();
+        return;
+      }
+      // staticAsset cae a index.html en toda ruta sin extension. Solo la aplicacion tiene rutas propias:
+      // el resto debe responder 404 para que los buscadores no indexen paginas inexistentes.
+      if (!landingRequest && !extname(url.pathname) && !['/', '/app', '/app/'].includes(url.pathname)) {
+        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+        res.end(
+          '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+            '<meta name="robots" content="noindex"><title>Página no encontrada · GymPASS</title>' +
+            '<body style="font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center">' +
+            '<main><h1>Página no encontrada</h1><p><a href="/">Volver al inicio de GymPASS</a></p></main></body></html>',
+        );
+        return;
+      }
       const publicPath = landingRequest ? '/landing.html' : url.pathname;
       const asset = await staticAsset(
         resolve(root, 'dist'),

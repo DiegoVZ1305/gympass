@@ -173,7 +173,7 @@
       }
     </script>
     <link rel="icon" type="image/svg+xml" href="/gympass-mark.svg" />
-    <link rel="preload" as="image" href="/login-photo.jpg" />
+    <link rel="preload" as="image" type="image/webp" imagesrcset="/login-photo-560.webp 560w, /login-photo-840.webp 840w, /login-photo-1122.webp 1122w" imagesizes="(min-width: 861px) 64vw, 100vw" />
     <script src="/landing/ir-app.js"></script>
     <link rel="stylesheet" href="/landing/landing.css" />
   </head>
@@ -192,7 +192,10 @@
     <main>
       <section class="portada" id="inicio" data-scroll>
         <div class="fijo">
-          <img class="foto" src="/login-photo.jpg" width="1122" height="1402" fetchpriority="high" alt="Recepción de un gimnasio con GymPASS abierto en una tablet" />
+          <picture>
+            <source type="image/webp" srcset="/login-photo-560.webp 560w, /login-photo-840.webp 840w, /login-photo-1122.webp 1122w" sizes="(min-width: 861px) 64vw, 100vw" />
+            <img class="foto" src="/login-photo.jpg" width="1122" height="1402" fetchpriority="high" alt="Recepción de un gimnasio con GymPASS abierto en una tablet" />
+          </picture>
           <div class="velo"></div>
           <div class="titular">
             <h1>Tu gimnasio<br />en movimiento</h1>

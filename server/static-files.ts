@@ -33,6 +33,18 @@ const variants = [
   { encoding: 'br', suffix: '.br' },
   { encoding: 'gzip', suffix: '.gz' },
 ];
+/**
+ * Los archivos de /assets/ llevan hash en el nombre y no cambian nunca. Imágenes y fuentes sueltas
+ * cambian rara vez: una semana de caché, con ETag para validar después. El CSS y el JS de la landing
+ * duran una hora para que un cambio llegue pronto. Todo lo demás, incluido el HTML, se valida siempre.
+ */
+function cacheControl(filename: string) {
+  if (filename.includes(sep + 'assets' + sep)) return 'public,max-age=31536000,immutable';
+  const extension = extname(filename);
+  if (['.png', '.jpg', '.jpeg', '.webp', '.svg', '.woff2'].includes(extension)) return 'public,max-age=604800';
+  if (filename.includes(sep + 'landing' + sep) && ['.css', '.js'].includes(extension)) return 'public,max-age=3600';
+  return 'no-cache';
+}
 const fileCache = new Map<string, { etag: string; bytes: Buffer }>();
 let cacheBytes = 0;
 /** Solo archivos públicos de compilación; nunca respuestas ni fotos privadas. */
@@ -107,7 +119,7 @@ export async function staticAsset(
   const extension = extname(filename);
   const headers: Record<string, string> = {
     'Content-Type': mime[extension] || 'application/octet-stream',
-    'Cache-Control': filename.includes(sep + 'assets' + sep) ? 'public,max-age=31536000,immutable' : 'no-cache',
+    'Cache-Control': cacheControl(filename),
   };
   let served = filename;
   if (compressible.has(extension)) {
