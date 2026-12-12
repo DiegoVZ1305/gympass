@@ -46,6 +46,7 @@ const platformActions: Record<string, string> = {
   'backup.downloaded': 'Se descargó una copia del gimnasio',
   'backup.restored': 'Se restauró el gimnasio desde una copia',
   'backup.imported': 'Se importó una copia a este gimnasio',
+  'sync.conflict': 'Una copia sin conexión envió cambios que requieren revisión',
   'sync.staff_rejected': 'Se rechazó un cambio de personal enviado desde una copia',
   'platform.backup': 'Se guardó una copia de toda la plataforma',
   'platform.backup_download': 'Se descargó la copia de toda la plataforma',

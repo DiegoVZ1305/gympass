@@ -183,6 +183,13 @@ test('un cliente anterior recibe su esquema y sus ediciones no borran los costos
     const saved = await f.cloud(s => s.one('SELECT name,cost_cents FROM pos_products WHERE id=?', product.id));
     assert.equal(saved.name, 'Agua fría');
     assert.equal(saved.cost_cents, 350);
+    // Un envío normal no llena la actividad de la plataforma; las entradas antiguas tampoco se listan.
+    const store = f.app.store;
+    assert.equal(store.raw.prepare("SELECT COUNT(*) n FROM platform_audit WHERE action='sync.applied'").get().n, 0);
+    const owner = store.raw.prepare("SELECT * FROM platform_users WHERE global_role='superadmin'").get();
+    assert.ok(owner);
+    store.audit(owner.id, 'sync.applied', f.gym.id, 'viejo');
+    assert.ok(!store.listAudit({ id: owner.id }).some(entry => entry.action === 'sync.applied'));
   } finally { await f.app.close(); }
 });
 

@@ -1358,7 +1358,7 @@ export class PlatformStore {
     this.superadmin(user);
     return this.raw
       .prepare(
-        'SELECT a.*,u.name AS actor_name,u.email AS actor_email FROM platform_audit a JOIN platform_users u ON u.id=a.user_id ORDER BY a.created_at DESC,a.id DESC LIMIT ?',
+        'SELECT a.*,u.name AS actor_name,u.email AS actor_email FROM platform_audit a JOIN platform_users u ON u.id=a.user_id WHERE a.action<>\'sync.applied\' ORDER BY a.created_at DESC,a.id DESC LIMIT ?',
       )
       .all(Math.max(1, Math.min(1000, limit)));
   }

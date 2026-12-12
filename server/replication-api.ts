@@ -235,12 +235,14 @@ export async function replicationApi(
           return json(res, { status: 'conflict', conflict: motivo });
         }
       }
-      store.audit(
-        auth.user.id,
-        "sync." + result.status,
-        gymId,
-        String(body.id),
-      );
+      // Un envío normal ocurre cada pocos minutos por dispositivo y ahogaría la actividad: solo se registra lo que requiere revisión.
+      if (result.status !== "applied")
+        store.audit(
+          auth.user.id,
+          "sync." + result.status,
+          gymId,
+          String(body.id),
+        );
       const ids: Record<string, number> = {};
       if (result.status !== "conflict")
         for (const change of body.changes || [])
