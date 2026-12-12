@@ -45,6 +45,11 @@ if ((${#previous[@]})); then
     --exclude=node_modules --exclude=data --exclude=platform-data --exclude=backups \
     --exclude='*.sqlite*' --exclude='.env*' -C "$app_root" "${previous[@]}"
 fi
+# Solo las dos entregas anteriores: nada poda este directorio y la cuenta tiene espacio limitado.
+# El nombre empieza por la fecha UTC, asi que el orden alfabetico inverso es el cronologico.
+while IFS= read -r stale; do rm -f -- "$backup_root/$stale"; done < <(
+  cd "$backup_root" && ls -1 2>/dev/null | grep -E '^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}\.tar\.gz$' | sort -r | tail -n +3
+)
 
 # No --delete: preserve cPanel configuration, uploaded assets and persistent data.
 rsync -a --delay-updates "$staging/" "$app_root/"

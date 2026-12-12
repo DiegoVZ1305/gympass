@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#000000" />
+    <title>Página no encontrada · GymPASS</title>
+    <link rel="icon" type="image/svg+xml" href="/gympass-tab.svg" />
+    <link rel="preload" as="image" href="/landing/app-panel.png" />
+    <link rel="stylesheet" href="/landing/landing.css" />
+    <style>
+      .nf{background:#000;color:#fff}
+      .nf-main{position:relative;min-height:100svh;display:grid;align-items:center;overflow:hidden}
+      .nf-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:left top;filter:blur(3px);transform:scale(1.04)}
+      .nf-velo{position:absolute;inset:0;background:linear-gradient(90deg,rgb(0 0 0/.88),rgb(0 0 0/.62) 50%,rgb(0 0 0/.4))}
+      .nf-cont{position:relative;padding-block:calc(var(--cabecera) + 40px) 72px}
+      .nf-codigo{font-family:Michroma,sans-serif;font-size:clamp(4.5rem,16vw,10rem);line-height:1;letter-spacing:.02em;color:var(--oliva-cl);margin-bottom:8px}
+      .nf h1{font-size:clamp(2rem,5.5vw,3.75rem);margin-bottom:16px}
+      .nf-texto{max-width:34ch;font-size:clamp(1.05rem,2vw,1.35rem);color:#dfe5eb;margin-bottom:28px}
+      .nf-acciones{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+      .nf .boton.contorno{background:none;border-color:#fff;color:#fff}.nf .boton.contorno:hover{background:#ffffff26}
+      @media (max-width:860px){.nf-velo{background:linear-gradient(rgb(0 0 0/.72),rgb(0 0 0/.6))}.nf-cont{padding-block:calc(var(--cabecera) + 24px) 56px}}
+    </style>
+  </head>
+  <body class="nf">
+    <header class="cabecera">
+      <div class="wrap">
+        <a href="/"><img src="/gympass-logo-white.svg" alt="GymPASS" width="128" height="31" /></a>
+      </div>
+    </header>
+    <main class="nf-main">
+      <img class="nf-foto" src="/landing/app-panel.png" width="2880" height="1592" alt="" aria-hidden="true" />
+      <div class="nf-velo"></div>
+      <div class="wrap nf-cont">
+        <p class="nf-codigo" aria-hidden="true">404</p>
+        <h1>Esta página no existe</h1>
+        <p class="nf-texto">La dirección que buscas cambió o nunca estuvo aquí. Vuelve al inicio y sigue desde ahí.</p>
+        <div class="nf-acciones">
+          <a class="boton claro grande" href="/">Volver al inicio</a>
+          <a class="boton contorno grande" href="/#contacto">Hablar con nosotros</a>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

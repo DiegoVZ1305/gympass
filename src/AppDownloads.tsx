@@ -1,10 +1,10 @@
 ﻿import { Download, Monitor, Smartphone } from './icons';
 import './styles/app-downloads.css';
 
-const installerBase = 'https://github.com/DiegoVZ1305/gympass/raw/refs/heads/main/instaladores/5.9.9/';
-const installerRevision = '?rev=5.9.9';
-const androidApk = installerBase + 'GymPASS-Android-5.9.9.apk' + installerRevision;
-const windowsSetup = installerBase + 'GymPASS-Setup-5.9.9.exe' + installerRevision;
+// Del propio dominio: el servidor los entrega desde /descargas, no desde GitHub.
+const version = '5.9.9';
+const androidApk = `/descargas/GymPASS-Android-${version}.apk`;
+const windowsSetup = `/descargas/GymPASS-Setup-${version}.exe`;
 
 export default function AppDownloads() {
   if (
@@ -20,24 +20,19 @@ export default function AppDownloads() {
       </h3>
       <p>Elige una de estas dos versiones actualizadas de GymPASS.</p>
       <div className="app-download-options">
-        <a className="app-download" href={androidApk} target="_blank" rel="noopener noreferrer">
+        <a className="app-download" href={androidApk} download>
           <Smartphone size={24} aria-hidden="true" />
           <span>
             <strong>Móvil Android</strong>
-            <small>Descargar APK · v5.9.9</small>
+            <small>Descargar APK · v{version}</small>
           </span>
           <Download size={16} aria-hidden="true" />
         </a>
-        <a
-          className="app-download"
-          href={windowsSetup}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+        <a className="app-download" href={windowsSetup} download>
           <Monitor size={24} aria-hidden="true" />
           <span>
             <strong>Escritorio Windows</strong>
-            <small>Descargar instalador · v5.9.9</small>
+            <small>Descargar instalador · v{version}</small>
           </span>
           <Download size={16} aria-hidden="true" />
         </a>

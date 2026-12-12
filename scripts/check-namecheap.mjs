@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  mkdirSync,
   mkdtempSync,
+  writeFileSync,
   readFileSync,
   readdirSync,
   existsSync,
@@ -751,5 +753,49 @@ test("una base anterior vuelve a abrir sin perder registros y queda conservada p
     assert.ok(existsSync(join(data, "gympass.sqlite")));
   } finally {
     await manager.close();
+  }
+});
+
+test("los instaladores se descargan del propio dominio y la ruta no sale de su directorio", async (t) => {
+  const directory = temporary(t);
+  const descargas = join(directory, "descargas");
+  mkdirSync(descargas, { recursive: true });
+  const bytes = Buffer.alloc(9000, 7);
+  writeFileSync(join(descargas, "GymPASS-Android-5.9.9.apk"), bytes);
+  writeFileSync(join(directory, "gympass.sqlite"), "privado");
+  const app = await startPlatform({
+    dataDirectory: directory,
+    host: "127.0.0.1",
+    port: 0,
+    publicOrigin: "https://gympass.site",
+  });
+  try {
+    const apk = await fetch(app.url + "/descargas/GymPASS-Android-5.9.9.apk");
+    assert.equal(apk.status, 200);
+    assert.equal(apk.headers.get("content-type"), "application/vnd.android.package-archive");
+    assert.equal(apk.headers.get("content-disposition"), 'attachment; filename="GymPASS-Android-5.9.9.apk"');
+    assert.equal(apk.headers.get("accept-ranges"), "bytes");
+    assert.equal(Buffer.from(await apk.arrayBuffer()).length, bytes.length);
+
+    // Reanudar una descarga cortada: el telefono pide solo lo que le falta.
+    const resumed = await fetch(app.url + "/descargas/GymPASS-Android-5.9.9.apk", { headers: { Range: "bytes=8000-" } });
+    assert.equal(resumed.status, 206);
+    assert.equal(resumed.headers.get("content-range"), "bytes 8000-8999/9000");
+    assert.equal(Buffer.from(await resumed.arrayBuffer()).length, 1000);
+
+    // Nada fuera de la lista de nombres: ni datos privados, ni rutas hacia arriba, ni lo no publicado.
+    for (const route of [
+      "/descargas/gympass.sqlite",
+      "/descargas/..%2fgympass.sqlite",
+      "/descargas/%2e%2e%2fgympass.sqlite",
+      "/descargas/GymPASS-Setup-5.9.9.exe",
+      "/descargas/",
+    ]) {
+      const denied = await fetch(app.url + route);
+      assert.equal(denied.status, 404, route);
+      assert.ok(!(await denied.text()).includes("privado"), route);
+    }
+  } finally {
+    await app.close();
   }
 });

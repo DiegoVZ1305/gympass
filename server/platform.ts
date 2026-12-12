@@ -21,6 +21,7 @@ import { replicationApi } from './replication-api.ts';
 import { applicationVersion } from './backups.ts';
 import { withBackupUpload } from './backup-transfer.ts';
 import { serveCredentialShare } from './credential-shares.ts';
+import { serveInstaller } from './installer-downloads.ts';
 import { sendStream } from './stream-transfer.ts';
 import { createGymMemberCounter } from './gym-member-counts.ts';
 import { clientAddressResolver } from './auth-rate-limit.ts';
@@ -28,6 +29,7 @@ import { clientAddressResolver } from './auth-rate-limit.ts';
 const root = fileURLToPath(new URL('../', import.meta.url));
 type Options = {
   dataDirectory: string;
+  downloadsDirectory?: string;
   port?: number;
   host?: string;
   publicOrigin?: string;
@@ -57,6 +59,8 @@ export async function startPlatform(options: Options) {
     throw Error('Configura PUBLIC_ORIGIN con el dominio HTTPS de la plataforma.');
   if (options.allowHttp && !['127.0.0.1', '::1', 'localhost'].includes(host))
     throw Error('HTTP de prueba solo se permite en la computadora local.');
+  // Fuera de `dist/`, que el despliegue sincroniza con borrado, y fuera del código.
+  const downloadsDirectory = options.downloadsDirectory || resolve(options.dataDirectory, 'descargas');
   const tenants = new TenantManager(options.dataDirectory, { maxOpen: options.maxOpen });
   const unlock = acquirePlatformLock(tenants.root);
   const store = new PlatformStore(options.dataDirectory);
@@ -148,6 +152,14 @@ export async function startPlatform(options: Options) {
           }
         }
         return;
+      }
+      // Los instaladores se descargan del propio dominio: la página no manda a ningún otro sitio.
+      // El nombre se valida dentro de serveInstaller antes de tocar el disco.
+      const installer = /^\/descargas\/([^/]+)$/.exec(url.pathname);
+      if (installer && (method === 'GET' || method === 'HEAD')) {
+        // Sin decodificar: los nombres válidos no llevan ningún carácter que haya que escapar.
+        if (await serveInstaller(req, res, downloadsDirectory, installer[1])) return;
+        throw new ApiError(404, 'Ese instalador no está publicado.');
       }
       if (url.pathname.startsWith('/api/')) {
         const expected = origin || `http://${req.headers.host}`;

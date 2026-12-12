@@ -9,6 +9,8 @@ if (!process.env.GYMPASS_DATA_DIR) throw Error('Configura GYMPASS_DATA_DIR fuera
 
 startPlatform({
   dataDirectory: resolve(process.env.GYMPASS_DATA_DIR),
+  // Opcional: por defecto `descargas` dentro del directorio de datos, que el despliegue no toca.
+  downloadsDirectory: process.env.GYMPASS_DOWNLOADS_DIR ? resolve(process.env.GYMPASS_DOWNLOADS_DIR) : undefined,
   port,
   host: '127.0.0.1',
   publicOrigin: process.env.PUBLIC_ORIGIN,

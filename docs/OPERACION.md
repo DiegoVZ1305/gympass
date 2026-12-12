@@ -9,6 +9,7 @@
 | `PORT` | Puerto asignado por cPanel. |
 | `GYMPASS_MAX_OPEN` | Máximo de gimnasios abiertos simultáneamente; predeterminado 32. |
 | `GYMPASS_LANDING_HOSTS` | Nombres, separados por comas, que sirven la landing en su raiz; predeterminado `landing.gympass.site,info.gympass.site`. |
+| `GYMPASS_DOWNLOADS_DIR` | Directorio de los instaladores que ofrece la pagina; predeterminado `descargas` dentro de `GYMPASS_DATA_DIR`. |
 | `GYMPASS_TRUSTED_PROXIES` | IP o redes CIDR de proxies confiables, separadas por comas; vacío por defecto. |
 
 La landing publica se sirve en `https://gympass.site/info`. La misma pagina responde en la raiz de los nombres de `GYMPASS_LANDING_HOSTS`, si alguno llega a existir como subdominio. El resto de rutas entrega la aplicacion.
@@ -21,13 +22,27 @@ La protección del login cuenta fallos por cuenta normalizada y por combinación
 
 En GitHub Actions deben existir los secretos `NAMECHEAP_HOST`, `NAMECHEAP_USER`, `NAMECHEAP_SSH_KEY`, `NAMECHEAP_KNOWN_HOSTS`, `NAMECHEAP_APP_ROOT` y `NAMECHEAP_NODE_ENV`. Verifica las claves SSH del servidor antes de guardarlas.
 
-Las variables son `NAMECHEAP_PORT` (21098 por defecto) y `NAMECHEAP_DEPLOY_ENABLED` (`true` habilita el despliegue de `main`). El workflow instala con el lockfile, verifica tipos, compila, ejecuta las pruebas y transfiere el artefacto verificado. Conserva una copia del código anterior en `~/gympass-code-backups`.
+Las variables son `NAMECHEAP_PORT` (21098 por defecto) y `NAMECHEAP_DEPLOY_ENABLED` (`true` habilita el despliegue de `main`). El workflow instala con el lockfile, verifica tipos, compila, ejecuta las pruebas y transfiere el artefacto verificado. Conserva una copia del código anterior en `~/gympass-code-backups` y deja solo las dos últimas: el directorio no lo poda nadie más y la cuenta tiene espacio limitado.
 
 Para activarlo en el repositorio `DiegoVZ1305/gympass`, abre **Settings → Secrets and variables → Actions**. En **Variables** crea `NAMECHEAP_DEPLOY_ENABLED=true` y, si hace falta, `NAMECHEAP_PORT=21098`. En **Secrets** crea los seis secretos indicados arriba. `NAMECHEAP_HOST` debe ser el servidor SSH de Namecheap (normalmente `serverXXX.web-hosting.com`, no necesariamente el dominio); `NAMECHEAP_APP_ROOT` es la raíz absoluta de la aplicación Node.js y `NAMECHEAP_NODE_ENV` es la ruta absoluta al `bin/activate` del entorno Node.js que muestra cPanel. La clave privada nunca se guarda en el repositorio.
 
 Después de guardar los secretos, ejecuta **Actions → Verificar y desplegar Namecheap → Run workflow** sobre `main`. El trabajo `verify` debe terminar correctamente y luego `deploy` debe pasar de `skipped` a `success`. Cada push posterior a `main` repetirá la verificación y, si pasa, actualizará `gympass.site` por SSH.
 
 El directorio público `dist/` se sincroniza con eliminación de archivos obsoletos. Los datos, fotos privadas, bases y configuración de cPanel deben estar fuera de ese directorio. El resto de la aplicación se sincroniza sin eliminar datos.
+
+## Instaladores de la pagina
+
+Los botones de descarga de la aplicacion apuntan a `https://gympass.site/descargas/GymPASS-Android-<version>.apk` y `.../GymPASS-Setup-<version>.exe`. El servidor los entrega desde `GYMPASS_DOWNLOADS_DIR` por partes y admite reanudar una descarga cortada.
+
+Ese directorio esta fuera de `dist/` a proposito: el despliegue sincroniza `dist/` con borrado y eliminaria cada entrega. Subir los instaladores es un paso manual por version, no lo hace el workflow.
+
+Al publicar una version:
+
+1. Sube los dos archivos al directorio de descargas, con su nombre exacto, por SFTP o con el Administrador de archivos de cPanel.
+2. Borra los de la version anterior: cada pareja ocupa unos 215 MB.
+3. Comprueba que `curl -I https://gympass.site/descargas/GymPASS-Android-<version>.apk` responde 200 antes de anunciar la entrega.
+
+El servidor solo entrega nombres con la forma `GymPASS-Android-<version>.apk` y `GymPASS-Setup-<version>.exe`. Cualquier otro archivo que quede en ese directorio no se publica.
 
 Tras publicar, comprueba `/api/health`, `/release.json` y el login. `npm run check:realtime-host` verifica si el hosting permite WebSocket; el sondeo HTTP permanece como respaldo.
 

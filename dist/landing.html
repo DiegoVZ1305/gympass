@@ -3,15 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="GymPASS: software para gimnasios en Bolivia. Accesos con credencial QR, socios, caja e informes en un solo sistema, incluso sin internet." />
+    <meta name="description" content="GymPASS: sistema de gestión para gimnasios en Bolivia. Control de accesos con QR, socios, membresías, caja e informes en un solo sistema, incluso sin internet." />
+    <meta name="google-site-verification" content="uk_-C6f8rge_VDBeiMxPwl0RIQkAIDtV_MPJLQXQYa8" />
     <meta name="theme-color" content="#636b2f" />
     <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1" />
-    <title>GymPASS · Software para gimnasios: accesos, socios y caja</title>
+    <title>GymPASS · Sistema de gestión para gimnasios en Bolivia</title>
     <link rel="canonical" href="https://gympass.site/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="GymPASS" />
-    <meta property="og:title" content="GymPASS · Tu gimnasio en movimiento" />
-    <meta property="og:description" content="Accesos, socios y caja de tu gimnasio en un solo sistema. Credenciales QR, panel en vivo e informes, incluso sin internet." />
+    <meta property="og:title" content="GymPASS · Sistema de gestión para gimnasios" />
+    <meta property="og:description" content="Sistema de gestión para gimnasios: accesos con QR, socios, membresías, caja e informes en un solo lugar, incluso sin internet." />
     <meta property="og:url" content="https://gympass.site/" />
     <meta property="og:image" content="https://gympass.site/og-gympass.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -19,8 +20,8 @@
     <meta property="og:image:alt" content="GymPASS · Tu acceso al progreso" />
     <meta property="og:locale" content="es_BO" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="GymPASS · Tu gimnasio en movimiento" />
-    <meta name="twitter:description" content="Accesos, socios y caja de tu gimnasio en un solo sistema, incluso sin internet." />
+    <meta name="twitter:title" content="GymPASS · Sistema de gestión para gimnasios" />
+    <meta name="twitter:description" content="Sistema de gestión para gimnasios: accesos con QR, socios, caja e informes, incluso sin internet." />
     <meta name="twitter:image" content="https://gympass.site/og-gympass.jpg" />
     <script type="application/ld+json">
       {
@@ -70,7 +71,7 @@
             "@type": "WebPage",
             "@id": "https://gympass.site/#pagina",
             "url": "https://gympass.site/",
-            "name": "GymPASS · Software para gimnasios: accesos, socios y caja",
+            "name": "GymPASS · Sistema de gestión para gimnasios en Bolivia",
             "description": "Accesos con credencial QR, socios, caja e informes de tu gimnasio en un solo sistema. Funciona sin internet y sincroniza al volver la conexión.",
             "isPartOf": {
               "@id": "https://gympass.site/#sitio"
@@ -91,7 +92,7 @@
             "url": "https://gympass.site/",
             "image": "https://gympass.site/og-gympass.jpg",
             "inLanguage": "es",
-            "softwareVersion": "5.9.0",
+            "softwareVersion": "5.9.9",
             "description": "Software para gimnasios: control de acceso con credencial QR, registro de socios, caja e informes. Sigue registrando entradas sin internet y sincroniza al volver la conexión.",
             "featureList": [
               "Control de acceso con credencial QR",
@@ -172,10 +173,10 @@
         ]
       }
     </script>
-    <link rel="icon" type="image/svg+xml" href="/gympass-mark.svg" />
-    <link rel="preload" as="image" href="/login-photo.jpg" />
-    <script src="/landing/ir-app.js"></script>
-    <link rel="stylesheet" href="/landing/landing.css" />
+    <link rel="icon" type="image/svg+xml" href="/gympass-tab.svg" />
+    <link rel="preload" as="image" type="image/webp" imagesrcset="/login-photo-560.webp 560w, /login-photo-840.webp 840w, /login-photo-1122.webp 1122w" imagesizes="(min-width: 861px) 64vw, 100vw" />
+    <script src="/landing/ir-app.js?v=20261211a"></script>
+    <link rel="stylesheet" href="/landing/landing.css?v=20261211a" />
   </head>
   <body>
     <header class="cabecera" id="cabecera">
@@ -192,11 +193,14 @@
     <main>
       <section class="portada" id="inicio" data-scroll>
         <div class="fijo">
-          <img class="foto" src="/login-photo.jpg" width="1122" height="1402" fetchpriority="high" alt="Recepción de un gimnasio con GymPASS abierto en una tablet" />
+          <picture>
+            <source type="image/webp" srcset="/login-photo-560.webp 560w, /login-photo-840.webp 840w, /login-photo-1122.webp 1122w" sizes="(min-width: 861px) 64vw, 100vw" />
+            <img class="foto" src="/login-photo.jpg" width="1122" height="1402" fetchpriority="high" alt="Recepción de un gimnasio con GymPASS abierto en una tablet" />
+          </picture>
           <div class="velo"></div>
           <div class="titular">
-            <h1>Tu gimnasio<br />en movimiento</h1>
-            <p>Accesos, socios y caja en un solo sistema.</p>
+            <h1>Sistema de gestión<br />para gimnasios</h1>
+            <p>Control de accesos con QR, socios y caja en un solo sistema. Tu gimnasio en movimiento.</p>
             <div class="acciones"><a class="boton claro" href="#contacto">Pedir una demo</a><a href="#solucion">Ver la plataforma</a></div>
           </div>
           <ul class="palabras">
@@ -208,15 +212,11 @@
         </div>
       </section>
 
-      <section class="manifiesto" data-scroll>
-        <p class="wrap">Software para gimnasios. Controlamos la puerta con credenciales QR, ordenamos a tus socios, cuadramos tu caja y seguimos registrando cuando se cae el internet.</p>
-      </section>
-
       <section class="recorrido" id="solucion" data-scroll>
         <div class="fijo wrap">
           <h2>Cuatro frentes de tu operación</h2>
-          <div class="escenas"><article class="escena activa"><p class="clave">Accesos</p><h3>Credenciales que abren la puerta</h3><p>Cada socio lleva su credencial con código QR. La recepción registra entradas y salidas en segundos, con aviso en pantalla y el motivo claro cuando un acceso se rechaza.</p><img class="en-linea" src="/landing/app-recepcion.png" width="2880" height="1592" loading="lazy" decoding="async" alt="Recepción de GymPASS: panel verde de entrada registrada con el nombre del socio, su acceso y la vigencia de su plan" /></article><article class="escena"><p class="clave">En vivo</p><h3>Quién está dentro, ahora</h3><p>El tablero del día muestra quién entrena, desde qué hora y cuánto lleva. Llegadas, salidas y entradas rechazadas se actualizan solas, estés en el mostrador o fuera del gimnasio.</p><img class="en-linea" src="/landing/app-panel.png" width="2880" height="1592" loading="lazy" decoding="async" alt="Panel de GymPASS: tres personas dentro del gimnasio con su hora de entrada y el resumen de llegadas, salidas y rechazos del día" /></article><article class="escena"><p class="clave">Caja</p><h3>La caja cuadrada cada noche</h3><p>Cobros, planes y renovaciones en el mismo lugar que los accesos. El informe del período llega con los ingresos, las ventas y el ticket promedio, sin armar nada a mano.</p><img class="en-linea" src="/landing/app-reportes.png" width="2880" height="1592" loading="lazy" decoding="async" alt="Reportes de caja de GymPASS con los ingresos del período, el número de ventas y el ticket promedio" /></article><article class="escena"><p class="clave">A tu medida</p><h3>El gimnasio se configura una vez</h3><p>Nombre, aforo, zona horaria, cierre automático de visitas y permisos del equipo. Lo ajustas al principio y la plataforma trabaja con las reglas de tu gimnasio, no al revés.</p><img class="en-linea" src="/landing/app-configuracion.png" width="2880" height="1592" loading="lazy" decoding="async" alt="Configuración de GymPASS con los datos del gimnasio, el aforo, la zona horaria y el cierre automático de visitas" /></article></div>
-          <div class="pantallas"><img class="activa" src="/landing/app-recepcion.png" width="2880" height="1592" decoding="async" aria-hidden="true" data-alt="Recepción de GymPASS: panel verde de entrada registrada con el nombre del socio, su acceso y la vigencia de su plan" /><img class="" src="/landing/app-panel.png" width="2880" height="1592" decoding="async" aria-hidden="true" data-alt="Panel de GymPASS: tres personas dentro del gimnasio con su hora de entrada y el resumen de llegadas, salidas y rechazos del día" /><img class="" src="/landing/app-reportes.png" width="2880" height="1592" decoding="async" aria-hidden="true" data-alt="Reportes de caja de GymPASS con los ingresos del período, el número de ventas y el ticket promedio" /><img class="" src="/landing/app-configuracion.png" width="2880" height="1592" decoding="async" aria-hidden="true" data-alt="Configuración de GymPASS con los datos del gimnasio, el aforo, la zona horaria y el cierre automático de visitas" /></div>
+          <div class="escenas"><article class="escena activa"><p class="clave">Accesos</p><h3>Credenciales que abren la puerta</h3><p>Cada socio lleva su credencial con código QR. La recepción registra entradas y salidas en segundos, con aviso en pantalla y el motivo claro cuando un acceso se rechaza.</p><img class="en-linea" src="/landing/app-recepcion.webp" srcset="/landing/app-recepcion-960.webp 960w, /landing/app-recepcion.webp 1920w" sizes="(min-width: 861px) 700px, 100vw" width="1920" height="1061" loading="lazy" decoding="async" alt="Recepción de GymPASS: panel verde de entrada registrada con el nombre del socio, su acceso y la vigencia de su plan" /></article><article class="escena"><p class="clave">En vivo</p><h3>Quién está dentro, ahora</h3><p>El tablero del día muestra quién entrena, desde qué hora y cuánto lleva. Llegadas, salidas y entradas rechazadas se actualizan solas, estés en el mostrador o fuera del gimnasio.</p><img class="en-linea" src="/landing/app-panel.webp" srcset="/landing/app-panel-960.webp 960w, /landing/app-panel.webp 1920w" sizes="(min-width: 861px) 700px, 100vw" width="1920" height="1061" loading="lazy" decoding="async" alt="Panel de GymPASS: tres personas dentro del gimnasio con su hora de entrada y el resumen de llegadas, salidas y rechazos del día" /></article><article class="escena"><p class="clave">Caja</p><h3>La caja cuadrada cada noche</h3><p>Cobros, planes y renovaciones en el mismo lugar que los accesos. El informe del período llega con los ingresos, las ventas y el ticket promedio, sin armar nada a mano.</p><img class="en-linea" src="/landing/app-reportes.webp" srcset="/landing/app-reportes-960.webp 960w, /landing/app-reportes.webp 1920w" sizes="(min-width: 861px) 700px, 100vw" width="1920" height="1061" loading="lazy" decoding="async" alt="Reportes de caja de GymPASS con los ingresos del período, el número de ventas y el ticket promedio" /></article><article class="escena"><p class="clave">A tu medida</p><h3>El gimnasio se configura una vez</h3><p>Nombre, aforo, zona horaria, cierre automático de visitas y permisos del equipo. Lo ajustas al principio y la plataforma trabaja con las reglas de tu gimnasio, no al revés.</p><img class="en-linea" src="/landing/app-configuracion.webp" srcset="/landing/app-configuracion-960.webp 960w, /landing/app-configuracion.webp 1920w" sizes="(min-width: 861px) 700px, 100vw" width="1920" height="1061" loading="lazy" decoding="async" alt="Configuración de GymPASS con los datos del gimnasio, el aforo, la zona horaria y el cierre automático de visitas" /></article></div>
+          <div class="pantallas"><img loading="lazy" class="activa" src="/landing/app-recepcion.webp" srcset="/landing/app-recepcion-960.webp 960w, /landing/app-recepcion.webp 1920w" sizes="(min-width: 861px) 700px, 100vw" width="1920" height="1061" decoding="async" aria-hidden="true" data-alt="Recepción de GymPASS: panel verde de entrada registrada con el nombre del socio, su acceso y la vigencia de su plan" /><img loading="lazy" class="" src="/landing/app-panel.webp" srcset="/landing/app-panel-960.webp 960w, /landing/app-panel.webp 1920w" sizes="(min-width: 861px) 700px, 100vw" width="1920" height="1061" decoding="async" aria-hidden="true" data-alt="Panel de GymPASS: tres personas dentro del gimnasio con su hora de entrada y el resumen de llegadas, salidas y rechazos del día" /><img loading="lazy" class="" src="/landing/app-reportes.webp" srcset="/landing/app-reportes-960.webp 960w, /landing/app-reportes.webp 1920w" sizes="(min-width: 861px) 700px, 100vw" width="1920" height="1061" decoding="async" aria-hidden="true" data-alt="Reportes de caja de GymPASS con los ingresos del período, el número de ventas y el ticket promedio" /><img loading="lazy" class="" src="/landing/app-configuracion.webp" srcset="/landing/app-configuracion-960.webp 960w, /landing/app-configuracion.webp 1920w" sizes="(min-width: 861px) 700px, 100vw" width="1920" height="1061" decoding="async" aria-hidden="true" data-alt="Configuración de GymPASS con los datos del gimnasio, el aforo, la zona horaria y el cierre automático de visitas" /></div>
         </div>
       </section>
 
@@ -224,9 +224,9 @@
         <h2>Empieza en tres movimientos</h2>
         <p class="bajada">Tu equipo ya sabe de gimnasios. GymPASS se encarga de que la tecnología no estorbe.</p>
         <ol class="pasos">
-          <li><div class="paso-texto"><span aria-hidden="true">1</span><h3>Configura tu espacio</h3><p>Tu gimnasio, tus planes y los permisos del equipo, listos en minutos.</p></div><div class="paso-foto"><img src="/landing/app-configuracion.png" width="2880" height="1592" loading="lazy" alt="Configuración de GymPASS con los datos del gimnasio, el aforo y la zona horaria" /></div></li>
-          <li><div class="paso-texto"><span aria-hidden="true">2</span><h3>Invita a tu comunidad</h3><p>Carga tus socios y empieza a registrar cada visita con credenciales digitales.</p></div><div class="paso-foto"><img src="/landing/app-credencial.png" width="740" height="1172" loading="lazy" alt="Credencial digital de un socio con su plan y código QR" /></div></li>
-          <li><div class="paso-texto"><span aria-hidden="true">3</span><h3>Hazlo crecer</h3><p>Usa el historial de tu operación para tomar mejores decisiones cada semana.</p></div><div class="paso-foto"><img src="/landing/app-reportes.png" width="2880" height="1592" loading="lazy" alt="Reportes de caja de GymPASS con ingresos, ventas y ticket promedio" /></div></li>
+          <li><div class="paso-texto"><span aria-hidden="true">1</span><h3>Configura tu espacio</h3><p>Tu gimnasio, tus planes y los permisos del equipo, listos en minutos.</p></div><div class="paso-foto"><img src="/landing/app-configuracion.webp" srcset="/landing/app-configuracion-960.webp 960w, /landing/app-configuracion.webp 1920w" sizes="(min-width: 861px) 700px, 100vw" width="1920" height="1061" loading="lazy" alt="Configuración de GymPASS con los datos del gimnasio, el aforo y la zona horaria" /></div></li>
+          <li><div class="paso-texto"><span aria-hidden="true">2</span><h3>Invita a tu comunidad</h3><p>Carga tus socios y empieza a registrar cada visita con credenciales digitales.</p></div><div class="paso-foto"><img src="/landing/app-credencial.webp" srcset="/landing/app-credencial-370.webp 370w, /landing/app-credencial.webp 740w" sizes="330px" width="740" height="1174" loading="lazy" alt="Credencial digital de un socio con su plan y código QR" /></div></li>
+          <li><div class="paso-texto"><span aria-hidden="true">3</span><h3>Hazlo crecer</h3><p>Usa el historial de tu operación para tomar mejores decisiones cada semana.</p></div><div class="paso-foto"><img src="/landing/app-reportes.webp" srcset="/landing/app-reportes-960.webp 960w, /landing/app-reportes.webp 1920w" sizes="(min-width: 861px) 700px, 100vw" width="1920" height="1061" loading="lazy" alt="Reportes de caja de GymPASS con ingresos, ventas y ticket promedio" /></div></li>
         </ol></div></section>
 
       <section class="bloque noche" id="app">
@@ -235,7 +235,7 @@
           <p class="bajada">La misma información del mostrador, en la mano de quien dirige. Abre el navegador, instala la aplicación de escritorio o lleva el Android contigo.</p>
           <div class="mosaico">
             <div><article class="rasgo"><h3>Registra desde el móvil</h3><p>Entradas y salidas con el teléfono, sin ocupar la computadora de recepción.</p></article><article class="rasgo"><h3>El resumen del día</h3><p>Cuántos entrenan ahora, quién llegó y qué se cobró, en una sola pantalla.</p></article></div>
-            <div class="telefono"><img src="/landing/app-movil.png" width="828" height="1524" loading="lazy" alt="GymPASS en el teléfono: resumen del día y botón para registrar una entrada o salida" /></div>
+            <div class="telefono"><img src="/landing/app-movil.webp" srcset="/landing/app-movil-414.webp 414w, /landing/app-movil.webp 828w" sizes="(max-width: 860px) 260px, 300px" width="828" height="1524" loading="lazy" alt="GymPASS en el teléfono: resumen del día y botón para registrar una entrada o salida" /></div>
             <div><article class="rasgo"><h3>Funciona sin conexión</h3><p>Si se cae el internet sigue registrando y sincroniza solo cuando vuelve.</p></article><article class="rasgo"><h3>Web, Windows y Android</h3><p>Elige dónde trabajar: el navegador, la computadora del mostrador o tu teléfono.</p></article></div>
           </div>
         </div>
@@ -310,7 +310,7 @@
               <a class="boton claro grande" href="#contacto">Solicitar una demo</a>
               <ul class="puntos"><li>Respuesta el mismo día</li><li>Sin compromiso</li><li>Soporte directo</li></ul>
             </div>
-            <div class="credencial"><img src="/landing/app-credencial.png" width="740" height="1172" loading="lazy" alt="Credencial permanente emitida por GymPASS, con el plan, el nombre del socio, su identificador y el código QR de entrada" /></div>
+            <div class="credencial"><img src="/landing/app-credencial.webp" srcset="/landing/app-credencial-370.webp 370w, /landing/app-credencial.webp 740w" sizes="330px" width="740" height="1174" loading="lazy" alt="Credencial permanente emitida por GymPASS, con el plan, el nombre del socio, su identificador y el código QR de entrada" /></div>
           </div>
         </div>
       </section>
@@ -363,7 +363,7 @@
       </div>
     </footer>
 
-    <script src="/landing/landing.js" defer></script>
-    <script src="/landing/contacto.js" defer></script>
+    <script src="/landing/landing.js?v=20261211a" defer></script>
+    <script src="/landing/contacto.js?v=20261211a" defer></script>
   </body>
 </html>
