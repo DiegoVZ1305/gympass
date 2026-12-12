@@ -137,15 +137,15 @@ export default function Renewals({
           <CalendarClock size={15} /> Se muestran desde 3 días antes
         </Badge>
       </div>
-      <section className="today-stats ruled" aria-label="Resumen de vencimientos">
+      <section className="today-stats ruled split" aria-label="Resumen de vencimientos">
         <dl>
           {[
-            ['Por avisar', report?.summary.pending],
-            ['Vencen hoy', report?.summary.today],
-            ['Ya vencidas', report?.summary.overdue],
-            ['Sin WhatsApp', report?.summary.withoutPhone],
-          ].map(([label, value]) => (
-            <div key={String(label)}>
+            ['Por avisar', report?.summary.pending, 'info'],
+            ['Vencen hoy', report?.summary.today, 'warn'],
+            ['Ya vencidas', report?.summary.overdue, 'danger'],
+            ['Sin WhatsApp', report?.summary.withoutPhone, 'purple'],
+          ].map(([label, value, tone]) => (
+            <div key={String(label)} className={'tone-' + tone}>
               <dt>{label}</dt>
               <dd>{value ?? '…'}</dd>
             </div>

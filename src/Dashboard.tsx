@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LoaderCircle, ScanLine, Ticket, Users } from './icons';
+import { LoaderCircle, ScanLine, ShoppingBasket, TicketOutline, UserPlus, Users } from './icons';
 import type { Bootstrap } from '../lib/domain';
 import type { PosSaleDetail } from '../lib/pos-types';
 import { api, HttpError, NetworkError } from './api';
@@ -24,7 +24,8 @@ export function SellSession({
   const [busy, setBusy] = useState(false);
   return (
     <button
-      className="btn secondary"
+      type="button"
+      className="home-action"
       disabled={busy}
       // Mientras el cobro viaja, la misma guarda de Caja impide cambiar de pantalla.
       data-payment-pending={busy ? 'true' : undefined}
@@ -51,8 +52,11 @@ export function SellSession({
         }
       }}
     >
-      {busy ? <LoaderCircle size={18} className="spin" /> : <Ticket size={18} />}
-      {busy ? 'Cobrando…' : `Vender sesión · ${money(quick.price_cents)}`}
+      {busy ? <LoaderCircle size={26} className="spin" aria-hidden="true" /> : <TicketOutline size={26} aria-hidden="true" />}
+      <span>
+        <strong>{busy ? 'Cobrando…' : 'Vender sesión'}</strong>
+        <small>{money(quick.price_cents)} · cobro en un toque</small>
+      </span>
     </button>
   );
 }
@@ -77,27 +81,41 @@ export default function Dashboard({
         description="Mira quién está entrenando ahora y registra cuando alguien llega o se va."
         primaryAction={
           data.user.role !== 'viewer' && (
-            <>
-              <a className="btn primary" href="#access">
-                <ScanLine size={18} />
-                Registrar entrada o salida
-              </a>
-              {canSell && !!data.settings.quick_session && (
-                <SellSession data={data} reload={reload} notify={notify} />
-              )}
-            </>
+            <a className="btn primary" href="#access">
+              <ScanLine size={18} />
+              Registrar entrada o salida
+            </a>
           )
         }
       />
-      <section className="today-stats" aria-label="Resumen de hoy">
+      {canSell && (
+        <div className="home-actions" role="group" aria-label="Acciones rápidas">
+          <a className="home-action" href="#pos">
+            <ShoppingBasket size={26} aria-hidden="true" />
+            <span>
+              <strong>Nueva venta</strong>
+              <small>Cobra planes y productos en Caja</small>
+            </span>
+          </a>
+          <a className="home-action" href="#people?new">
+            <UserPlus size={26} aria-hidden="true" />
+            <span>
+              <strong>Registrar socio</strong>
+              <small>Nombre y datos básicos</small>
+            </span>
+          </a>
+          {!!data.settings.quick_session && <SellSession data={data} reload={reload} notify={notify} />}
+        </div>
+      )}
+      <section className="today-stats split" aria-label="Resumen de hoy">
         <dl>
           {[
-            ['Dentro ahora', data.stats.inside],
-            ['Llegadas hoy', data.stats.entries],
-            ['Salidas hoy', data.stats.exits],
-            ['Rechazadas hoy', data.stats.denied],
-          ].map(([label, value]) => (
-            <div key={label}>
+            ['Dentro ahora', data.stats.inside, 'info'],
+            ['Llegadas hoy', data.stats.entries, 'ok'],
+            ['Salidas hoy', data.stats.exits, 'warn'],
+            ['Rechazadas hoy', data.stats.denied, 'danger'],
+          ].map(([label, value, tone]) => (
+            <div key={label} className={'tone-' + tone}>
               <dt>{label}</dt>
               <dd>{new Intl.NumberFormat('es-BO').format(Number(value || 0))}</dd>
             </div>

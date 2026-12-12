@@ -217,7 +217,7 @@ export function PersonForm({
                 }}
               >
                 <option value="member">Socio del gimnasio</option>
-                <option value="visitor">Visitante</option>
+                {(person || data.user.role === 'admin') && <option value="visitor">Visitante</option>}
                 {person?.kind === 'employee' && <option value="employee">Personal (ficha anterior)</option>}
               </select>
             </Field>
@@ -792,7 +792,7 @@ export default function People({
     <>
       <div className="page-heading">
         <div>
-          <h1>Socios</h1>
+          <h1>Lista de socios</h1>
           <p>Busca a un socio o registra a una persona nueva.</p>
           <span className="people-total" role="status">
             {memberTotal.error
@@ -802,7 +802,7 @@ export default function People({
                 : `${memberTotal.total} ${memberTotal.total === 1 ? 'socio registrado' : 'socios registrados'}`}
           </span>
         </div>
-        {data.user.role === 'admin' && !viewingDeleted && (
+        {data.user.role !== 'viewer' && !viewingDeleted && (
           <button className="btn primary" onClick={() => setEdit('new')}>
             <Plus size={18} /> Registrar socio
           </button>

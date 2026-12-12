@@ -15,7 +15,7 @@ const reporting: readonly Role[] = ['admin', 'viewer'];
 export const navigation: readonly NavigationItem[] = [
   { id: 'dashboard', label: 'Inicio', href: '#dashboard', roles: all, group: 'Inicio' },
   { id: 'access', label: 'Recepción', href: '#access', roles: ['admin', 'operator'], group: 'Recepción' },
-  { id: 'people', label: 'Socios', href: '#people', roles: all, group: 'Socios' },
+  { id: 'people', label: 'Lista de socios', href: '#people', roles: all, group: 'Socios' },
   { id: 'credentials', label: 'Credenciales QR', href: '#credentials', roles: ['admin', 'operator'], group: 'Socios' },
   { id: 'renewals', label: 'Planes por vencer', href: '#renewals', roles: ['admin'], group: 'Socios' },
   { id: 'pos', label: 'Caja y planes', href: '#pos', roles: ['admin', 'operator'], group: 'Caja y planes' },
@@ -38,7 +38,7 @@ const sectionPages: readonly { id: SectionId; label: string; pages: readonly Pag
   { id: 'access', label: 'Recepción', pages: ['access'] },
   { id: 'people', label: 'Socios', pages: ['people', 'credentials', 'renewals'] },
   { id: 'pos', label: 'Caja y planes', pages: ['pos'] },
-  { id: 'reports', label: 'Asistencia e informes', pages: ['history', 'attendance'] },
+  { id: 'reports', label: 'Reportes', pages: ['history', 'attendance'] },
   { id: 'settings', label: 'Configuración', pages: ['settings'] },
 ];
 export type Section = { id: SectionId; label: string; href: string; tabs: readonly NavigationItem[] };
@@ -55,4 +55,25 @@ export function sectionOf(page: Page): SectionId {
 export function pageFromHash(hash: string): Page {
   const key = hash.replace(/^#/, '').split('?')[0];
   return navigation.find((item) => item.id === key)?.id ?? 'dashboard';
+}
+
+export type PosTab = 'checkout' | 'products' | 'plans' | 'sales' | 'reports';
+/** Páginas de Caja. «reports» se ofrece en el menú Reportes, no en el de Caja ni en sus pestañas. */
+export function posTabs(role: Role, readOnly = false): { id: PosTab; label: string; href: string }[] {
+  const ids: [PosTab, string, boolean][] = [
+    ['checkout', 'Nueva venta', role !== 'viewer' && !readOnly],
+    ['products', 'Productos', true],
+    ['plans', 'Planes', true],
+    ['sales', 'Ventas hechas', true],
+    ['reports', 'Reportes de caja', role === 'admin'],
+  ];
+  return ids.flatMap(([id, label, allowed]) =>
+    allowed ? [{ id, label, href: id === 'checkout' ? '#pos' : '#pos?tab=' + id }] : [],
+  );
+}
+/** Un enlace a un comprobante abre «Ventas hechas»; lo desconocido cae en la primera página permitida. */
+export function posTabFromHash(hash: string, tabs: readonly { id: PosTab }[]): PosTab {
+  const params = new URLSearchParams(hash.split('?')[1]);
+  const wanted = params.get('sale') ? 'sales' : params.get('tab');
+  return tabs.find((tab) => tab.id === wanted)?.id ?? tabs[0].id;
 }

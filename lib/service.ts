@@ -403,7 +403,8 @@ export class Service {
     this.require('admin');
     return this.preparePersonRecord(body, id);
   }
-  async prepareCheckoutMember(body: unknown) {
+  /** Alta nueva: el cajero registra socios activos; lo demás lo decide el administrador. */
+  async prepareNewMember(body: unknown) {
     this.require('operator');
     const p = personSchema.parse(body);
     if (
@@ -469,7 +470,8 @@ export class Service {
     return { id: personId, person: p, statements };
   }
   async savePerson(body: unknown, id?: string) {
-    const prepared = await this.preparePerson(body, id);
+    // Editar una ficha existente sigue siendo del administrador.
+    const prepared = id ? await this.preparePerson(body, id) : await this.prepareNewMember(body);
     await this.db.batch(prepared.statements);
     return { id: prepared.id };
   }

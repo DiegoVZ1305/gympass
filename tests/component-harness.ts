@@ -130,6 +130,8 @@ export function componentHarness(globals: Record<string, unknown> = {}) {
         // Las etiquetas en español de las auditorías son datos puros: se cargan tal cual.
         if (/activity-labels$/.test(name)) return load('../src/activity-labels.ts');
         if (/gym-url$/.test(name)) return load('../src/gym-url.ts');
+        // Las páginas del menú son datos puros: Caja las usa para sus pestañas.
+        if (name === './navigation') return load('../src/navigation.ts');
         if (/lib\/pos-types$/.test(name)) return { ...posTypes, ...(dependencies[name] || {}) };
         if (name in dependencies) {
           const dependency = dependencies[name];

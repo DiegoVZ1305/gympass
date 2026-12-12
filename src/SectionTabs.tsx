@@ -5,7 +5,7 @@ export default function SectionTabs({ sections, page }: { sections: readonly Sec
   const section = sections.find((item) => item.id === sectionOf(page));
   if (!section || section.tabs.length < 2) return null;
   return (
-    <nav className="section-tabs" aria-label={section.label}>
+    <nav className="section-tabs" aria-label={section.label} data-section={section.id}>
       {section.tabs.map((tab) => (
         <a
           key={tab.id}
