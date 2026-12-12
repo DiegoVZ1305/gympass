@@ -409,7 +409,13 @@ export async function startPlatform(options: Options) {
       }
       // staticAsset cae a index.html en toda ruta sin extension. Solo la aplicacion tiene rutas propias:
       // el resto debe responder 404 para que los buscadores no indexen paginas inexistentes.
-      if (!landingRequest && !extname(url.pathname) && !['/', '/app', '/app/'].includes(url.pathname)) {
+      // /c/ queda fuera: un enlace de credencial mal formado cae a la aplicacion a proposito (ver check-credential-share).
+      if (
+        !landingRequest &&
+        !extname(url.pathname) &&
+        !url.pathname.startsWith('/c/') &&
+        !['/', '/app', '/app/'].includes(url.pathname)
+      ) {
         res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
         res.end(
           '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
