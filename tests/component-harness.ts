@@ -137,6 +137,14 @@ export function componentHarness(globals: Record<string, unknown> = {}) {
           const dependency = dependencies[name];
           return dependency && 'default' in dependency ? { __esModule: true, ...dependency } : dependency;
         }
+        // El catálogo de voces subidas vive en el servidor: sin uno, el lector usa lo del código.
+        if (name === './sound-catalog')
+          return {
+            cachedSoundCatalog: () => null,
+            loadSoundCatalog: async () => feedback.emptySoundCatalog,
+            subscribeSoundCatalog: () => () => {},
+            forgetSoundCatalog: async () => feedback.emptySoundCatalog,
+          };
         if (['./ConnectionStatus', './ServerAccessLink', './PasswordInput', './ThemeToggle', './SessionDeadline'].includes(name))
           return { __esModule: true, default: name.slice(2) };
         throw Error(`Dependencia no configurada: ${name}`);

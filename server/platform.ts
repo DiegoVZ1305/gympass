@@ -28,8 +28,22 @@ import {
   removeInstaller,
   serveInstaller,
 } from './installer-downloads.ts';
+import {
+  createVoice,
+  defaultVoiceSetting,
+  listSounds,
+  receiveSound,
+  removeClip,
+  removeSound,
+  renameVoice,
+  serveSound,
+  soundCatalog,
+  writeSetting,
+} from './access-sounds.ts';
+import { accessVoiceMode, replaceableSoundIds, uploadedVoice } from '../lib/access-feedback.ts';
 import { sendStream } from './stream-transfer.ts';
-import { createGymMemberCounter } from './gym-member-counts.ts';
+import { createGymMemberCounter, createGymSnapshotReader } from './gym-member-counts.ts';
+import { platformHealth, platformOverview } from './platform-overview.ts';
 import { clientAddressResolver } from './auth-rate-limit.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -67,7 +81,11 @@ export async function startPlatform(options: Options) {
     throw Error('HTTP de prueba solo se permite en la computadora local.');
   // Fuera de `dist/`, que el despliegue sincroniza con borrado, y fuera del código.
   const downloadsDirectory = options.downloadsDirectory || resolve(options.dataDirectory, 'descargas');
+  // Las voces y los audios subidos, por el mismo motivo: fuera de `dist/` y fuera del codigo.
+  const soundsDirectory = resolve(options.dataDirectory, 'sonidos');
   const tenants = new TenantManager(options.dataDirectory, { maxOpen: options.maxOpen });
+  // Lectura de solo lectura de cada gimnasio para el resumen y el informe de salud.
+  const gymSnapshots = createGymSnapshotReader(resolve(options.dataDirectory));
   const unlock = acquirePlatformLock(tenants.root);
   const store = new PlatformStore(options.dataDirectory);
   const platformApi = createPlatformApi(store, {
@@ -168,6 +186,13 @@ export async function startPlatform(options: Options) {
         if (await serveInstaller(req, res, downloadsDirectory, installer[1])) return;
         throw new ApiError(404, 'Ese instalador no está publicado.');
       }
+      // Los audios subidos los pide la pantalla del lector en cada acceso, tambien sin sesion:
+      // el nombre del archivo sale de la base, nunca de la URL.
+      const uploadedSound = /^\/sonidos\/([^/]+)\/([^/]+)$/.exec(url.pathname);
+      if (uploadedSound && (method === 'GET' || method === 'HEAD')) {
+        if (await serveSound(req, res, store.raw, soundsDirectory, uploadedSound[1], uploadedSound[2])) return;
+        throw new ApiError(404, 'Ese audio no está subido.');
+      }
       if (url.pathname.startsWith('/api/')) {
         const expected = origin || `http://${req.headers.host}`;
         if (writing) {
@@ -198,6 +223,146 @@ export async function startPlatform(options: Options) {
         if (url.pathname === '/api/downloads' && method === 'GET') {
           res.setHeader('Cache-Control', 'no-cache');
           return json(res, await publishedDownloads(downloadsDirectory));
+        }
+        // Las cifras del panel estaban repartidas por cinco secciones; el resumen las junta.
+        if (url.pathname === '/api/platform/overview' && method === 'GET') {
+          const session = await store.requireWebSession(requestToken(req));
+          if (session.user.global_role !== 'superadmin') throw new ApiError(403, 'Se requiere superadministrador.');
+          const snapshots = await gymSnapshots(store.listAllGyms().filter((gym) => !gym.deleted));
+          res.setHeader('Cache-Control', 'no-store');
+          return json(res, await platformOverview(store, session.user, snapshots, downloadsDirectory));
+        }
+        if (url.pathname === '/api/platform/health-report' && method === 'GET') {
+          const session = await store.requireWebSession(requestToken(req));
+          if (session.user.global_role !== 'superadmin') throw new ApiError(403, 'Se requiere superadministrador.');
+          const snapshots = await gymSnapshots(store.listAllGyms().filter((gym) => !gym.deleted));
+          res.setHeader('Cache-Control', 'no-store');
+          return json(
+            res,
+            await platformHealth(
+              store,
+              snapshots,
+              { data: resolve(options.dataDirectory), downloads: downloadsDirectory, sounds: soundsDirectory },
+              realtime?.clients() ?? null,
+            ),
+          );
+        }
+        const accountRoute = /^\/api\/platform\/accounts(?:\/([^/]+)(?:\/(password))?)?$/.exec(url.pathname);
+        if (accountRoute) {
+          const token = requestToken(req);
+          const session = await store.requireWebSession(token);
+          if (session.user.global_role !== 'superadmin') throw new ApiError(403, 'Se requiere superadministrador.');
+          const [, accountId, resource] = accountRoute;
+          if (method === 'GET' && !accountId) return json(res, { accounts: store.listAccounts(session.user) });
+          if (method === 'POST' && !accountId) {
+            const body = await readJson(req);
+            return json(
+              res,
+              {
+                account: await store.createAccount(session.user, {
+                  name: String(body.name ?? ''),
+                  email: String(body.email ?? ''),
+                  password: String(body.password ?? ''),
+                  superadmin: body.superadmin === true,
+                }),
+              },
+              201,
+            );
+          }
+          if (method === 'PATCH' && accountId && !resource) {
+            const body = await readJson(req);
+            return json(res, {
+              account: store.updateAccount(session.user, accountId, {
+                name: body.name,
+                active: body.active,
+                superadmin: body.superadmin,
+              }),
+            });
+          }
+          if (method === 'POST' && accountId && resource === 'password') {
+            const body = await readJson(req);
+            await store.setAccountPassword(session.user, accountId, String(body.password ?? ''), token);
+            return json(res, { ok: true });
+          }
+          throw new ApiError(405, 'Método no permitido.');
+        }
+        const sessionRoute = /^\/api\/platform\/sessions(?:\/([^/]+))?$/.exec(url.pathname);
+        if (sessionRoute) {
+          const token = requestToken(req);
+          const session = await store.requireWebSession(token);
+          if (session.user.global_role !== 'superadmin') throw new ApiError(403, 'Se requiere superadministrador.');
+          if (method === 'GET' && !sessionRoute[1]) {
+            res.setHeader('Cache-Control', 'no-store');
+            return json(res, { sessions: store.listSessions(session.user, token) });
+          }
+          if (method === 'DELETE' && sessionRoute[1])
+            return json(res, store.revokeSession(session.user, sessionRoute[1], token));
+          throw new ApiError(405, 'Método no permitido.');
+        }
+        // El catalogo de lo subido: lo consulta cualquier pantalla de acceso para saber que
+        // archivos pedir, asi que no exige sesion y no lleva nada privado.
+        if (url.pathname === '/api/sounds' && method === 'GET') {
+          res.setHeader('Cache-Control', 'no-cache');
+          return json(res, soundCatalog(store.raw));
+        }
+        const soundRoute = /^\/api\/platform\/sounds(?:\/(default|[^/]+)(?:\/clips\/([^/]+))?)?$/.exec(url.pathname);
+        if (soundRoute) {
+          const requireSuperadmin = async () => {
+            const session = await store.requireWebSession(requestToken(req));
+            if (session.user.global_role !== 'superadmin') throw new ApiError(403, 'Se requiere superadministrador.');
+            return session;
+          };
+          const session = await requireSuperadmin();
+          const [, target, moment] = soundRoute;
+          if (method === 'GET' && !target)
+            return json(res, { sounds: listSounds(store.raw), catalog: soundCatalog(store.raw) });
+          if (method === 'POST' && !target) {
+            const body = await readJson(req);
+            const sound = createVoice(store.raw, session.user.id, {
+              id: String(body.id ?? ''),
+              name: String(body.name ?? ''),
+              gender: String(body.gender ?? ''),
+            });
+            store.audit(session.user.id, 'sound.voice_created', undefined, sound.id);
+            return json(res, { sound }, 201);
+          }
+          // La voz que toma un equipo recien instalado mientras nadie elija otra cosa.
+          if (method === 'PUT' && target === 'default') {
+            const body = await readJson(req);
+            const value = accessVoiceMode(body.voice ?? '');
+            if (value && !uploadedVoice(value)) throw new ApiError(400, 'Elige una voz subida, o ninguna.');
+            if (uploadedVoice(value) && !soundCatalog(store.raw).voices.some((voice) => 'subida:' + voice.id === value))
+              throw new ApiError(404, 'Esa voz todavía no tiene sus audios.');
+            writeSetting(store.raw, defaultVoiceSetting, value);
+            store.audit(session.user.id, 'sound.default_changed', undefined, value || 'ninguna');
+            return json(res, soundCatalog(store.raw));
+          }
+          if (target && target !== 'default') {
+            const kind = replaceableSoundIds.includes(target) ? ('effect' as const) : ('voice' as const);
+            if (method === 'PATCH' && !moment) {
+              const body = await readJson(req);
+              const sound = renameVoice(store.raw, target, { name: body.name, gender: body.gender });
+              store.audit(session.user.id, 'sound.voice_updated', undefined, sound.id);
+              return json(res, { sound });
+            }
+            if (method === 'DELETE' && !moment) {
+              const sound = await removeSound(store.raw, soundsDirectory, target);
+              store.audit(session.user.id, kind === 'effect' ? 'sound.restored' : 'sound.voice_removed', undefined, sound.id);
+              return json(res, { ok: true });
+            }
+            if (method === 'POST' && moment) {
+              const sound = await receiveSound(req, store.raw, soundsDirectory, session.user.id, kind, target, moment);
+              await requireSuperadmin();
+              store.audit(session.user.id, 'sound.clip_uploaded', undefined, target + '/' + moment);
+              return json(res, { sound }, 201);
+            }
+            if (method === 'DELETE' && moment) {
+              await removeClip(store.raw, soundsDirectory, target, moment);
+              store.audit(session.user.id, 'sound.clip_removed', undefined, target + '/' + moment);
+              return json(res, { ok: true });
+            }
+          }
+          throw new ApiError(405, 'Método no permitido.');
         }
         const installerRoute = /^\/api\/platform\/installers(?:\/([^/]+))?$/.exec(url.pathname);
         if (installerRoute) {

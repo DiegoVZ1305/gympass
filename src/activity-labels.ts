@@ -50,6 +50,17 @@ const platformActions: Record<string, string> = {
   'sync.staff_rejected': 'Se rechazó un cambio de personal enviado desde una copia',
   'platform.backup': 'Se guardó una copia de toda la plataforma',
   'platform.backup_download': 'Se descargó la copia de toda la plataforma',
+  'sound.voice_created': 'Se creó una voz de acceso',
+  'sound.voice_updated': 'Se cambiaron los datos de una voz de acceso',
+  'sound.voice_removed': 'Se quitó una voz de acceso del catálogo',
+  'sound.clip_uploaded': 'Se subió un audio de acceso',
+  'sound.clip_removed': 'Se borró un audio de acceso',
+  'sound.restored': 'Un audio volvió a ser el que trae la aplicación',
+  'sound.default_changed': 'Se cambió la voz predeterminada de los equipos nuevos',
+  'account.created': 'Se creó una cuenta central',
+  'account.updated': 'Se cambiaron los datos de una cuenta central',
+  'account.password_changed': 'Se cambió la contraseña de una cuenta central',
+  'session.revoked': 'Se cerró una sesión desde el panel',
   'installer.published': 'Se publicó un instalador para descargar',
   'installer.removed': 'Se borró un instalador del servidor',
   'billing.configured': 'Se fijó la mensualidad del gimnasio',
@@ -135,6 +146,7 @@ export function activityDetail(entry: ActivityEntry): string {
   if (entry.action === 'blocklist.added' || entry.action === 'blocklist.removed') return 'Documento ' + id;
   if (entry.action === 'member.updated' || entry.action === 'gym.terms.accepted') return id;
   if (entry.action === 'support.request') return id;
+  if (entry.action.startsWith('sound.') || entry.action.startsWith('account.') || entry.action === 'session.revoked') return id;
   if (entry.action === 'calendar.saved' || entry.action === 'calendar.deleted') return id;
   return '';
 }

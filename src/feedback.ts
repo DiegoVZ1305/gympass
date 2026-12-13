@@ -1,7 +1,9 @@
 import {
   defaultVoiceSettings, feedbackAnnouncement, feedbackSound, normalizeVoiceSettings, preferredSpanishVoice,
-  beepAccessVoice, findReaderVoice, readerVoiceSound, recordedAccessSound, recordedAccessVoice, voiceGender, voiceIdentity, type VoiceSettings,
+  beepAccessVoice, findReaderVoice, readerVoiceSound, recordedAccessSound, recordedAccessVoice, soundUrl,
+  uploadedVoice, uploadedVoiceSound, voiceCatalogEntry, voiceGender, voiceIdentity, type VoiceSettings,
 } from '../lib/access-feedback';
+import { cachedSoundCatalog, loadSoundCatalog } from './sound-catalog';
 let context: AudioContext | undefined;
 const buffers = new Map<string, Promise<AudioBuffer>>();
 let playing: AudioBufferSourceNode | undefined;
@@ -106,32 +108,45 @@ async function announce(direction: string, personName: string, current: number, 
   }
 }
 
+/**
+ * El audio ya decodificado, guardado por URL: un audio reemplazado por el superadministrador
+ * cambia de direccion y se vuelve a bajar solo, sin vaciar lo demas.
+ */
 function buffer(name: string) {
-  if (!buffers.has(name)) {
-    // Las voces grabadas del lector vienen en MP3; los tonos y las grabaciones viejas, en WAV.
-    const work = fetch(`/sounds/${name}.${name.startsWith('lector/') ? 'mp3' : 'wav'}`)
+  const url = soundUrl(name, cachedSoundCatalog());
+  if (!buffers.has(url)) {
+    const work = fetch(url)
       .then((response) => {
         if (!response.ok) throw Error('Audio no disponible.');
         return response.arrayBuffer();
       })
       .then((bytes) => context!.decodeAudioData(bytes));
-    buffers.set(name, work);
-    void work.catch(() => buffers.delete(name));
+    buffers.set(url, work);
+    void work.catch(() => buffers.delete(url));
   }
-  return buffers.get(name)!;
+  return buffers.get(url)!;
 }
 export function prepareAccessVoice(voiceURI: string) {
   try { speechEngine()?.getVoices(); } catch {}
   // Solo las tres frases de la voz elegida: precargar las de todas serian 27 descargas.
   const voice = findReaderVoice(voiceURI);
-  if (!voice) return;
-  try {
-    context ||= new AudioContext();
-    for (const [allowed, direction] of [[true, 'entry'], [true, 'exit'], [false, 'entry']] as const)
-      void buffer(readerVoiceSound(voice.id, allowed, direction)).catch(() => {});
-  } catch {
-    /* Audio is optional. */
-  }
+  const uploaded = uploadedVoice(voiceURI);
+  if (!voice && !uploaded) return;
+  const prepare = () => {
+    try {
+      context ||= new AudioContext();
+      const entry = voiceCatalogEntry(voiceURI, cachedSoundCatalog());
+      for (const [allowed, direction] of [[true, 'entry'], [true, 'exit'], [false, 'entry']] as const)
+        void buffer(
+          voice ? readerVoiceSound(voice.id, allowed, direction) : uploadedVoiceSound(uploaded!, allowed, direction, entry?.moments),
+        ).catch(() => {});
+    } catch {
+      /* Audio is optional. */
+    }
+  };
+  // Una voz subida necesita antes el catalogo: de el sale si tiene audio de salida propio.
+  if (uploaded) void loadSoundCatalog().then(prepare).catch(() => {});
+  else prepare();
 }
 
 export function prepareAudio() {
@@ -139,6 +154,8 @@ export function prepareAudio() {
     // Start loading voices during the user's interaction, before a scan completes.
     speechEngine()?.getVoices();
   } catch {}
+  // Saber que audios reemplazo el superadministrador antes del primer acceso, no durante.
+  void loadSoundCatalog().catch(() => {});
   try {
     context ||= new AudioContext();
     if (context.state === 'suspended') void context.resume().catch(() => {});
@@ -154,6 +171,13 @@ function playBuffer(decoded: AudioBuffer) {
   playing.connect(context.destination);
   playing.start();
   return true;
+}
+/**
+ * Olvida los audios ya bajados. El panel lo llama tras reemplazar uno: la direccion no cambia,
+ * asi que sin esto seguiria sonando la toma anterior hasta recargar la pagina.
+ */
+export function forgetSoundBuffers() {
+  buffers.clear();
 }
 export function stopFeedback() {
   ++sequence;
@@ -180,7 +204,17 @@ export async function accessFeedback(
   try {
     const options = normalizeVoiceSettings(settings);
     const readerVoice = findReaderVoice(options.voiceURI);
-    if (readerVoice) {
+    const uploaded = uploadedVoice(options.voiceURI);
+    if (uploaded) {
+      try {
+        // El catalogo dice si esta voz trae audio de salida propio o repite el de entrada.
+        const entry = voiceCatalogEntry(options.voiceURI, cachedSoundCatalog() ?? (await loadSoundCatalog()));
+        const decoded = await buffer(uploadedVoiceSound(uploaded, allowed, direction, entry?.moments));
+        if (current === sequence && playBuffer(decoded)) return 'recorded';
+      } catch {
+        // Si la voz subida ya no esta en el servidor queda el tono de confirmacion de siempre.
+      }
+    } else if (readerVoice) {
       try {
         const decoded = await buffer(readerVoiceSound(readerVoice.id, allowed, direction));
         if (current === sequence && playBuffer(decoded)) return 'recorded';

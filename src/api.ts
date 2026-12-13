@@ -158,6 +158,28 @@ export function uploadInstaller<T>(path: string, file: File, onProgress: (fracti
     request.send(file);
   });
 }
+/**
+ * Un aviso de acceso pesa unos pocos cientos de KB: se manda tal cual, con su tipo, y el servidor
+ * comprueba el contenido antes de publicarlo.
+ */
+export async function uploadSound<T>(path: string, file: File): Promise<T> {
+  const revision = sessionRevision;
+  const generation = getPlatformGeneration();
+  const response = await platformFetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-Requested-With': 'GymPASS' },
+    body: file,
+    signal: AbortSignal.timeout(120000),
+  });
+  const data = await response.json().catch(() => null);
+  assertPlatformGeneration(generation);
+  if (!response.ok) {
+    if (response.status === 401) expireSession(revision);
+    throw new HttpError(response.status, data?.error || 'No se pudo subir el audio.');
+  }
+  if (!data) throw new NetworkError('El servidor no confirmó la subida.');
+  return data as T;
+}
 export async function upload(path: string, file: Blob) {
   const revision = sessionRevision;
   const generation = getPlatformGeneration();

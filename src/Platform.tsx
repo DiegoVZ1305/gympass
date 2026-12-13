@@ -7,6 +7,9 @@ import {
   Download,
   FileCheck2,
   History,
+  Home,
+  Group,
+  Fingerprint,
   LogOut,
   Megaphone,
   Plus,
@@ -16,6 +19,7 @@ import {
   ShieldCheck,
   Trash2,
   Users,
+  Volume2,
   Wallet,
   HardDrive,
   Pencil,
@@ -41,6 +45,11 @@ const PlatformBilling = lazy(() => import('./PlatformBilling'));
 const PlatformTerms = lazy(() => import('./PlatformTerms'));
 const PlatformMemberCharts = lazy(() => import('./PlatformMemberCharts'));
 const PlatformInstallers = lazy(() => import('./PlatformInstallers'));
+const PlatformSounds = lazy(() => import('./PlatformSounds'));
+const PlatformOverview = lazy(() => import('./PlatformOverview'));
+const PlatformAccounts = lazy(() => import('./PlatformAccounts'));
+const PlatformSessions = lazy(() => import('./PlatformSessions'));
+const PlatformHealth = lazy(() => import('./PlatformHealth'));
 const PlatformBillingSummary = lazy(() =>
   import('./PlatformBilling').then((module) => ({ default: module.PlatformBillingSummary })),
 );
@@ -53,12 +62,16 @@ type CentralUser = { id: string; email: string; name: string; global_role: 'supe
  * que este abierta.
  */
 const sections = [
+  { id: 'resumen', label: 'Resumen', icon: Home, title: 'Resumen de la plataforma', hint: 'Las cifras de todos los gimnasios y lo que pide atención.' },
   { id: 'gimnasios', label: 'Gimnasios', icon: Building2, title: 'Gimnasios', hint: 'Administra accesos, usuarios y soporte de la plataforma.' },
   { id: 'socios', label: 'Socios', icon: Users, title: 'Socios por gimnasio', hint: 'Cuántas personas activas tiene cada gimnasio.' },
   { id: 'mensualidades', label: 'Mensualidades', icon: Wallet, title: 'Mensualidades', hint: 'Lo cobrado y lo pendiente de cada gimnasio.' },
   { id: 'instaladores', label: 'Instaladores', icon: Download, title: 'Instaladores', hint: 'Las versiones que la página ofrece descargar.' },
+  { id: 'sonidos', label: 'Sonidos', icon: Volume2, title: 'Sonidos y voces de acceso', hint: 'Las voces y los audios que suenan en el lector de cada gimnasio.' },
   { id: 'avisos', label: 'Avisos', icon: Megaphone, title: 'Avisos a los gimnasios', hint: 'Mensajes que aparecen en la campana de cada gimnasio.' },
-  { id: 'mantenimiento', label: 'Mantenimiento', icon: History, title: 'Mantenimiento', hint: 'Copias de la plataforma y registro de actividad.' },
+  { id: 'cuentas', label: 'Cuentas', icon: Group, title: 'Cuentas centrales', hint: 'Quién puede entrar a la plataforma y a qué gimnasios.' },
+  { id: 'sesiones', label: 'Sesiones', icon: Fingerprint, title: 'Sesiones abiertas', hint: 'Qué equipos están dentro ahora mismo.' },
+  { id: 'mantenimiento', label: 'Mantenimiento', icon: History, title: 'Mantenimiento', hint: 'Copias de la plataforma, salud del servidor y registro de actividad.' },
 ] as const;
 type Section = (typeof sections)[number]['id'];
 
@@ -172,6 +185,8 @@ export default function Platform() {
   const [existingAccount, setExistingAccount] = useState(false);
   const [scope, setScope] = useState<'active' | 'archived' | 'deleted'>('active');
   const [busyGym, setBusyGym] = useState('');
+  // La lista de gimnasios sigue siendo la portada: es a lo que se entra a trabajar. El resumen
+  // queda primero en la barra, a un clic, y no cuesta una lectura de todas las bases al entrar.
   const [section, setSection] = useState<Section>('gimnasios');
   const [billingLocked, setBillingLocked] = useState(false);
   const billingPending = useRef(false);
@@ -684,6 +699,18 @@ export default function Platform() {
           <PlatformBillingSummary onOpen={(gym) => setEditor({ kind: 'billing', gym })} />
         )}
         {superadmin && section === 'instaladores' && <PlatformInstallers />}
+        {superadmin && section === 'sonidos' && <PlatformSounds />}
+        {superadmin && section === 'resumen' && (
+          <PlatformOverview
+            onSection={(next) => {
+              setNotice('');
+              setError('');
+              if (sections.some((item) => item.id === next)) setSection(next as Section);
+            }}
+          />
+        )}
+        {superadmin && section === 'cuentas' && <PlatformAccounts currentUserId={status.user.id} />}
+        {superadmin && section === 'sesiones' && <PlatformSessions />}
         {superadmin && section === 'avisos' && (
           <section className="panel padded">
             <p>
@@ -693,6 +720,7 @@ export default function Platform() {
             <PlatformAnnouncements gyms={status.gyms.map((gym) => ({ id: gym.id, name: gym.name }))} />
           </section>
         )}
+        {superadmin && section === 'mantenimiento' && <PlatformHealth />}
         {superadmin && section === 'mantenimiento' && (
           <section className="panel padded platform-maintenance">
             <h2>Actividad de la plataforma</h2>

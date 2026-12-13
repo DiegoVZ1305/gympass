@@ -15,10 +15,13 @@ test('Sonidos ofrece exactamente voz con nombre, grabaciones y beeps y guarda al
   let tree = h.render(Sounds);
   const picker = () => findElement(tree, e => e.type === 'Field' && e.props.label === 'Tipo de aviso').props.children;
   // Arriba: voz del dispositivo, el grupo de voces grabadas, las grabaciones propias y los beeps.
-  assert.deepEqual(
-    Array.from(picker().props.children, (e: any) => (e.type === 'optgroup' ? e.props.label : e.props.value)),
-    ['', 'Voces grabadas del lector', recordedAccessVoice, 'tone:beep'],
-  );
+  // Sin catálogo del servidor no hay grupo de voces subidas: esas opciones quedan en `false`.
+  const opciones = () =>
+    Array.from(
+      (picker().props.children as any[]).filter(Boolean),
+      (e: any) => (e.type === 'optgroup' ? e.props.label : e.props.value),
+    );
+  assert.deepEqual(opciones(), ['', 'Voces grabadas del lector', recordedAccessVoice, 'tone:beep']);
   const grabadas = findElement(tree, e => e.type === 'optgroup');
   assert.deepEqual(
     Array.from(grabadas.props.children, (e: any) => e.props.value),

@@ -216,6 +216,11 @@ function platformFixture(t: test.TestContext, initial: any, memberCounts: Record
     './PlatformTerms': { default: 'PlatformTerms' },
     './PlatformMemberCharts': { default: 'PlatformMemberCharts' },
     './PlatformInstallers': { default: 'PlatformInstallers' },
+    './PlatformSounds': { default: 'PlatformSounds' },
+    './PlatformOverview': { default: 'PlatformOverview' },
+    './PlatformAccounts': { default: 'PlatformAccounts' },
+    './PlatformSessions': { default: 'PlatformSessions' },
+    './PlatformHealth': { default: 'PlatformHealth' },
     './PlatformBilling': { default: 'PlatformBilling', PlatformBillingSummary: 'PlatformBillingSummary' },
     './styles/platform.css': {},
     './platform-context': {

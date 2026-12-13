@@ -1,5 +1,32 @@
 # Cambios
 
+# Sin publicar
+
+### Sonidos y voces desde el superadministrador
+
+- Sección **Sonidos**: sube voces nuevas para el lector sin recompilar. Cada voz lleva su nombre, si es de mujer o de hombre, y sus audios de entrada, salida y acceso denegado. El de salida es opcional: sin él, la salida se anuncia con el aviso de entrada, que es lo que hace falta en una puerta de una sola vía.
+- Las voces subidas aparecen en «Avisos de acceso» de cada gimnasio junto a las nueve que vienen con la aplicación. Se puede marcar una como predeterminada: es la que toma un equipo recién instalado mientras nadie elija otra cosa.
+- Los beeps y las dos grabaciones genéricas también se pueden reemplazar, y restaurar el original es un botón. No hay que tocar `public/sounds` ni volver a compilar.
+- Los audios viven en el directorio de datos, fuera de `dist/`, así que un despliegue no los borra, y la ficha va en la base central, así que entra en la copia de seguridad. Se comprueba el contenido del archivo, no su extensión: un ejecutable renombrado a `.mp3` se rechaza antes de publicarse.
+- El lector pregunta una sola vez qué hay subido. La copia de escritorio no puede salir a otro dominio, así que su propio servidor trae los audios del central y los sirve como propios, guardados en memoria: se siguen oyendo aunque se corte la conexión. En modo local independiente, y en la copia del teléfono, se usan las voces del código en vez de quedarse mudo.
+
+### Resumen de la plataforma
+
+- Sección **Resumen**: gimnasios por estado, socios en total, accesos de la semana, lo cobrado y lo pendiente del mes, sesiones abiertas y cuentas centrales, en una sola pantalla.
+- «Lo que pide atención» junta los pendientes que antes había que ir a buscar sección por sección: términos sin aceptar, mensualidades sin fijar, gimnasios en uso exclusivo, bases que no se pudieron leer, instaladores sin publicar y copias que faltan. Cada línea lleva al sitio donde se arregla.
+- «Gimnasios sin movimiento» lista los que están en servicio pero llevan catorce días sin registrar un acceso: suele ser un lector apagado.
+
+### Cuentas centrales y sesiones
+
+- Sección **Cuentas**: todas las cuentas que pueden iniciar sesión, con los gimnasios a los que entra cada una. Antes solo se veían gimnasio por gimnasio, y un superadministrador no salía en ninguna lista.
+- Se crean cuentas, se desactivan y se nombra o se quita el superadministrador. Nadie se desactiva ni se degrada a sí mismo, y la plataforma nunca se queda sin un superadministrador activo que pueda entrar.
+- Desactivar una cuenta o cambiarle la contraseña cierra en el acto las sesiones que tuviera abiertas.
+- Sección **Sesiones**: qué equipos están dentro ahora mismo —panel, celular, lector en modo recepción y soporte—, desde cuándo y hasta cuándo, con la opción de cerrar una. La propia no: para eso está «Cerrar sesión».
+
+### Salud del servidor
+
+- Dentro de Mantenimiento: disco libre y ocupado, memoria, tiempo encendido, pantallas conectadas y qué ocupa el directorio de datos, desglosado entre bases de gimnasios, copias, instaladores y audios.
+- Las bases se listan de mayor a menor tamaño. Conviene mirarlo antes de subir un instalador o lanzar una copia, que es justo cuando el disco se queda corto.
 # 6.0.0
 
 ### Las descargas salen del propio dominio

@@ -1,0 +1,146 @@
+.platform-sounds {
+  padding: 20px;
+  min-width: 0;
+}
+.sounds-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sounds-heading h2 {
+  margin: 0;
+}
+.sounds-heading p {
+  margin: 6px 0 0;
+  max-width: 70ch;
+}
+.sounds-subtitulo {
+  margin: 24px 0 12px;
+  font-size: 15px;
+}
+.sounds-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+}
+.sound-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+}
+/* Una voz a la que le falta un audio no se ofrece todavia: el borde lo dice sin leer. */
+.sound-card.incompleta {
+  border-style: dashed;
+}
+.sound-card header h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+}
+.sound-card header p,
+.sound-effect p {
+  margin: 4px 0 0;
+}
+.sound-gender,
+.sound-default {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+}
+.sound-default {
+  color: var(--brand-base);
+  border-color: var(--brand-base);
+}
+.sound-warning {
+  margin: 0;
+}
+.sound-clips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sound-clips li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.sound-clips li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.sound-clips li > div:first-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sound-clip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sound-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.sounds-default-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 0;
+}
+.sounds-effects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+  margin: 12px 0 0;
+}
+.sound-effect {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.sound-effect.reemplazado {
+  border-color: var(--brand-base);
+}
+.sound-effect h4 {
+  margin: 0;
+  font-size: 14px;
+}
+.sound-effect .sound-clip-actions {
+  margin-top: auto;
+}
+.sounds-note {
+  margin: 20px 0 0;
+  max-width: 80ch;
+}
