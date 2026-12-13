@@ -119,6 +119,8 @@ export function createRealtime(server: Server, store: PlatformStore, publicOrigi
     revalidate() {
       for (const client of clients) authorized(client);
     },
+    /** Cuantas pantallas estan escuchando cambios ahora mismo: lo pide el informe de salud. */
+    clients: () => clients.size,
     close() {
       closed = true;
       clearInterval(heartbeat);

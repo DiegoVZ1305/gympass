@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { ApiError } from '../lib/service.ts';
 import { passwordHash, verifyPassword, sessionSeconds } from './auth.ts';
+import { initializeAccessSounds } from './access-sounds.ts';
 import { initializeBilling, PlatformBilling, recordBillingActivity } from './platform-billing.ts';
 
 export type PlatformUser = {
@@ -178,8 +179,12 @@ export class PlatformStore {
     ])
       if (!gymColumns.has(column)) this.raw.exec(`ALTER TABLE gyms ADD COLUMN ${column} ${definition}`);
     initializeBilling(this.raw);
+    initializeAccessSounds(this.raw);
     if (!(this.raw.prepare('PRAGMA table_info(platform_sessions)').all() as Row[]).some(c => c.name === 'kiosk_gym_id'))
       this.raw.exec('ALTER TABLE platform_sessions ADD COLUMN kiosk_gym_id TEXT REFERENCES gyms(id)');
+    // Sin esto el panel de sesiones no puede decir desde cuándo está abierta cada una.
+    if (!(this.raw.prepare('PRAGMA table_info(platform_sessions)').all() as Row[]).some(c => c.name === 'created_at'))
+      this.raw.exec('ALTER TABLE platform_sessions ADD COLUMN created_at INTEGER');
     this.billing = new PlatformBilling(this);
   }
 
@@ -262,7 +267,7 @@ export class PlatformStore {
     const value = (gymId ? 'm_' : '') + token(),
       id = randomUUID();
     this.raw
-      .prepare('INSERT INTO platform_sessions(id,token_hash,user_id,kind,gym_id,expires_at) VALUES(?,?,?,?,?,?)')
+      .prepare('INSERT INTO platform_sessions(id,token_hash,user_id,kind,gym_id,expires_at,created_at) VALUES(?,?,?,?,?,?,?)')
       .run(
         id,
         secretHash(value),
@@ -270,6 +275,7 @@ export class PlatformStore {
         gymId ? 'mobile' : 'web',
         gymId ?? null,
         Date.now() + sessionSeconds(remember) * 1000,
+        Date.now(),
       );
     this.audit(user.id, gymId ? 'session.mobile_login' : 'session.login', gymId);
     return { token: value, session: { id, user, ...(gymId ? { mobileGymId: gymId } : {}) } as PlatformSession };
@@ -1346,6 +1352,180 @@ export class PlatformStore {
       }
       return this.gymTerms(actor, gymId);
     });
+  }
+
+  /**
+   * Las cuentas centrales, con los gimnasios a los que entra cada una. Es la vista que faltaba:
+   * hasta ahora los usuarios solo se veian gimnasio por gimnasio, y una cuenta con acceso a
+   * varios no se distinguia de una recien invitada.
+   */
+  listAccounts(user: PlatformUser) {
+    this.superadmin(user);
+    const gyms = this.raw
+      .prepare(
+        'SELECT m.user_id,m.role,m.active,g.id,g.name FROM gym_memberships m JOIN gyms g ON g.id=m.gym_id ORDER BY g.name',
+      )
+      .all() as Row[];
+    const sessions = this.raw
+      .prepare('SELECT user_id,COUNT(*) n FROM platform_sessions WHERE expires_at>? AND revoked_at IS NULL GROUP BY user_id')
+      .all(Date.now()) as Row[];
+    const open = new Map(sessions.map((row) => [String(row.user_id), Number(row.n)]));
+    return (this.raw.prepare('SELECT * FROM platform_users ORDER BY name,email').all() as Row[]).map((row) => ({
+      id: row.id as string,
+      email: row.email as string,
+      name: row.name as string,
+      global_role: row.global_role as 'superadmin' | 'user',
+      active: Boolean(row.active),
+      created_at: Number(row.created_at),
+      open_sessions: open.get(String(row.id)) ?? 0,
+      gyms: gyms
+        .filter((entry) => entry.user_id === row.id)
+        .map((entry) => ({ id: entry.id as string, name: entry.name as string, role: entry.role as string, active: Boolean(entry.active) })),
+    }));
+  }
+
+  /** Cuantos superadministradores activos quedarian si se tocara esta cuenta. */
+  private remainingSuperadmins(exceptUserId: string) {
+    return Number(
+      (
+        this.raw
+          .prepare("SELECT COUNT(*) n FROM platform_users WHERE global_role='superadmin' AND active=1 AND id<>?")
+          .get(exceptUserId) as Row
+      ).n,
+    );
+  }
+
+  async createAccount(user: PlatformUser, input: { name: string; email: string; password: string; superadmin?: boolean }) {
+    const actor = this.superadmin(user);
+    const name = String(input.name ?? '').trim();
+    if (!name || name.length > 120) throw new ApiError(400, 'El nombre es obligatorio y admite hasta 120 caracteres.');
+    const email = String(input.email ?? '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 160) throw new ApiError(400, 'El correo no es válido.');
+    memberPassword(input.password);
+    if (this.raw.prepare('SELECT 1 FROM platform_users WHERE email=?').get(email))
+      throw new ApiError(409, 'Ya hay una cuenta con ese correo.');
+    const hashed = await passwordHash(input.password);
+    const id = randomUUID();
+    this.raw
+      .prepare('INSERT INTO platform_users(id,email,name,password_hash,global_role,created_at) VALUES(?,?,?,?,?,?)')
+      .run(id, email, name, hashed, input.superadmin ? 'superadmin' : 'user', Date.now());
+    this.audit(actor.id, 'account.created', undefined, email);
+    return this.listAccounts(actor).find((account) => account.id === id)!;
+  }
+
+  /**
+   * Activa, desactiva o cambia el rol global de una cuenta. Nadie se desactiva ni se degrada a si
+   * mismo, y la plataforma nunca se queda sin un superadministrador activo que pueda entrar.
+   */
+  updateAccount(user: PlatformUser, userId: string, input: { name?: unknown; active?: unknown; superadmin?: unknown }) {
+    const actor = this.superadmin(user);
+    const row = this.raw.prepare('SELECT * FROM platform_users WHERE id=?').get(userId) as Row | undefined;
+    if (!row) throw new ApiError(404, 'Esa cuenta no existe.');
+    const name = typeof input.name === 'string' ? input.name.trim() : String(row.name);
+    if (!name || name.length > 120) throw new ApiError(400, 'El nombre es obligatorio y admite hasta 120 caracteres.');
+    const active = typeof input.active === 'boolean' ? input.active : Boolean(row.active);
+    const superadmin = typeof input.superadmin === 'boolean' ? input.superadmin : row.global_role === 'superadmin';
+    if (userId === actor.id && (!active || !superadmin))
+      throw new ApiError(409, 'No puedes quitarte a ti mismo el superadministrador ni desactivar tu cuenta. Pídeselo a otra cuenta central.');
+    if (row.global_role === 'superadmin' && Boolean(row.active) && (!active || !superadmin) && !this.remainingSuperadmins(userId))
+      throw new ApiError(409, 'Es el único superadministrador activo. Nombra a otro antes de cambiar esta cuenta.');
+    return this.transaction(() => {
+      this.raw
+        .prepare('UPDATE platform_users SET name=?,active=?,global_role=? WHERE id=?')
+        .run(name, active ? 1 : 0, superadmin ? 'superadmin' : 'user', userId);
+      // Una cuenta desactivada no debe seguir dentro con la sesion que ya tenia abierta.
+      if (!active) this.raw.prepare('UPDATE platform_sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL').run(Date.now(), userId);
+      this.audit(actor.id, 'account.updated', undefined, String(row.email));
+      return this.listAccounts(actor).find((account) => account.id === userId)!;
+    });
+  }
+
+  async setAccountPassword(user: PlatformUser, userId: string, password: string, currentToken?: string) {
+    const actor = this.superadmin(user);
+    const row = this.raw.prepare('SELECT * FROM platform_users WHERE id=?').get(userId) as Row | undefined;
+    if (!row) throw new ApiError(404, 'Esa cuenta no existe.');
+    memberPassword(password);
+    const hashed = await passwordHash(password);
+    this.raw.prepare('UPDATE platform_users SET password_hash=? WHERE id=?').run(hashed, userId);
+    // Las sesiones abiertas con la contrasena vieja se cierran, menos la de quien hace el cambio.
+    const current = currentToken ? this.authenticateSync(currentToken) : null;
+    this.raw
+      .prepare('UPDATE platform_sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL AND id<>?')
+      .run(Date.now(), userId, current?.id ?? '');
+    this.audit(actor.id, 'account.password_changed', undefined, String(row.email));
+  }
+
+  /**
+   * Las sesiones abiertas: panel, celular, lector en modo recepcion y soporte. Sirve para ver
+   * quien esta dentro ahora mismo y para cerrar una sesion que quedo abierta en un equipo ajeno.
+   */
+  listSessions(user: PlatformUser, currentToken?: string) {
+    this.superadmin(user);
+    const now = Date.now();
+    const current = currentToken ? this.authenticateSync(currentToken) : null;
+    const support = new Map(
+      (
+        this.raw
+          .prepare('SELECT session_id,reason,gym_id,created_at,expires_at FROM support_sessions WHERE revoked_at IS NULL AND expires_at>?')
+          .all(now) as Row[]
+      ).map((row) => [String(row.session_id), row]),
+    );
+    return (
+      this.raw
+        .prepare(
+          'SELECT s.*,u.name AS user_name,u.email AS user_email,u.global_role,g.name AS gym_name,k.name AS kiosk_gym_name' +
+            ' FROM platform_sessions s JOIN platform_users u ON u.id=s.user_id' +
+            ' LEFT JOIN gyms g ON g.id=s.gym_id LEFT JOIN gyms k ON k.id=s.kiosk_gym_id' +
+            ' WHERE s.expires_at>? AND s.revoked_at IS NULL ORDER BY s.created_at DESC,s.id DESC LIMIT 500',
+        )
+        .all(now) as Row[]
+    ).map((row) => {
+      const grant = support.get(String(row.id));
+      return {
+        id: row.id as string,
+        user_name: row.user_name as string,
+        user_email: row.user_email as string,
+        global_role: row.global_role as 'superadmin' | 'user',
+        kind: row.kiosk_gym_id ? ('kiosk' as const) : grant ? ('support' as const) : (row.kind as 'web' | 'mobile'),
+        gym_name: String(row.kiosk_gym_name ?? row.gym_name ?? (grant ? this.getGym(String(grant.gym_id))?.name ?? '' : '')),
+        support_reason: grant ? String(grant.reason) : '',
+        created_at: row.created_at === null || row.created_at === undefined ? null : Number(row.created_at),
+        expires_at: Number(row.expires_at),
+        current: current?.id === row.id,
+      };
+    });
+  }
+
+  /** Cierra una sesión desde el panel. La propia no: para eso está «Cerrar sesión». */
+  revokeSession(user: PlatformUser, sessionId: string, currentToken?: string) {
+    const actor = this.superadmin(user);
+    const current = currentToken ? this.authenticateSync(currentToken) : null;
+    if (current?.id === sessionId) throw new ApiError(409, 'Esta es tu propia sesión: ciérrala con «Cerrar sesión».');
+    const row = this.raw.prepare('SELECT user_id FROM platform_sessions WHERE id=? AND revoked_at IS NULL').get(sessionId) as Row | undefined;
+    if (!row) throw new ApiError(404, 'Esa sesión ya no está abierta.');
+    return this.transaction(() => {
+      this.raw.prepare('UPDATE platform_sessions SET revoked_at=? WHERE id=?').run(Date.now(), sessionId);
+      this.raw.prepare('UPDATE support_sessions SET revoked_at=? WHERE session_id=? AND revoked_at IS NULL').run(Date.now(), sessionId);
+      this.audit(actor.id, 'session.revoked', undefined, String(row.user_id));
+      return { ok: true };
+    });
+  }
+
+  /** Lo que el resumen necesita de la base central: cuentas, sesiones y avisos vigentes. */
+  centralCounts(at = Date.now()) {
+    const one = (sql: string, ...parameters: unknown[]) =>
+      Number((this.raw.prepare(sql).get(...(parameters as any[])) as Row).n);
+    return {
+      accounts: one('SELECT COUNT(*) n FROM platform_users WHERE active=1'),
+      superadmins: one("SELECT COUNT(*) n FROM platform_users WHERE active=1 AND global_role='superadmin'"),
+      inactive_accounts: one('SELECT COUNT(*) n FROM platform_users WHERE active=0'),
+      sessions: one('SELECT COUNT(*) n FROM platform_sessions WHERE expires_at>? AND revoked_at IS NULL', at),
+      kiosks: one('SELECT COUNT(*) n FROM platform_sessions WHERE expires_at>? AND revoked_at IS NULL AND kiosk_gym_id IS NOT NULL', at),
+      support: one('SELECT COUNT(*) n FROM support_sessions WHERE revoked_at IS NULL AND expires_at>?', at),
+      announcements: one('SELECT COUNT(*) n FROM announcements WHERE revoked_at IS NULL AND (expires_at IS NULL OR expires_at>?)', at),
+      pending_invitations: one('SELECT COUNT(*) n FROM invitations WHERE consumed_at IS NULL AND expires_at>?', at),
+      local_locks: one('SELECT COUNT(*) n FROM gym_local_locks'),
+    };
   }
 
   audit(userId: string, action: string, gymId?: string, entityId?: string): void {

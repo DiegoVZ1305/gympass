@@ -1,4 +1,9 @@
 import { parentPort, workerData } from 'node:worker_threads';
-import { readGymMemberCounts } from './gym-member-counts.ts';
+import { readGymMemberCounts, readGymSnapshots } from './gym-member-counts.ts';
 
-parentPort.postMessage(readGymMemberCounts(workerData.root, workerData.ids));
+// El mismo hilo sirve los dos trabajos de solo lectura: los totales de socios y el resumen.
+parentPort.postMessage(
+  workerData.job === 'snapshots'
+    ? readGymSnapshots(workerData.root, workerData.ids)
+    : readGymMemberCounts(workerData.root, workerData.ids),
+);

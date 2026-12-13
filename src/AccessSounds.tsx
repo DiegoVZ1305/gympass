@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
-import { accessVoiceMode, beepAccessVoice, findReaderVoice, readerVoiceId, readerVoices, recordedAccessVoice, voiceRateLimits } from '../lib/access-feedback';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  accessVoiceMode, beepAccessVoice, emptySoundCatalog, findReaderVoice, readerVoiceId, readerVoices,
+  recordedAccessVoice, uploadedVoice, uploadedVoiceId, voiceCatalogEntry, voiceRateLimits,
+} from '../lib/access-feedback';
 import { Field } from './ui';
 import { usePreferences, updatePreferences, type Preferences } from './preferences';
 import { accessFeedback, prepareAccessVoice, prepareAudio, stopFeedback } from './feedback';
+import { cachedSoundCatalog, subscribeSoundCatalog } from './sound-catalog';
 import './styles/appearance.css';
 
 /** Avisos de entrada y salida: audios, voces y vibración de este dispositivo. */
@@ -23,12 +27,21 @@ export default function AccessSounds() {
     };
   }, []);
 
+  // Las voces que subió el superadministrador llegan del servidor; sin él quedan las del código.
+  const catalog = useSyncExternalStore(subscribeSoundCatalog, () => cachedSoundCatalog() ?? emptySoundCatalog, () => emptySoundCatalog);
   const mode = accessVoiceMode(draft.voiceURI);
   const recorded = mode === recordedAccessVoice;
   const beep = mode === beepAccessVoice;
   const reader = findReaderVoice(mode);
-  const named = !recorded && !beep && !reader;
-  const voiceHint = reader
+  const uploaded = voiceCatalogEntry(mode, catalog);
+  // Una voz subida que el superadministrador retiró: la preferencia sigue guardada y hay que avisar.
+  const missing = !!uploadedVoice(mode) && !uploaded;
+  const named = !recorded && !beep && !reader && !uploadedVoice(mode);
+  const voiceHint = uploaded
+    ? `${uploaded.name} dice «Entrada permitida», «Salida permitida» o «Acceso denegado»${uploaded.moments.includes('salida') ? '' : ' (la salida se anuncia con el aviso de entrada)'}. La subió el administrador de GymPASS y no nombra al socio.`
+    : missing
+    ? 'Esa voz ya no está en el servidor: el lector suena con el beep de confirmación hasta que elijas otro aviso.'
+    : reader
     ? `${reader.name} dice «Entrada permitida», «Salida permitida» o «Acceso denegado». Suena igual en cualquier equipo y no nombra al socio.`
     : recorded
     ? 'Tus grabaciones: «Acceso permitido» cuando el código es válido y «Acceso denegado» cuando no lo es o está vencido. Se reproducen sin añadir nombres.'
@@ -110,6 +123,16 @@ export default function AccessSounds() {
                   </option>
                 ))}
               </optgroup>
+              {catalog.voices.length > 0 && (
+                <optgroup label="Voces añadidas por GymPASS">
+                  {catalog.voices.map((voice) => (
+                    <option key={voice.id} value={uploadedVoiceId(voice.id)}>
+                      {voice.name} ({voice.gender === 'female' ? 'mujer' : 'hombre'})
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {missing && <option value={mode}>Voz retirada del servidor</option>}
               <option value={recordedAccessVoice}>Audios de acceso permitido y denegado</option>
               <option value={beepAccessVoice}>Beeps: correcto y denegado</option>
             </select>
@@ -122,7 +145,7 @@ export default function AccessSounds() {
           </Field>}
         </div>
         <div className="voice-preview-actions">
-          {!named && !reader ? (
+          {!named && !reader && !uploaded ? (
             <>
               <button type="button" className="btn secondary" disabled={testing} onClick={() => void preview('entry')}>Probar acceso permitido</button>
               <button type="button" className="btn secondary" disabled={testing} onClick={() => void preview('entry', false)}>Probar acceso denegado</button>

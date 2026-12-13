@@ -1,0 +1,99 @@
+.platform-accounts {
+  padding: 20px;
+  min-width: 0;
+}
+.accounts-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.accounts-heading h2 {
+  margin: 0;
+}
+.accounts-heading p {
+  margin: 6px 0 0;
+  max-width: 70ch;
+}
+.accounts-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+}
+.account-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+}
+/* Una cuenta desactivada sigue en la lista, pero no debe confundirse con una que entra. */
+.account-card.inactiva {
+  border-style: dashed;
+  opacity: 0.75;
+}
+.account-card header h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+}
+.account-card header p {
+  margin: 4px 0 0;
+}
+.account-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+}
+.account-chip.superadmin {
+  color: var(--brand-base);
+  border-color: var(--brand-base);
+}
+.account-gyms {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+}
+.account-gyms svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--brand-base);
+}
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.account-superadmin {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 60ch;
+}
+.accounts-note {
+  margin: 20px 0 0;
+  max-width: 80ch;
+}
+.session-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}

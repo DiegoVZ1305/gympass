@@ -18,10 +18,12 @@ const key = 'gympass.preferences';
 const preferencesVersion = 5;
 let user = '';
 const listeners = new Set<() => void>();
+let voiceChosen = false;
 function load(): Preferences {
   const defaults: Preferences = { theme: 'light', density: 'comfortable', accent: defaultAccent, sound: false, vibration: false, ...defaultVoiceSettings, voiceURI: recordedAccessVoice };
   try {
     const saved = JSON.parse(localStorage.getItem(key) || '{}') || {};
+    voiceChosen = typeof saved.voiceURI === 'string';
     const theme =
       saved.theme === 'system'
         ? globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches
@@ -45,6 +47,19 @@ function load(): Preferences {
   }
 }
 let preferences = load();
+/**
+ * Si este navegador ya eligió un aviso de acceso alguna vez. Mientras no lo haya hecho, la voz
+ * predeterminada que fijó el superadministrador puede ocupar su sitio; en cuanto alguien elige,
+ * manda su elección y el servidor deja de cambiarla.
+ */
+export function adoptDefaultVoice(voiceURI: string) {
+  if (voiceChosen || !voiceURI) return;
+  const mode = accessVoiceMode(voiceURI);
+  if (!mode || mode === preferences.voiceURI) return;
+  preferences = { ...preferences, voiceURI: mode };
+  applyPreferences();
+  listeners.forEach((listener) => listener());
+}
 let gym: { id: string; save?: (change: Partial<GymAppearance>) => Promise<void> } | null = null;
 let gymGeneration = 0;
 export function setGymAppearance(settings: Settings | null, id = '', save?: (change: Partial<GymAppearance>) => Promise<void>) {
@@ -105,6 +120,7 @@ export function updatePreferences(change: Partial<Preferences>) {
     voiceGender: 'auto',
     accent: normalizeAccent(change.accent ?? preferences.accent),
   };
+  if (change.voiceURI !== undefined) voiceChosen = true;
   let stored = true;
   try {
     localStorage.setItem(

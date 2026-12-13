@@ -20,11 +20,112 @@ export const beepAccessVoice = 'tone:beep';
 export function accessVoiceMode(value: unknown) {
   if (value === recordedAccessVoice) return recordedAccessVoice;
   if (value === beepAccessVoice) return beepAccessVoice;
-  // Una voz grabada se guarda tal cual; cualquier otra cosa cae en la voz del dispositivo.
+  // Una voz grabada o subida se guarda tal cual; cualquier otra cosa cae en la voz del dispositivo.
+  if (uploadedVoice(value)) return value as string;
   return findReaderVoice(value) ? (value as string) : '';
 }
 export function recordedAccessSound(allowed: boolean) {
   return allowed ? 'allowed-recorded' : 'denied-recorded';
+}
+
+/**
+ * Los tres momentos que distingue el lector. Cada voz, venga con la aplicacion o la haya subido el
+ * superadministrador, trae un audio por momento.
+ */
+export const soundMoments = ['entrada', 'salida', 'denegado'] as const;
+export type SoundMoment = (typeof soundMoments)[number];
+export const soundMomentLabels: Record<SoundMoment, string> = {
+  entrada: 'Entrada permitida',
+  salida: 'Salida permitida',
+  denegado: 'Acceso denegado',
+};
+export function soundMoment(allowed: boolean, direction: string): SoundMoment {
+  return !allowed ? 'denegado' : direction === 'exit' ? 'salida' : 'entrada';
+}
+
+/**
+ * Los audios que vienen en la aplicacion y que el superadministrador puede reemplazar sin
+ * recompilar: los beeps y las dos grabaciones genericas. El id es el mismo nombre del archivo
+ * de `public/sounds`, asi que reemplazar uno no cambia ninguna llamada.
+ */
+export const replaceableSounds = [
+  { id: 'entry', label: 'Beep de entrada' },
+  { id: 'exit', label: 'Beep de salida' },
+  { id: 'denied', label: 'Beep de acceso denegado' },
+  { id: 'allowed-recorded', label: 'Grabacion de acceso permitido' },
+  { id: 'denied-recorded', label: 'Grabacion de acceso denegado' },
+] as const;
+export const replaceableSoundIds: readonly string[] = replaceableSounds.map((sound) => sound.id);
+/** El unico momento de un audio suelto: no distingue entrada de salida. */
+export const singleMoment = 'unico';
+
+/** Las voces que sube el superadministrador. El prefijo las separa de las nueve del codigo. */
+export const uploadedVoicePrefix = 'subida:';
+/** Un id de sonido viaja en la URL y en el nombre del archivo: solo minusculas, numeros y guiones. */
+export const soundIdPattern = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
+export const uploadedVoiceId = (id: string) => uploadedVoicePrefix + id;
+/**
+ * El id de la voz subida que nombra esta preferencia, sin consultar el catalogo: la eleccion se
+ * conserva aunque el catalogo todavia no haya llegado, o aunque el equipo este sin conexion.
+ */
+export function uploadedVoice(value: unknown) {
+  if (typeof value !== 'string' || !value.startsWith(uploadedVoicePrefix)) return undefined;
+  const id = value.slice(uploadedVoicePrefix.length);
+  return soundIdPattern.test(id) && !replaceableSoundIds.includes(id) ? id : undefined;
+}
+/** Un nombre escrito a mano convertido en id: «Voz de Ana» queda en «voz-de-ana». */
+export function soundSlug(name: string) {
+  return name
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+    .replace(/-+$/g, '');
+}
+
+export type UploadedVoice = {
+  id: string;
+  name: string;
+  gender: 'female' | 'male';
+  /** Los momentos que tienen audio. Sin `salida` el lector repite el de entrada. */
+  moments: SoundMoment[];
+  created_at: string;
+};
+/** Lo que el servidor publica en `/api/sounds`: lo subido, no lo que trae la aplicacion. */
+export type SoundCatalog = {
+  voices: UploadedVoice[];
+  /** Ids de `replaceableSounds` que tienen un audio subido encima. */
+  replaced: string[];
+  /** La voz que un equipo recien instalado toma como aviso, o '' para dejar la del codigo. */
+  default_voice: string;
+};
+export const emptySoundCatalog: SoundCatalog = { voices: [], replaced: [], default_voice: '' };
+
+/** El audio de una voz subida, en la forma que entiende `soundUrl`. */
+export function uploadedVoiceSound(id: string, allowed: boolean, direction: string, available?: SoundMoment[]) {
+  const moment = soundMoment(allowed, direction);
+  // Una voz sin audio de salida anuncia la salida con el de entrada, igual que un torno de una via.
+  const chosen = moment === 'salida' && available && !available.includes('salida') ? 'entrada' : moment;
+  return `subidas/${id}/${chosen}`;
+}
+
+/**
+ * De un nombre de sonido al archivo que hay que pedir. Lo subido sale de `/sonidos`; lo que trae
+ * la aplicacion, de `/sounds`, salvo que el superadministrador lo haya reemplazado.
+ */
+export function soundUrl(name: string, catalog: SoundCatalog | null = null) {
+  if (name.startsWith('subidas/')) return '/sonidos/' + name.slice('subidas/'.length);
+  if (catalog?.replaced.includes(name)) return `/sonidos/${name}/${singleMoment}`;
+  // Las voces grabadas del lector vienen en MP3; los tonos y las grabaciones viejas, en WAV.
+  return '/sounds/' + name + (name.startsWith('lector/') ? '.mp3' : '.wav');
+}
+
+/** Lo que el catalogo del servidor deja en claro de una preferencia guardada. */
+export function voiceCatalogEntry(voiceURI: string, catalog: SoundCatalog | null) {
+  const id = uploadedVoice(voiceURI);
+  return id ? catalog?.voices.find((voice) => voice.id === id) : undefined;
 }
 
 /**
@@ -52,7 +153,7 @@ export function findReaderVoice(value: unknown) {
 }
 /** Archivo de `public/sounds/lector` para esta voz y este momento. */
 export function readerVoiceSound(id: string, allowed: boolean, direction: string) {
-  return 'lector/' + id + '-' + (!allowed ? 'denegado' : direction === 'exit' ? 'salida' : 'entrada');
+  return 'lector/' + id + '-' + soundMoment(allowed, direction);
 }
 export function normalizeVoiceSettings(value: Partial<VoiceSettings>): VoiceSettings {
   return {

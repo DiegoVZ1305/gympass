@@ -1,0 +1,94 @@
+.platform-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.overview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.overview-actions p {
+  margin: 0;
+}
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+}
+.overview-tile {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+/* Una cifra que pide una decision se distingue de las que solo informan. */
+.overview-tile.warning {
+  border-color: var(--brand-base);
+}
+.overview-label {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.overview-value {
+  margin: 4px 0 0;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.overview-tile .helper {
+  margin: 6px 0 0;
+}
+.overview-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.overview-columns h3,
+.platform-overview .panel h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.overview-attention,
+.overview-quiet,
+.overview-links {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.overview-attention li,
+.overview-quiet li,
+.overview-links li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.overview-attention li:first-child,
+.overview-quiet li:first-child,
+.overview-links li:first-child {
+  border-top: 0;
+}
+.overview-attention li > span,
+.overview-links li > span {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.overview-quiet li {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.overview-links li svg {
+  flex: none;
+  color: var(--brand-base);
+}
