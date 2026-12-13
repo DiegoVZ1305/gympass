@@ -18,10 +18,41 @@ export const defaultVoiceSettings: VoiceSettings = { voiceURI: '', voiceGender: 
 export const recordedAccessVoice = 'recorded:access';
 export const beepAccessVoice = 'tone:beep';
 export function accessVoiceMode(value: unknown) {
-  return value === recordedAccessVoice ? recordedAccessVoice : value === beepAccessVoice ? beepAccessVoice : '';
+  if (value === recordedAccessVoice) return recordedAccessVoice;
+  if (value === beepAccessVoice) return beepAccessVoice;
+  // Una voz grabada se guarda tal cual; cualquier otra cosa cae en la voz del dispositivo.
+  return findReaderVoice(value) ? (value as string) : '';
 }
 export function recordedAccessSound(allowed: boolean) {
   return allowed ? 'allowed-recorded' : 'denied-recorded';
+}
+
+/**
+ * Voces grabadas del lector. Cada una trae las tres frases que distingue `feedbackSound`:
+ * entrada, salida y denegado. A diferencia de la voz del dispositivo no dicen el nombre del
+ * socio, asi que suenan igual para todos y no dependen de que el equipo tenga voces en espanol.
+ */
+export const readerVoices = [
+  { id: 'lily', name: 'Lily', gender: 'female' },
+  { id: 'matilda', name: 'Matilda', gender: 'female' },
+  { id: 'sofia', name: 'Sofía', gender: 'female' },
+  { id: 'vale', name: 'Vale', gender: 'female' },
+  { id: 'brian', name: 'Brian', gender: 'male' },
+  { id: 'daniel', name: 'Daniel', gender: 'male' },
+  { id: 'edgardo', name: 'Edgardo', gender: 'male' },
+  { id: 'gerardo', name: 'Gerardo', gender: 'male' },
+  { id: 'ramon', name: 'Ramón', gender: 'male' },
+] as const;
+export type ReaderVoice = (typeof readerVoices)[number];
+export const readerVoiceId = (voice: Pick<ReaderVoice, 'id'>) => 'lector:' + voice.id;
+export function findReaderVoice(value: unknown) {
+  return typeof value === 'string' && value.startsWith('lector:')
+    ? readerVoices.find((voice) => readerVoiceId(voice) === value)
+    : undefined;
+}
+/** Archivo de `public/sounds/lector` para esta voz y este momento. */
+export function readerVoiceSound(id: string, allowed: boolean, direction: string) {
+  return 'lector/' + id + '-' + (!allowed ? 'denegado' : direction === 'exit' ? 'salida' : 'entrada');
 }
 export function normalizeVoiceSettings(value: Partial<VoiceSettings>): VoiceSettings {
   return {

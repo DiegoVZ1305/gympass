@@ -20,6 +20,7 @@ const mime: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
   '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg',
 };
 
 /** Desde este tamaño el archivo se envía por partes en vez de cargarse completo en memoria. */
@@ -41,7 +42,7 @@ const variants = [
 function cacheControl(filename: string) {
   if (filename.includes(sep + 'assets' + sep)) return 'public,max-age=31536000,immutable';
   const extension = extname(filename);
-  if (['.png', '.jpg', '.jpeg', '.webp', '.svg', '.woff2'].includes(extension)) return 'public,max-age=604800';
+  if (['.png', '.jpg', '.jpeg', '.webp', '.svg', '.woff2', '.mp3'].includes(extension)) return 'public,max-age=604800';
   if (filename.includes(sep + 'landing' + sep) && ['.css', '.js'].includes(extension)) return 'public,max-age=3600';
   return 'no-cache';
 }

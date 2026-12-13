@@ -1,6 +1,6 @@
 import {
   defaultVoiceSettings, feedbackAnnouncement, feedbackSound, normalizeVoiceSettings, preferredSpanishVoice,
-  beepAccessVoice, recordedAccessSound, recordedAccessVoice, voiceGender, voiceIdentity, type VoiceSettings,
+  beepAccessVoice, findReaderVoice, readerVoiceSound, recordedAccessSound, recordedAccessVoice, voiceGender, voiceIdentity, type VoiceSettings,
 } from '../lib/access-feedback';
 let context: AudioContext | undefined;
 const buffers = new Map<string, Promise<AudioBuffer>>();
@@ -108,7 +108,8 @@ async function announce(direction: string, personName: string, current: number, 
 
 function buffer(name: string) {
   if (!buffers.has(name)) {
-    const work = fetch(`/sounds/${name}.wav`)
+    // Las voces grabadas del lector vienen en MP3; los tonos y las grabaciones viejas, en WAV.
+    const work = fetch(`/sounds/${name}.${name.startsWith('lector/') ? 'mp3' : 'wav'}`)
       .then((response) => {
         if (!response.ok) throw Error('Audio no disponible.');
         return response.arrayBuffer();
@@ -119,8 +120,18 @@ function buffer(name: string) {
   }
   return buffers.get(name)!;
 }
-export function prepareAccessVoice(_voiceURI: string) {
+export function prepareAccessVoice(voiceURI: string) {
   try { speechEngine()?.getVoices(); } catch {}
+  // Solo las tres frases de la voz elegida: precargar las de todas serian 27 descargas.
+  const voice = findReaderVoice(voiceURI);
+  if (!voice) return;
+  try {
+    context ||= new AudioContext();
+    for (const [allowed, direction] of [[true, 'entry'], [true, 'exit'], [false, 'entry']] as const)
+      void buffer(readerVoiceSound(voice.id, allowed, direction)).catch(() => {});
+  } catch {
+    /* Audio is optional. */
+  }
 }
 
 export function prepareAudio() {
@@ -168,7 +179,15 @@ export async function accessFeedback(
   prepareAudio();
   try {
     const options = normalizeVoiceSettings(settings);
-    if (options.voiceURI === recordedAccessVoice) {
+    const readerVoice = findReaderVoice(options.voiceURI);
+    if (readerVoice) {
+      try {
+        const decoded = await buffer(readerVoiceSound(readerVoice.id, allowed, direction));
+        if (current === sequence && playBuffer(decoded)) return 'recorded';
+      } catch {
+        // Si falta el audio queda el tono de confirmacion de siempre.
+      }
+    } else if (options.voiceURI === recordedAccessVoice) {
       try {
         const decoded = await buffer(recordedAccessSound(allowed));
         if (current === sequence && playBuffer(decoded)) return 'recorded';

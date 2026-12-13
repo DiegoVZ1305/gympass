@@ -99,6 +99,8 @@ test('la landing se sirve en la raiz y en /info, y /landing.html manda a una sol
   for (const [path, type] of [
     ['/robots.txt', 'text/plain; charset=utf-8'],
     ['/sitemap.xml', 'application/xml; charset=utf-8'],
+    // Una voz del lector debe salir como audio, no como descarga binaria.
+    ['/sounds/lector/daniel-entrada.mp3', 'audio/mpeg'],
   ]) {
     const file = await fetch(app.url + path);
     assert.equal(file.status, 200, path);

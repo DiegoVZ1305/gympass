@@ -122,6 +122,19 @@ La gestión sin conexión guarda los mismos costos e históricos. Actualiza las 
 
 El servidor 5.3.1 mantiene ese mismo protocolo y funciona con los instaladores 5.3.0 publicados. Cuando no cambió la información, comprueba la revisión y renueva permisos sin recorrer todas las filas ni leer imágenes. Cuando hay cambios, envía la instantánea completa por flujo: esta entrega no introduce un protocolo nuevo de diferencias entre filas. Las descargas utilizan una lectura SQLite coherente sin impedir entradas y cobros simultáneos; se limita su duración para no retener el WAL indefinidamente.
 
+## Voces del lector
+
+En **Configuración → Sonidos y voces**, «Tipo de aviso» ofrece cuatro caminos:
+
+- **Voz con nombre**: la voz en español del propio equipo anuncia la entrada, la salida o el acceso denegado y dice el nombre del socio. Es la unica que nombra a la persona, y depende de que el dispositivo traiga voces en español.
+- **Voces grabadas del lector**: nueve voces (Lily, Matilda, Sofía y Vale; Brian, Daniel, Edgardo, Gerardo y Ramón) con tres frases cada una: «Entrada permitida», «Salida permitida» y «Acceso denegado». Suenan igual en cualquier equipo, no necesitan voces del sistema ni conexión, y no dicen el nombre.
+- **Audios de acceso permitido y denegado**: las dos grabaciones propias de siempre, sin distinguir entrada de salida.
+- **Beeps**: un tono para correcto y otro para denegado.
+
+Los archivos viven en `public/sounds/lector`, uno por voz y frase (`daniel-entrada.mp3`, `daniel-salida.mp3`, `daniel-denegado.mp3`). Solo se descargan las tres frases de la voz elegida, no las veintisiete. Si falta un archivo suena el tono de confirmación de siempre en vez de quedarse en silencio.
+
+La elección se guarda por dispositivo, igual que el resto de los avisos de acceso.
+
 ## Apariencia compartida
 
 Tema, color de acento y densidad se configuran por gimnasio desde Apariencia. Los cambios de un administrador llegan a los otros dispositivos al sincronizar. Android y Windows reintentan la conexión cada diez segundos mientras se ejecutan. Consulta [Apariencia por gimnasio](APARIENCIA-POR-GIMNASIO.md).

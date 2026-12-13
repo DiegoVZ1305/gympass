@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { accessVoiceMode, beepAccessVoice, recordedAccessVoice, voiceRateLimits } from '../lib/access-feedback';
+import { accessVoiceMode, beepAccessVoice, findReaderVoice, readerVoiceId, readerVoices, recordedAccessVoice, voiceRateLimits } from '../lib/access-feedback';
 import { Field } from './ui';
 import { usePreferences, updatePreferences, type Preferences } from './preferences';
 import { accessFeedback, prepareAccessVoice, prepareAudio, stopFeedback } from './feedback';
@@ -26,8 +26,11 @@ export default function AccessSounds() {
   const mode = accessVoiceMode(draft.voiceURI);
   const recorded = mode === recordedAccessVoice;
   const beep = mode === beepAccessVoice;
-  const named = !recorded && !beep;
-  const voiceHint = recorded
+  const reader = findReaderVoice(mode);
+  const named = !recorded && !beep && !reader;
+  const voiceHint = reader
+    ? `${reader.name} dice «Entrada permitida», «Salida permitida» o «Acceso denegado». Suena igual en cualquier equipo y no nombra al socio.`
+    : recorded
     ? 'Tus grabaciones: «Acceso permitido» cuando el código es válido y «Acceso denegado» cuando no lo es o está vencido. Se reproducen sin añadir nombres.'
     : beep ? 'Un beep para acceso correcto y otro distinto para acceso denegado. Sin voz ni nombres.'
     : 'Una sola voz en español del dispositivo anuncia la entrada, salida o acceso denegado junto con el nombre. Sin descargar modelos.';
@@ -100,6 +103,13 @@ export default function AccessSounds() {
           <Field label="Tipo de aviso" hint={voiceHint}>
             <select value={mode} onChange={(event) => selectVoice(event.target.value)}>
               <option value="">Voz con nombre</option>
+              <optgroup label="Voces grabadas del lector">
+                {readerVoices.map((voice) => (
+                  <option key={voice.id} value={readerVoiceId(voice)}>
+                    {voice.name} ({voice.gender === 'female' ? 'mujer' : 'hombre'})
+                  </option>
+                ))}
+              </optgroup>
               <option value={recordedAccessVoice}>Audios de acceso permitido y denegado</option>
               <option value={beepAccessVoice}>Beeps: correcto y denegado</option>
             </select>
@@ -112,7 +122,7 @@ export default function AccessSounds() {
           </Field>}
         </div>
         <div className="voice-preview-actions">
-          {!named ? (
+          {!named && !reader ? (
             <>
               <button type="button" className="btn secondary" disabled={testing} onClick={() => void preview('entry')}>Probar acceso permitido</button>
               <button type="button" className="btn secondary" disabled={testing} onClick={() => void preview('entry', false)}>Probar acceso denegado</button>
