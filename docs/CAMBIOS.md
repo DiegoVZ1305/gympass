@@ -31,6 +31,17 @@
 - El registro de la plataforma se filtra por gimnasio, cuenta, tipo de operación y rango de fechas, y se elige cuántas filas traer. Antes eran doscientas líneas seguidas sin forma de buscar.
 - «Descargar CSV» baja exactamente lo que está a la vista, con fecha, cuenta, gimnasio y la clave técnica de cada acción, y se abre en Excel con los acentos bien.
 
+### La barra contraída muestra todas las secciones
+
+- En pantallas anchas pero bajas (una de 1920x1080 con la ampliación de Windows deja menos de 700 px) la barra lateral se repliega en un riel de 68 px. Ese riel enseñaba solo cuatro secciones y escondía el resto detrás de «Más»: Configuración, y Reportes para el administrador, solo aparecían al abrir el menú entero.
+- Ahora el riel lista todas las secciones del rol, con su icono y su nombre. «Más» sigue al final, que es desde donde se abre el menú completo con las subpáginas, la cuenta y el cierre de sesión.
+- En el teléfono la barra de abajo no tiene ancho para tantas, así que mantiene las cuatro primeras y el resto siguen en «Más», que ahora se resalta cuando la sección abierta es una de las que no caben.
+
+### Cajero y consultor solo ven sus propios ajustes
+
+- Configuración le mostraba al cajero y al consultor «Datos del gimnasio» y «Conexión» en solo lectura: apartados que no podían cambiar y que llenaban la pantalla sin llevar a ninguna parte. Ahora son del administrador.
+- A esos roles les queda únicamente «Tu cuenta»: apariencia, avisos y sonidos, y su contraseña. Los títulos de grupo sin ningún apartado dentro ya no se dibujan, y el subtítulo de la pantalla dice lo que de verdad hay dentro.
+
 ### El inicio de sesión entra entero en pantallas Full HD
 
 - En una pantalla de 1920x1080 con la ampliación de Windows al 137,5 % el navegador deja 632 px de alto reales, y la tarjeta de acceso pedía 767: el aviso legal y las descargas quedaban fuera y había que desplazar. Ahora ocupa 572 px y entra completa, también con un mensaje de error encima.

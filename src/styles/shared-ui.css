@@ -401,6 +401,11 @@
     font-size: 12px;
     line-height: 1.2;
   }
+  /* El teléfono no tiene ancho para todas las secciones: a la vista las cuatro primeras, y el
+     resto se abren con «Más». El riel vertical del modo apaisado sí las muestra todas. */
+  .mobile-navigation > a:nth-of-type(n + 5) {
+    display: none;
+  }
   /* Una sola línea por botón: con cinco secciones no cabe una etiqueta partida. */
   .mobile-navigation > :is(a, button) > span {
     max-width: 100%;
@@ -409,7 +414,9 @@
     white-space: nowrap;
   }
   .mobile-navigation > [aria-current='page'],
-  .mobile-navigation > .active {
+  .mobile-navigation > .active,
+  /* Si la sección en pantalla es una de las que aquí no caben, el resaltado va en «Más». */
+  .mobile-navigation:has(> a:nth-of-type(n + 5)[aria-current='page']) > button {
     background: var(--brand-base);
     color: var(--on-brand);
     font-weight: 650;

@@ -80,6 +80,7 @@ export default function Settings({ data, admin, saved, notify, members, devices,
       description: 'Nombre, hora local y cierre de visitas olvidadas.',
       group: 'organization',
       icon: Building2,
+      adminOnly: true,
     },
     {
       id: 'quick-session',
@@ -140,6 +141,7 @@ export default function Settings({ data, admin, saved, notify, members, devices,
       description: 'Elige si quieres trabajar de forma local o en el servidor del gimnasio.',
       group: 'equipment',
       icon: Wifi,
+      adminOnly: true,
     },
     {
       id: 'devices',
@@ -162,7 +164,12 @@ export default function Settings({ data, admin, saved, notify, members, devices,
       adminOnly: true,
     },
   ];
+  // El cajero y el consultor solo ven lo que esta en su mano cambiar: su tema, sus avisos y su
+  // contraseña. Lo del gimnasio y lo de los equipos es del administrador, y mostrarlo en solo
+  // lectura llenaba la pantalla de apartados que no llevan a ninguna parte.
   const tasks = allTasks.filter((task) => (!task.adminOnly || admin) && (task.id !== 'system' || !platform));
+  // Un grupo sin ningun apartado visible no se anuncia: al cajero le sobraban dos titulos vacios.
+  const visibleGroups = groups.filter((group) => tasks.some((task) => task.group === group.id));
   const requested = new URLSearchParams(location.hash.split('?')[1]).get('tab');
   const active = tasks.find((task) => task.id === (requested === 'general' ? 'organization' : requested)) || tasks[0];
   useEffect(() => {
@@ -174,7 +181,11 @@ export default function Settings({ data, admin, saved, notify, members, devices,
       <header className="settings-page-heading">
         <div>
           <h1>Configuración</h1>
-          <p>Administra tu gimnasio, tu cuenta y los equipos de recepción.</p>
+          <p>
+            {admin
+              ? 'Administra tu gimnasio, tu cuenta y los equipos de recepción.'
+              : 'Lo de tu cuenta en este equipo: cómo se ve, cómo suena y tu contraseña.'}
+          </p>
         </div>
       </header>
       <div className="settings-layout">
@@ -188,7 +199,7 @@ export default function Settings({ data, admin, saved, notify, members, devices,
                 location.hash = '#settings?tab=' + next;
               }}
             >
-              {groups.map((group) => (
+              {visibleGroups.map((group) => (
                 <optgroup key={group.id} label={group.label}>
                   {tasks
                     .filter((task) => task.group === group.id)
@@ -203,7 +214,7 @@ export default function Settings({ data, admin, saved, notify, members, devices,
           </Field>
         </div>
         <nav className="settings-navigation" aria-label="Secciones de configuración">
-          {groups.map((group) => (
+          {visibleGroups.map((group) => (
             <section className="settings-task-group" key={group.id} aria-labelledby={'settings-group-' + group.id}>
               <h2 id={'settings-group-' + group.id}>{group.label}</h2>
               <ul className="settings-task-list">
