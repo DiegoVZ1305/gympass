@@ -1,8 +1,8 @@
-import type { Settings } from '../lib/domain';
+import type { CredentialSettings } from './credential-cards';
 
 export async function prepareCredentialPng(
   id: string,
-  settings: Pick<Settings, 'name' | 'brand_color' | 'logo_path' | 'credential_color' | 'credential_watermark_size'>,
+  settings: CredentialSettings,
   signal?: AbortSignal,
 ) {
   const [{ credentialCardData }, { renderCardPng }] = await Promise.all([

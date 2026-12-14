@@ -384,6 +384,8 @@ export default function Settings({ data, admin, saved, notify, members, devices,
                       logoPath={data.settings.logo_path}
                       color={data.settings.credential_color ?? null}
                       size={data.settings.credential_watermark_size ?? 70}
+                      background={data.settings.credential_background ?? null}
+                      orientation={data.settings.credential_orientation === 'horizontal' ? 'horizontal' : 'vertical'}
                       saved={saved}
                     />
                   </section>

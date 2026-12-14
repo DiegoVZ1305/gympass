@@ -22,8 +22,12 @@ export type CardData = {
   watermark?: string | null;
   /** Lado de la marca de agua, como porcentaje del ancho de la tarjeta (10 a 100). */
   watermark_size?: number;
-  /** Color de la franja superior. Debe contrastar con el logotipo blanco; si no, se usa el de GymPASS. */
+  /** Color de la franja superior. Debe contrastar con el texto blanco; si no, se usa el de GymPASS. */
   header?: string | null;
+  /** Color del cuerpo de la tarjeta. Blanco si no se elige otro; la tinta se ajusta sola. */
+  background_color?: string | null;
+  /** Vertical como una tarjeta de socio, u horizontal como un carnet de oficina. */
+  orientation?: CardOrientation;
   layout?: 'portrait';
   /** Embedded raster image for invitations. */
   background?: string | null;
@@ -42,17 +46,39 @@ export type CardData = {
   ticket_number?: string;
 };
 
-/** All credentials and invitations use the same portrait geometry. */
+export type CardOrientation = 'vertical' | 'horizontal';
+export const cardOrientations: readonly CardOrientation[] = ['vertical', 'horizontal'];
+export function cardOrientation(value: unknown): CardOrientation {
+  return value === 'horizontal' ? 'horizontal' : 'vertical';
+}
+
+/** Invitations and vertical credentials share this geometry; horizontal ones just swap the sides. */
 export const cardSize = { width: 638, height: 1012 };
+export const cardLandscapeSize = { width: 1012, height: 638 };
 export const invitationSize = cardSize;
-export function cardDimensions(_card: CardData) {
-  return cardSize;
+export function cardDimensions(card: CardData) {
+  return card.layout !== 'portrait' && cardOrientation(card.orientation) === 'horizontal' ? cardLandscapeSize : cardSize;
 }
 
 export const defaultCardHeader = '#061426';
-/** El logotipo y el nombre del gimnasio son blancos: la franja necesita un color que los deje leer. */
+export const defaultCardBackground = '#ffffff';
+/** El nombre del gimnasio va en blanco sobre la franja: necesita un color que lo deje leer. */
 export function cardHeaderAllowed(color: string) {
   return /^#[\da-f]{6}$/i.test(color) && contrast(color, '#ffffff') >= 3;
+}
+/** El fondo del cuerpo. Cualquier color vale: la tinta se elige despues segun su claridad. */
+export function cardBackgroundColor(card: Pick<CardData, 'background_color'>) {
+  return /^#[\da-f]{6}$/i.test(card.background_color || '') ? card.background_color!.toLowerCase() : defaultCardBackground;
+}
+/**
+ * Tinta legible sobre el fondo elegido: oscura sobre fondos claros y clara sobre oscuros, para que
+ * un fondo negro no deje los datos invisibles.
+ */
+export function cardInk(background: string) {
+  const dark = contrast(background, '#ffffff') >= 3.2;
+  return dark
+    ? { strong: '#ffffff', soft: '#cdd4dd', line: '#ffffff', lineOpacity: '0.22', watermark: '0.14' }
+    : { strong: '#16191d', soft: '#5b6471', line: '#dfe3e8', lineOpacity: '1', watermark: '0.08' };
 }
 
 export function cardBackground(card: CardData) {
@@ -79,32 +105,64 @@ function fit(value: string, maxChars: number) {
   return value.length > maxChars ? value.slice(0, maxChars - 1) + '…' : value;
 }
 
+/** El QR siempre sobre blanco: un lector no distingue los modulos sobre un fondo de color. */
+function qrBlock(code: string, x: number, y: number, box: number) {
+  const matrix = qrMatrix(code);
+  const modules = matrix.length;
+  const quiet = 4;
+  const unit = box / (modules + quiet * 2);
+  let path = '';
+  for (let row = 0; row < modules; row++)
+    for (let column = 0; column < modules; column++)
+      if (matrix[row][column])
+        path += `M${((column + quiet) * unit).toFixed(2)},${((row + quiet) * unit).toFixed(2)}h${unit.toFixed(2)}v${unit.toFixed(2)}h-${unit.toFixed(2)}z`;
+  return `<rect x="${x - 14}" y="${y - 14}" width="${box + 28}" height="${box + 28}" rx="18" fill="#ffffff" stroke="#dfe3e8" stroke-width="2"/>
+  <g transform="translate(${x},${y})"><rect width="${box}" height="${box}" fill="#ffffff"/><path d="${path}" fill="#16191d"/></g>`;
+}
+
+/**
+ * «GymPASS» al pie, dentro de una pastilla del color de la franja: el logotipo es blanco y asi se
+ * lee sobre cualquier fondo, incluido el blanco, sin tener que guardar una segunda version.
+ */
+function cardFootprint(centerX: number, top: number, header: string) {
+  const width = 186;
+  const height = 52;
+  return `<rect x="${centerX - width / 2}" y="${top}" width="${width}" height="${height}" rx="26" fill="${header}"/>
+  <image x="${centerX - 63}" y="${top + 11}" width="126" height="30" href="${gympassLogo}" aria-label="GymPASS"/>`;
+}
+
+/** El nombre del gimnasio ocupa la franja: una linea grande, o dos algo menores si es largo. */
+function cardBanner(name: string, width: number, bandHeight: number, header: string, big: number) {
+  const lines = invitationLines(name || 'GymPASS', 22, 2);
+  const size = lines.length > 1 ? Math.round(big * 0.74) : big;
+  const first = lines.length > 1 ? bandHeight / 2 - size * 0.18 : bandHeight / 2 + size * 0.36;
+  return `<rect width="${width}" height="${bandHeight}" rx="34" fill="${header}"/>
+  <rect y="${bandHeight - 34}" width="${width}" height="34" fill="${header}"/>
+  ${lines
+    .map(
+      (line, index) =>
+        `<text x="${width / 2}" y="${(first + index * (size + 8)).toFixed(0)}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="${size}" font-weight="700" fill="#ffffff">${escapeXml(line)}</text>`,
+    )
+    .join('')}`;
+}
+
 /**
  * A complete, self-contained credential card. Everything is inline — no external fonts, no
  * network — so the same markup renders identically on screen, on paper and inside a PNG.
  */
 export function cardSvg(card: CardData) {
   if (card.layout === 'portrait') return invitationSvg(card);
-  const { width, height } = cardSize;
+  const horizontal = cardOrientation(card.orientation) === 'horizontal';
+  const { width, height } = horizontal ? cardLandscapeSize : cardSize;
   const accent = /^#[\da-f]{6}$/i.test(card.accent || '') ? card.accent! : '#008568';
   const header = cardHeaderAllowed(card.header || '') ? card.header! : defaultCardHeader;
+  const background = cardBackgroundColor(card);
+  const ink = cardInk(background);
+  const bandHeight = horizontal ? 128 : 150;
   const watermarkSide = (width * Math.min(100, Math.max(10, card.watermark_size ?? 70))) / 100;
   const watermark = /^data:image\/(?:png|webp|svg\+xml);base64,[a-z\d+/=]+$/i.test(card.watermark || '')
-    ? `<image href="${card.watermark}" x="${(width - watermarkSide) / 2}" y="${(128 + height - watermarkSide) / 2}" width="${watermarkSide}" height="${watermarkSide}" preserveAspectRatio="xMidYMid meet" opacity="0.08" filter="url(#watermarkGray)"/>`
+    ? `<image href="${card.watermark}" x="${(width - watermarkSide) / 2}" y="${(bandHeight + height - watermarkSide) / 2}" width="${watermarkSide}" height="${watermarkSide}" preserveAspectRatio="xMidYMid meet" opacity="${ink.watermark}" filter="url(#watermarkGray)"/>`
     : '';
-  const matrix = qrMatrix(card.code);
-  const modules = matrix.length;
-  const quiet = 4;
-  const qrBox = 300;
-  const unit = qrBox / (modules + quiet * 2);
-  let path = '';
-  for (let y = 0; y < modules; y++)
-    for (let x = 0; x < modules; x++)
-      if (matrix[y][x])
-        path += `M${((x + quiet) * unit).toFixed(2)},${((y + quiet) * unit).toFixed(2)}h${unit.toFixed(2)}v${unit.toFixed(2)}h-${unit.toFixed(2)}z`;
-
-  const qrX = (width - qrBox) / 2;
-  const qrY = 654;
   const validity = card.valid_on
     ? `Válida solo el ${card.valid_on}`
     : card.access_note
@@ -112,36 +170,72 @@ export function cardSvg(card: CardData) {
       : card.expires
         ? `Válida hasta ${card.expires}`
         : 'Sujeta a permisos vigentes';
+  const font = 'Segoe UI, Arial, sans-serif';
+  const caption = (x: number, y: number, value: string, anchor = 'middle') =>
+    `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${font}" font-size="13" font-weight="700" fill="${ink.soft}" letter-spacing="2.4">${escapeXml(value)}</text>`;
+
+  // El cuerpo cambia de sitio segun la orientacion; la franja, el QR y el pie son los mismos.
+  const body = horizontal
+    ? (() => {
+        const left = 56;
+        const qrBox = 252;
+        const qrX = width - qrBox - 86;
+        // Centrado en el alto del cuerpo: deja el mismo aire arriba y abajo junto a los datos.
+        const qrY = bandHeight + (height - bandHeight - qrBox) / 2 - 14;
+        return `${caption(left, bandHeight + 58, 'PLAN', 'start')}
+  ${invitationLines(card.plan_name || 'Sin plan vigente', 22, 2)
+    .map(
+      (line, index) =>
+        `<text x="${left}" y="${bandHeight + 104 + index * 38}" text-anchor="start" font-family="${font}" font-size="30" font-weight="700" fill="${accent}">${escapeXml(line)}</text>`,
+    )
+    .join('')}
+  ${caption(left, bandHeight + 190, fit((card.label || 'CREDENCIAL').toUpperCase(), 34), 'start')}
+  ${invitationLines(card.name, 20, 2)
+    .map(
+      (line, index) =>
+        `<text x="${left}" y="${bandHeight + 238 + index * 40}" text-anchor="start" font-family="${font}" font-size="34" font-weight="700" fill="${ink.strong}">${escapeXml(line)}</text>`,
+    )
+    .join('')}
+  <text x="${left}" y="${bandHeight + 322}" text-anchor="start" font-family="${font}" font-size="22" fill="${ink.soft}">${escapeXml(fit(card.subtitle, 32))}</text>
+  <text x="${left}" y="${bandHeight + 358}" text-anchor="start" font-family="${font}" font-size="24" font-weight="650" fill="${ink.strong}">ID ${escapeXml(fit(card.document, 26))}</text>
+  <text x="${left}" y="${bandHeight + 394}" text-anchor="start" font-family="${font}" font-size="19" fill="${ink.soft}">${escapeXml(fit(validity, 42))}</text>
+  ${qrBlock(card.code, qrX, qrY, qrBox)}
+  ${cardFootprint(width / 2, height - 96, header)}`;
+      })()
+    : (() => {
+        const qrBox = 282;
+        const qrX = (width - qrBox) / 2;
+        const qrY = 594;
+        return `${caption(width / 2, 212, 'PLAN')}
+  ${invitationLines(card.plan_name || 'Sin plan vigente', 26, 2)
+    .map(
+      (line, index) =>
+        `<text x="${width / 2}" y="${258 + index * 38}" text-anchor="middle" font-family="${font}" font-size="30" font-weight="700" fill="${accent}">${escapeXml(line)}</text>`,
+    )
+    .join('')}
+  ${caption(width / 2, 352, fit((card.label || 'CREDENCIAL').toUpperCase(), 40))}
+  ${invitationLines(card.name, 26, 2)
+    .map(
+      (line, index) =>
+        `<text x="${width / 2}" y="${402 + index * 40}" text-anchor="middle" font-family="${font}" font-size="34" font-weight="700" fill="${ink.strong}">${escapeXml(line)}</text>`,
+    )
+    .join('')}
+  <text x="${width / 2}" y="486" text-anchor="middle" font-family="${font}" font-size="22" fill="${ink.soft}">${escapeXml(fit(card.subtitle, 36))}</text>
+  <text x="${width / 2}" y="524" text-anchor="middle" font-family="${font}" font-size="24" font-weight="650" fill="${ink.strong}">ID ${escapeXml(fit(card.document, 30))}</text>
+  <text x="${width / 2}" y="560" text-anchor="middle" font-family="${font}" font-size="19" fill="${ink.soft}">${escapeXml(fit(validity, 44))}</text>
+  ${qrBlock(card.code, qrX, qrY, qrBox)}
+  ${cardFootprint(width / 2, height - 78, header)}`;
+      })();
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Credencial de ${escapeXml(card.name)}">
   <defs>
     <filter id="watermarkGray"><feColorMatrix type="saturate" values="0"/></filter>
   </defs>
-  <rect width="${width}" height="${height}" rx="34" fill="#ffffff"/>
-  <rect width="${width}" height="${height}" rx="34" fill="none" stroke="#dfe3e8" stroke-width="2"/>
+  <rect width="${width}" height="${height}" rx="34" fill="${background}"/>
+  <rect width="${width}" height="${height}" rx="34" fill="none" stroke="${ink.line}" stroke-opacity="${ink.lineOpacity}" stroke-width="2"/>
   ${watermark}
-  <rect width="${width}" height="128" rx="34" fill="${header}"/>
-  <rect y="94" width="${width}" height="34" fill="${header}"/>
-  <image x="${width / 2 - 120}" y="16" width="240" height="58" href="${gympassLogo}" aria-label="GymPASS"/>
-  <text x="${width / 2}" y="100" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#ffffff" opacity="0.9">${escapeXml(fit(card.organization, 38))}</text>
-
-  <text x="${width / 2}" y="206" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#5b6471" letter-spacing="2">PLAN</text>
-  ${invitationLines(card.plan_name || 'Sin plan vigente', 28, 2).map((line, index) =>
-    `<text x="${width / 2}" y="${258 + index * 40}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="700" fill="${accent}">${escapeXml(line)}</text>`).join('')}
-
-  <text x="${width / 2}" y="378" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#5b6471" letter-spacing="2.4">${escapeXml(fit((card.label || 'CREDENCIAL').toUpperCase(), 40))}</text>
-  ${invitationLines(card.name, 28, 2)
-    .map(
-      (line, index) =>
-        `<text x="${width / 2}" y="${430 + index * 40}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="34" font-weight="700" fill="#16191d">${escapeXml(line)}</text>`,
-    )
-    .join('')}
-  <text x="${width / 2}" y="522" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="24" fill="#5b6471">${escapeXml(fit(card.subtitle, 36))}</text>
-  <text x="${width / 2}" y="562" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650" fill="#16191d">ID ${escapeXml(fit(card.document, 30))}</text>
-  <text x="${width / 2}" y="602" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" fill="#5b6471">${escapeXml(validity)}</text>
-
-  <rect x="${qrX - 14}" y="${qrY - 14}" width="${qrBox + 28}" height="${qrBox + 28}" rx="18" fill="#ffffff" stroke="#dfe3e8" stroke-width="2"/>
-  <g transform="translate(${qrX},${qrY})"><rect width="${qrBox}" height="${qrBox}" fill="#ffffff"/><path d="${path}" fill="#16191d"/></g>
+  ${cardBanner(card.organization, width, bandHeight, header, horizontal ? 38 : 42)}
+  ${body}
 </svg>`;
 }
 
@@ -154,7 +248,8 @@ export function cardDataUri(card: CardData) {
 export function cardSheetSvg(cards: CardData[]) {
   // A4 at ~96 dpi, with a 40px margin and 24px gutter.
   const page = { width: 794, height: 1123, margin: 40, gap: 20 };
-  const columns = 2;
+  // Dos por fila cabe con las verticales; una horizontal ocupa el ancho util de la hoja.
+  const columns = cards.some((card) => cardDimensions(card).width > cardDimensions(card).height) ? 1 : 2;
   const cardWidth = (page.width - page.margin * 2 - page.gap * (columns - 1)) / columns;
   const cardHeight = Math.max(
     ...cards.map((card) => (cardWidth * cardDimensions(card).height) / cardDimensions(card).width),
@@ -183,7 +278,9 @@ export function cardSheetSvg(cards: CardData[]) {
 export function cardSheetPages(cards: CardData[]) {
   if (!cards.length) return [];
   const ratio = Math.max(...cards.map((card) => cardDimensions(card).height / cardDimensions(card).width));
-  const perPage = 2 * Math.floor((1123 - 80 + 20) / (347 * ratio + 20));
+  const columns = cards.some((card) => cardDimensions(card).width > cardDimensions(card).height) ? 1 : 2;
+  const cardWidth = columns === 1 ? 714 : 347;
+  const perPage = Math.max(1, columns * Math.floor((1123 - 80 + 20) / (cardWidth * ratio + 20)));
   return Array.from({ length: Math.ceil(cards.length / perPage) }, (_, index) =>
     cardSheetSvg(cards.slice(index * perPage, (index + 1) * perPage)),
   );

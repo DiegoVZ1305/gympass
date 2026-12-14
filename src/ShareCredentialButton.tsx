@@ -1,3 +1,4 @@
+import type { CredentialSettings } from './credential-cards';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Copy, Download, MessageCircle } from './icons';
@@ -16,7 +17,7 @@ type Props = {
   id: string;
   name: string;
   phone?: string;
-  settings: Pick<Settings, 'name' | 'brand_color' | 'logo_path' | 'credential_color' | 'credential_watermark_size'>;
+  settings: CredentialSettings;
   notify: Notify;
   disabled?: boolean;
 };

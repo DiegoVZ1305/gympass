@@ -196,7 +196,7 @@ export class Service {
     }
     const installation = await this.one('SELECT owner FROM settings WHERE id=1');
     const [settings, zones, schedules, events, presence] = await Promise.all([
-      this.one('SELECT name,timezone,logo_path,logo_watermark_size,credential_color,credential_watermark_size,brand_color,auto_close_hours,closing_time,ui_theme,ui_accent,ui_density,quick_session_product_id,quick_session_payment_method FROM settings WHERE id=1'),
+      this.one('SELECT name,timezone,logo_path,logo_watermark_size,credential_color,credential_watermark_size,credential_background,credential_orientation,brand_color,auto_close_hours,closing_time,ui_theme,ui_accent,ui_density,quick_session_product_id,quick_session_payment_method FROM settings WHERE id=1'),
       this.all(
         `SELECT z.*, (SELECT COUNT(*) FROM (${presenceSql}) p WHERE p.zone_id=z.id) inside FROM zones z ORDER BY z.name`,
       ),
@@ -2108,6 +2108,13 @@ export class Service {
           .optional(),
         /** Lado de la marca de agua de la credencial, como porcentaje del ancho de la tarjeta. */
         credential_watermark_size: z.number().int().min(10).max(100).optional(),
+        /** Color del cuerpo de la credencial; null vuelve al blanco. La tinta se ajusta sola. */
+        credential_background: z
+          .string()
+          .regex(/^#[\da-f]{6}$/i)
+          .nullable()
+          .optional(),
+        credential_orientation: z.enum(['vertical', 'horizontal']).optional(),
         /** Producto que cobra el botón de venta rápida de sesión; null lo quita de Inicio. */
         quick_session_product_id: z.string().trim().min(1).max(64).nullable().optional(),
         quick_session_payment_method: z.enum(['cash', 'transfer', 'card']).optional(),
@@ -2142,6 +2149,12 @@ export class Service {
         : []),
       ...(p.credential_watermark_size !== undefined
         ? [this.stmt('UPDATE settings SET credential_watermark_size=? WHERE id=1', p.credential_watermark_size)]
+        : []),
+      ...(p.credential_background !== undefined
+        ? [this.stmt('UPDATE settings SET credential_background=? WHERE id=1', p.credential_background?.toLowerCase() ?? null)]
+        : []),
+      ...(p.credential_orientation !== undefined
+        ? [this.stmt('UPDATE settings SET credential_orientation=? WHERE id=1', p.credential_orientation)]
         : []),
       ...(p.logo_watermark_size !== undefined
         ? [this.stmt('UPDATE settings SET logo_watermark_size=? WHERE id=1', p.logo_watermark_size)]

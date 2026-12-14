@@ -2,6 +2,13 @@
 
 # Sin publicar
 
+### Credenciales con la marca del gimnasio
+
+- **El nombre del gimnasio encabeza la credencial**, en grande, donde antes iba el logotipo de GymPASS con el nombre en letra pequeña debajo. Un nombre largo se reparte en dos líneas algo menores en vez de recortarse.
+- **GymPASS baja al pie**, centrado y pequeño, dentro de una pastilla del color de la franja. El logotipo es blanco, así que la pastilla es lo que lo deja legible sobre cualquier fondo, incluido el blanco.
+- **Orientación vertical u horizontal**: la vertical es la tarjeta de socio de siempre; la horizontal es un carnet apaisado con los datos a la izquierda y el QR a la derecha. La hoja de impresión se adapta: dos por fila en vertical, una por fila en horizontal.
+- **Fondo de la tarjeta a elegir**, con ocho colores y uno libre. Los datos cambian solos a tinta clara u oscura según el fondo, para que un fondo negro no deje la credencial ilegible. El QR conserva siempre su recuadro blanco, que es lo que necesita el lector.
+- Todo se configura en Ajustes → Apariencia, con la tarjeta de ejemplo cambiando a la vez que los controles.
 ### El panel central, en columna
 
 - Doce secciones no caben en una fila de pestañas: la barra acababa desplazándose en horizontal con la mitad fuera de la vista. Ahora viven en una columna a la izquierda, agrupadas en General, Publicación, Acceso y Sistema, con el nombre completo a la vista y sitio para las que vengan.

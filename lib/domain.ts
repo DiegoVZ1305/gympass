@@ -292,6 +292,9 @@ export type Settings = {
   logo_watermark_size?: number;
   credential_color?: string | null;
   credential_watermark_size?: number;
+  /** Color del cuerpo de la credencial; null deja el blanco de siempre. */
+  credential_background?: string | null;
+  credential_orientation?: 'vertical' | 'horizontal';
   brand_color: string;
   auto_close_hours: number;
   closing_time?: string | null;
