@@ -227,7 +227,22 @@ export function createPlatformApi(
           send(res, { gym: store.getGym(gym.id), invitation }, 201);
         }
       } else if (method === 'GET' && path === '/api/platform/audit') {
-        send(res, { audit: store.listAudit(actor) });
+        const number = (name: string) => {
+          const raw = url.searchParams.get(name);
+          const value = raw ? Date.parse(raw) : NaN;
+          return Number.isFinite(value) ? value : undefined;
+        };
+        send(res, {
+          audit: store.listAudit(actor, {
+            gym_id: url.searchParams.get('gym_id') || undefined,
+            user_id: url.searchParams.get('user_id') || undefined,
+            group: url.searchParams.get('group') || undefined,
+            from: number('from'),
+            to: number('to'),
+            limit: Number(url.searchParams.get('limit')) || undefined,
+          }),
+          groups: store.auditGroups(actor),
+        });
       } else if (method === 'GET' && path === '/api/platform/announcements') {
         send(res, { announcements: store.listAnnouncements(actor) });
       } else if (method === 'POST' && path === '/api/platform/announcements') {

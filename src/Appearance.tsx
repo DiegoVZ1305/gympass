@@ -10,6 +10,9 @@ export default function Appearance() {
   const [saveMessage, setSaveMessage] = useState('');
   const [saving, setSaving] = useState(false);
   const editable = preferences.appearanceEditable !== false;
+  // Sin gimnasio abierto esto es el panel central del superadministrador: los ajustes son suyos,
+  // de este navegador, y no viajan a ningun dispositivo.
+  const delGimnasio = preferences.sharedAppearance === true;
   const draft = { ...preferences, ...changes };
   const dirty = Object.entries(changes).some(([key, value]) => preferences[key as keyof Preferences] !== value);
   const edit = (change: Partial<Preferences>) => {
@@ -22,7 +25,11 @@ export default function Appearance() {
     try {
       await saveAppearance(changes);
       setChanges({});
-      setSaveMessage('Apariencia guardada para este gimnasio. Se comparte al sincronizar los dispositivos.');
+      setSaveMessage(
+        delGimnasio
+          ? 'Apariencia guardada para este gimnasio. Se comparte al sincronizar los dispositivos.'
+          : 'Apariencia guardada en este navegador.',
+      );
     } catch (cause) { setSaveMessage((cause as Error).message); }
     finally { setSaving(false); }
   };
@@ -57,7 +64,9 @@ export default function Appearance() {
       </div>
       <fieldset className="appearance-accent-picker" disabled={!editable || saving}>
         <legend>Color de acento</legend>
-        <p className="helper">Se usa en los botones, el menú activo y los enlaces del gimnasio, en ambos temas.</p>
+        <p className="helper">
+          Se usa en los botones, el menú activo y los enlaces{delGimnasio ? ' del gimnasio' : ' del panel'}, en ambos temas.
+        </p>
         <div className="appearance-accent-options">
           {accentPresets.map((preset) => (
             <button
@@ -82,7 +91,10 @@ export default function Appearance() {
         </div>
       </fieldset>
       <div className="form-grid appearance-density">
-        <Field label="Densidad de las tablas" hint="Se comparte con los dispositivos de este gimnasio.">
+        <Field
+          label="Densidad de las tablas"
+          hint={delGimnasio ? 'Se comparte con los dispositivos de este gimnasio.' : 'Solo para tu cuenta, en este navegador.'}
+        >
           <select
             disabled={!editable || saving}
             value={draft.density}
@@ -95,7 +107,7 @@ export default function Appearance() {
       </div>
       <div className="appearance-save">
         <button type="button" className="btn primary" disabled={!dirty || saving || !editable} onClick={() => void save()}>{saving ? 'Guardando…' : 'Guardar cambios'}</button>
-        <p className="helper" role="status">{saveMessage || (!editable ? 'Un administrador puede cambiar la apariencia del gimnasio.' : dirty ? 'Tienes cambios sin guardar.' : 'Los ajustes pertenecen a este gimnasio, también en las copias sin conexión.')}</p>
+        <p className="helper" role="status">{saveMessage || (!editable ? 'Un administrador puede cambiar la apariencia del gimnasio.' : dirty ? 'Tienes cambios sin guardar.' : delGimnasio ? 'Los ajustes pertenecen a este gimnasio, también en las copias sin conexión.' : 'Los ajustes se guardan en este navegador.')}</p>
       </div>
     </section>
   );

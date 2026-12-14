@@ -1534,13 +1534,59 @@ export class PlatformStore {
       .run(randomUUID(), userId, gymId ?? null, action, entityId ?? null, Date.now());
   }
 
-  listAudit(user: PlatformUser, limit = 200) {
+  /**
+   * El registro central. Sin filtros son las ultimas operaciones, como siempre; con ellos se puede
+   * buscar por gimnasio, cuenta, tipo de accion y fechas, que es lo que hace falta para responder
+   * «quien toco esto y cuando» sin leer doscientas lineas seguidas.
+   */
+  listAudit(
+    user: PlatformUser,
+    filters: { gym_id?: string; user_id?: string; group?: string; from?: number; to?: number; limit?: number } = {},
+  ) {
     this.superadmin(user);
+    const where = ["a.action<>'sync.applied'"];
+    const values: unknown[] = [];
+    if (filters.gym_id) {
+      where.push('a.gym_id=?');
+      values.push(filters.gym_id);
+    }
+    if (filters.user_id) {
+      where.push('a.user_id=?');
+      values.push(filters.user_id);
+    }
+    // El grupo es la primera parte de la accion («gym», «backup», «sound»): es como se busca.
+    if (filters.group) {
+      where.push('a.action LIKE ?');
+      values.push(filters.group.replace(/[%_]/g, '') + '.%');
+    }
+    if (Number.isFinite(filters.from)) {
+      where.push('a.created_at>=?');
+      values.push(filters.from);
+    }
+    if (Number.isFinite(filters.to)) {
+      where.push('a.created_at<=?');
+      values.push(filters.to);
+    }
+    const limit = Math.max(1, Math.min(5000, filters.limit ?? 200));
     return this.raw
       .prepare(
-        'SELECT a.*,u.name AS actor_name,u.email AS actor_email FROM platform_audit a JOIN platform_users u ON u.id=a.user_id WHERE a.action<>\'sync.applied\' ORDER BY a.created_at DESC,a.id DESC LIMIT ?',
+        'SELECT a.*,u.name AS actor_name,u.email AS actor_email FROM platform_audit a JOIN platform_users u ON u.id=a.user_id WHERE ' +
+          where.join(' AND ') +
+          ' ORDER BY a.created_at DESC,a.id DESC LIMIT ?',
       )
-      .all(Math.max(1, Math.min(1000, limit)));
+      .all(...(values as any[]), limit);
+  }
+
+  /** Los grupos de accion que existen hoy en el registro, para llenar el filtro sin inventarlos. */
+  auditGroups(user: PlatformUser): string[] {
+    this.superadmin(user);
+    return (
+      this.raw
+        .prepare(
+          "SELECT DISTINCT substr(action,1,instr(action,'.')-1) AS grupo FROM platform_audit WHERE instr(action,'.')>0 AND action<>'sync.applied' ORDER BY grupo",
+        )
+        .all() as Row[]
+    ).map((row) => String(row.grupo));
   }
 
   close(): void {

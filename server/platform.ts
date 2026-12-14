@@ -449,7 +449,9 @@ export async function startPlatform(options: Options) {
           const token = requestToken(req);
           await store.requireWebSession(token);
           const importing = method === 'POST' && gymBackup[2] === 'import';
-          const operational = method !== 'GET' && !(method === 'POST' && !gymBackup[2]);
+          // Borrar una copia vieja es limpieza, no operacion sobre los datos vivos: tambien vale
+          // en un gimnasio archivado, que es justo donde el disco se queda ocupado sin motivo.
+          const operational = method !== 'GET' && method !== 'DELETE' && !(method === 'POST' && !gymBackup[2]);
           const authorize = () => {
             const current = store.authenticateSync(token);
             if (!current || current.mobileGymId || current.kioskGymId) throw new ApiError(401, 'Inicia sesión de nuevo.');

@@ -2,6 +2,31 @@
 
 # Sin publicar
 
+### El panel central, en columna
+
+- Doce secciones no caben en una fila de pestañas: la barra acababa desplazándose en horizontal con la mitad fuera de la vista. Ahora viven en una columna a la izquierda, agrupadas en General, Publicación, Acceso y Sistema, con el nombre completo a la vista y sitio para las que vengan.
+- En pantalla angosta la columna pasa arriba y las secciones se reparten en varias filas. En ningún tamaño hay que deslizar de lado.
+- La cabecera se queda fija al bajar y la columna se ancla debajo. El título de cada sección vuelve a compartir fila con sus botones, en vez de dejar el de actualizar solo en una línea.
+
+### Apariencia del panel
+
+- Sección **Apariencia**: el superadministrador elige el color de acento y el modo claro u oscuro de su propio panel. Se guarda en su navegador y no toca la apariencia de ningún gimnasio, que se sigue configurando dentro del gimnasio.
+- Los textos de esa pantalla ya no hablan «del gimnasio» cuando se usan en el panel central.
+
+### Respaldos de todos los gimnasios
+
+- Sección **Respaldos**: todas las copias guardadas en el servidor en una sola lista, de la más reciente a la más antigua, con el gimnasio, el tipo, el tamaño y la versión. Antes había que abrir gimnasio por gimnasio para saber a quién le faltaba una copia.
+- Crear, descargar, importar, restaurar y **borrar** una copia desde la misma pantalla; borrar es nuevo, porque hasta ahora las copias viejas solo se podían quitar entrando al servidor.
+- Avisa de los gimnasios que no tienen ninguna copia. Un gimnasio archivado o suspendido conserva las suyas: se pueden descargar y borrar —que es justo donde el disco se queda ocupado sin uso—, pero hay que reactivarlo para restaurar o importar.
+
+### Actividad con filtros y CSV
+
+- El registro de la plataforma se filtra por gimnasio, cuenta, tipo de operación y rango de fechas, y se elige cuántas filas traer. Antes eran doscientas líneas seguidas sin forma de buscar.
+- «Descargar CSV» baja exactamente lo que está a la vista, con fecha, cuenta, gimnasio y la clave técnica de cada acción, y se abre en Excel con los acentos bien.
+
+### Enlace de recuperación desde el panel
+
+- Cada cuenta central tiene un botón que genera su enlace de recuperación y lo deja listo para copiar. El servidor ya lo hacía; faltaba la forma de pedirlo sin entrar a la base.
 ### Sonidos y voces desde el superadministrador
 
 - Sección **Sonidos**: sube voces nuevas para el lector sin recompilar. Cada voz lleva su nombre, si es de mujer o de hombre, y sus audios de entrada, salida y acceso denegado. El de salida es opcional: sin él, la salida se anuncia con el aviso de entrada, que es lo que hace falta en una puerta de una sola vía.

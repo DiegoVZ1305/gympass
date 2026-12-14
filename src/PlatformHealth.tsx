@@ -22,8 +22,9 @@ type Health = {
   databases: { id: string; name: string; bytes: number | null }[];
 };
 
-function size(bytes: number | null) {
-  if (bytes === null) return 'No disponible';
+/** Un directorio que todavia no existe pesa cero; decir «no disponible» haria pensar en un fallo. */
+function size(bytes: number | null, emptyLabel = 'No disponible') {
+  if (bytes === null) return emptyLabel;
   if (bytes < 1024) return bytes + ' B';
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
   if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
@@ -136,15 +137,15 @@ export default function PlatformHealth() {
           </li>
           <li>
             <span>Copias de la plataforma</span>
-            <strong>{size(storage.platform_backups_bytes)}</strong>
+            <strong>{size(storage.platform_backups_bytes, 'Ninguna guardada')}</strong>
           </li>
           <li>
             <span>Instaladores publicados</span>
-            <strong>{size(storage.downloads_bytes)}</strong>
+            <strong>{size(storage.downloads_bytes, 'Nada publicado')}</strong>
           </li>
           <li>
             <span>Voces y audios subidos</span>
-            <strong>{size(storage.sounds_bytes)}</strong>
+            <strong>{size(storage.sounds_bytes, 'Nada subido')}</strong>
           </li>
         </ul>
       </section>

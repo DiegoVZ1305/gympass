@@ -221,6 +221,9 @@ function platformFixture(t: test.TestContext, initial: any, memberCounts: Record
     './PlatformAccounts': { default: 'PlatformAccounts' },
     './PlatformSessions': { default: 'PlatformSessions' },
     './PlatformHealth': { default: 'PlatformHealth' },
+    './PlatformGymBackups': { default: 'PlatformGymBackups' },
+    './PlatformActivity': { default: 'PlatformActivity' },
+    './Appearance': { default: 'Appearance' },
     './PlatformBilling': { default: 'PlatformBilling', PlatformBillingSummary: 'PlatformBillingSummary' },
     './styles/platform.css': {},
     './platform-context': {
@@ -654,7 +657,9 @@ test('Plataforma: el superadministrador envía un aviso a los gimnasios elegidos
 test('Plataforma: el superadministrador abre los respaldos de un gimnasio desde su panel', async t => {
   const f = platformFixture(t, { mode: 'platform', protocol: 1, user: { ...account, global_role: 'superadmin' }, gyms: [gymA, gymB] });
   let tree = await f.h.settle();
-  findElement(tree, el => el.type === 'button' && elementText(el) === 'Respaldos').props.onClick();
+  // La seccion lateral tambien se llama Respaldos: este es el boton de la tarjeta del gimnasio.
+  const card = findElement(tree, el => el.type === 'section' && el.props.className === 'panel platform-gym' && elementText(el).includes(gymA.name));
+  findElement(card, el => el.type === 'button' && elementText(el) === 'Respaldos').props.onClick();
   tree = await f.h.settle();
   const backups = findElement(tree, el => el.type === 'PlatformBackups');
   assert.equal(backups.props.gymId, gymA.id);

@@ -22,9 +22,20 @@
 }
 .platform-header {
   justify-content: space-between;
-  padding: 22px max(24px, calc((100vw - 1180px) / 2));
+  flex-wrap: wrap;
+  padding: 18px max(24px, calc((100vw - 1180px) / 2));
   border-bottom: 1px solid var(--border);
   background: var(--surface);
+}
+.platform-user {
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  /* El nombre de la cuenta y el texto de los botones ceden antes que envolver la barra entera. */
+  .platform-user,
+  .platform-header .btn span {
+    display: none;
+  }
 }
 .platform-main {
   max-width: 1180px;
@@ -493,43 +504,149 @@ body.has-app-shell .platform-operational.platform-member {
   white-space: pre-line;
 }
 
-/* Secciones del superadministrador. En pantalla ancha es una fila de pestañas; en un teléfono
-   se desliza en horizontal, que es preferible a apilar seis botones sobre el contenido. */
-.platform-sections {
+/* Secciones del superadministrador. Son doce y en una fila de pestanas acababan desplazandose
+   en horizontal, con la mitad fuera de la vista: viven en una columna lateral, agrupadas por el
+   tipo de trabajo. En pantalla angosta la columna pasa arriba y las secciones se reparten a lo
+   ancho en varias filas, sin desplazamiento lateral en ningun tamano. */
+.console-body {
+  display: grid;
+  grid-template-columns: var(--console-nav, 228px) minmax(0, 1fr);
+  gap: 0;
+  max-width: 1420px;
+  margin: 0 auto;
+  align-items: start;
+}
+/* La cabecera se queda arriba: la columna de secciones se ancla justo debajo y no se mete nunca
+   detras de ella, que es lo que pasaba al bajar por una lista larga de gimnasios. */
+.platform-console .platform-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+.console-nav {
+  position: sticky;
+  top: var(--console-header, 76px);
   display: flex;
-  gap: 4px;
-  margin-bottom: 24px;
-  padding-bottom: 2px;
-  border-bottom: 1px solid var(--border);
-  overflow-x: auto;
+  flex-direction: column;
+  gap: 2px;
+  padding: 20px 12px 24px 24px;
+  /* Las doce secciones caben en una pantalla normal; en una muy baja se desliza esta columna
+     sola, en vertical, sin arrastrar el resto del panel. */
+  max-height: calc(100vh - var(--console-header, 76px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-.platform-section {
-  display: inline-flex;
+.console-nav-group {
+  margin: 14px 0 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.console-nav-group:first-child {
+  margin-top: 0;
+}
+.console-nav-item {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  flex: 0 0 auto;
-  padding: 10px 14px;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
   border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 8px 8px 0 0;
+  border-radius: 8px;
   background: none;
   color: var(--ink-2);
   font: inherit;
   font-weight: 500;
+  text-align: start;
   cursor: pointer;
 }
-.platform-section:hover {
+.console-nav-item svg {
+  flex: none;
+  color: var(--muted);
+}
+.console-nav-item:hover {
+  background: var(--surface-2);
   color: var(--ink);
-  background: var(--bg);
 }
-.platform-section.activa {
+.console-nav-item.activa {
+  background: var(--surface);
   color: var(--brand-base);
-  border-bottom-color: var(--brand-base);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
-.platform-section:focus-visible {
+.console-nav-item.activa svg {
+  color: var(--brand-base);
+}
+.console-nav-item:focus-visible {
   outline: 2px solid var(--brand-base);
   outline-offset: -2px;
+}
+.platform-console .platform-main {
+  max-width: none;
+  margin: 0;
+  padding: 28px 24px 64px 16px;
+  min-width: 0;
+}
+.platform-console .platform-header {
+  padding-inline: 24px;
+}
+/* Con la columna lateral sobra ancho: el titulo y sus acciones vuelven a compartir fila, en vez
+   de dejar el boton de actualizar solo en una linea propia. */
+@media (min-width: 900px) {
+  .platform-page.platform-console .platform-heading {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .platform-page.platform-console .platform-heading > div:first-child {
+    min-width: 0;
+  }
+}
+.platform-page.platform-console .platform-heading h1 {
+  margin: 0 0 4px;
+  font-size: 26px;
+}
+.console-note {
+  margin: 0 0 16px;
+  max-width: 80ch;
+}
+@media (max-width: 960px) {
+  .console-body {
+    display: block;
+  }
+  .platform-console .platform-header {
+    position: static;
+  }
+  .console-nav {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: none;
+    overflow: visible;
+    padding: 20px 24px 0;
+  }
+  /* Arriba no hay sitio para los titulos de grupo: las secciones se leen igual sin ellos. */
+  .console-nav-group {
+    display: none;
+  }
+  .console-nav-item {
+    width: auto;
+    padding: 8px 12px;
+    box-shadow: inset 0 0 0 1px var(--border);
+    background: var(--surface);
+  }
+  .platform-console .platform-main {
+    padding: 20px 24px 64px;
+  }
+}
+@media (max-width: 520px) {
+  .console-nav-item span {
+    font-size: 13px;
+  }
 }
 .platform-maintenance h2 {
   margin: 0;

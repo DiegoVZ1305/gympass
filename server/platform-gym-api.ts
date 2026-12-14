@@ -58,6 +58,13 @@ export async function gymBackupApi(req: IncomingMessage, res: ServerResponse, pa
         return send(copy, 201);
       });
     }
+    // Borrar una copia suelta: el disco del servidor es finito y las viejas solo ocupan sitio.
+    if (method === 'DELETE' && id && !action) {
+      const removed = ctx.backups.remove(id);
+      reauthorize();
+      store.audit(user.id, 'backup.removed', ctx.id, removed.id);
+      return send({ ok: true });
+    }
     if (method === 'POST' && action === 'restore') {
       if (user.global_role !== 'superadmin')
         throw new ApiError(403, 'La restauración la realiza el superadministrador.');

@@ -1,5 +1,5 @@
 import HoldButton from './HoldButton';
-import { lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Building2,
@@ -11,6 +11,7 @@ import {
   Group,
   Fingerprint,
   LogOut,
+  Palette,
   Megaphone,
   Plus,
   RefreshCw,
@@ -32,7 +33,6 @@ import ThemeToggle from './ThemeToggle';
 import { api } from './api';
 import { Empty, Field, Form, Modal, Skeleton } from './ui';
 import { setPlatformContext } from './platform-context';
-import { activityDetail, platformActionLabel } from './activity-labels';
 import './styles/platform.css';
 import { dropGymParam } from './gym-url';
 const App = lazy(() => import('./App'));
@@ -50,6 +50,9 @@ const PlatformOverview = lazy(() => import('./PlatformOverview'));
 const PlatformAccounts = lazy(() => import('./PlatformAccounts'));
 const PlatformSessions = lazy(() => import('./PlatformSessions'));
 const PlatformHealth = lazy(() => import('./PlatformHealth'));
+const PlatformGymBackups = lazy(() => import('./PlatformGymBackups'));
+const PlatformActivity = lazy(() => import('./PlatformActivity'));
+const Appearance = lazy(() => import('./Appearance'));
 const PlatformBillingSummary = lazy(() =>
   import('./PlatformBilling').then((module) => ({ default: module.PlatformBillingSummary })),
 );
@@ -57,56 +60,25 @@ const PlatformBillingSummary = lazy(() =>
 type CentralUser = { id: string; email: string; name: string; global_role: 'superadmin' | 'user' };
 
 /**
- * El panel crecia agregando un boton mas a la misma fila; ya no cabian ni en un telefono. Cada
- * grupo de tareas es ahora una seccion, y la fila de arriba solo lleva la accion principal de la
- * que este abierta.
+ * Doce secciones no caben en una fila de pestanas: la barra acababa desplazandose en horizontal y
+ * media docena quedaba fuera de la vista. Viven en una columna lateral, agrupadas por el tipo de
+ * trabajo, donde entran todas con su nombre completo y queda sitio para las que vengan.
  */
 const sections = [
-  { id: 'resumen', label: 'Resumen', icon: Home, title: 'Resumen de la plataforma', hint: 'Las cifras de todos los gimnasios y lo que pide atención.' },
-  { id: 'gimnasios', label: 'Gimnasios', icon: Building2, title: 'Gimnasios', hint: 'Administra accesos, usuarios y soporte de la plataforma.' },
-  { id: 'socios', label: 'Socios', icon: Users, title: 'Socios por gimnasio', hint: 'Cuántas personas activas tiene cada gimnasio.' },
-  { id: 'mensualidades', label: 'Mensualidades', icon: Wallet, title: 'Mensualidades', hint: 'Lo cobrado y lo pendiente de cada gimnasio.' },
-  { id: 'instaladores', label: 'Instaladores', icon: Download, title: 'Instaladores', hint: 'Las versiones que la página ofrece descargar.' },
-  { id: 'sonidos', label: 'Sonidos', icon: Volume2, title: 'Sonidos y voces de acceso', hint: 'Las voces y los audios que suenan en el lector de cada gimnasio.' },
-  { id: 'avisos', label: 'Avisos', icon: Megaphone, title: 'Avisos a los gimnasios', hint: 'Mensajes que aparecen en la campana de cada gimnasio.' },
-  { id: 'cuentas', label: 'Cuentas', icon: Group, title: 'Cuentas centrales', hint: 'Quién puede entrar a la plataforma y a qué gimnasios.' },
-  { id: 'sesiones', label: 'Sesiones', icon: Fingerprint, title: 'Sesiones abiertas', hint: 'Qué equipos están dentro ahora mismo.' },
-  { id: 'mantenimiento', label: 'Mantenimiento', icon: History, title: 'Mantenimiento', hint: 'Copias de la plataforma, salud del servidor y registro de actividad.' },
+  { id: 'resumen', group: 'General', label: 'Resumen', icon: Home, title: 'Resumen de la plataforma', hint: 'Las cifras de todos los gimnasios y lo que pide atención.' },
+  { id: 'gimnasios', group: 'General', label: 'Gimnasios', icon: Building2, title: 'Gimnasios', hint: 'Administra accesos, usuarios y soporte de la plataforma.' },
+  { id: 'socios', group: 'General', label: 'Socios', icon: Users, title: 'Socios por gimnasio', hint: 'Cuántas personas activas tiene cada gimnasio.' },
+  { id: 'mensualidades', group: 'General', label: 'Mensualidades', icon: Wallet, title: 'Mensualidades', hint: 'Lo cobrado y lo pendiente de cada gimnasio.' },
+  { id: 'instaladores', group: 'Publicación', label: 'Instaladores', icon: Download, title: 'Instaladores', hint: 'Las versiones que la página ofrece descargar.' },
+  { id: 'sonidos', group: 'Publicación', label: 'Sonidos', icon: Volume2, title: 'Sonidos y voces de acceso', hint: 'Las voces y los audios que suenan en el lector de cada gimnasio.' },
+  { id: 'avisos', group: 'Publicación', label: 'Avisos', icon: Megaphone, title: 'Avisos a los gimnasios', hint: 'Mensajes que aparecen en la campana de cada gimnasio.' },
+  { id: 'cuentas', group: 'Acceso', label: 'Cuentas', icon: Group, title: 'Cuentas centrales', hint: 'Quién puede entrar a la plataforma y a qué gimnasios.' },
+  { id: 'sesiones', group: 'Acceso', label: 'Sesiones', icon: Fingerprint, title: 'Sesiones abiertas', hint: 'Qué equipos están dentro ahora mismo.' },
+  { id: 'respaldos', group: 'Sistema', label: 'Respaldos', icon: HardDrive, title: 'Respaldos', hint: 'Las copias de cada gimnasio y la de toda la plataforma.' },
+  { id: 'mantenimiento', group: 'Sistema', label: 'Mantenimiento', icon: History, title: 'Mantenimiento', hint: 'Salud del servidor y registro de actividad.' },
+  { id: 'apariencia', group: 'Sistema', label: 'Apariencia', icon: Palette, title: 'Apariencia del panel', hint: 'El color y el modo con los que ves tu panel central.' },
 ] as const;
 type Section = (typeof sections)[number]['id'];
-
-function AuditTable({ audit, gyms }: { audit: Audit[]; gyms: Gym[] }) {
-  return (
-    <div className="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Usuario</th>
-            <th>Qué pasó</th>
-            <th>Gimnasio</th>
-            <th>Fecha</th>
-          </tr>
-        </thead>
-        <tbody>
-          {audit.map((entry) => {
-            const detail = activityDetail(entry);
-            return (
-              <tr key={entry.id}>
-                <td>{entry.actor_name || entry.actor_email || entry.actor || '—'}</td>
-                <td>
-                  {platformActionLabel(entry.action)}
-                  {detail && <small className="activity-detail">{detail}</small>}
-                </td>
-                <td>{gyms.find((gym) => gym.id === entry.gym_id)?.name || entry.gym_id || 'Toda la plataforma'}</td>
-                <td>{new Date(entry.created_at).toLocaleString('es-BO')}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 
 type Gym = {
   id: string;
@@ -134,16 +106,6 @@ type Status = {
   replica_required?: boolean;
 };
 type Selection = { gym: Gym; supportToken?: string; expiresAt?: number };
-type Audit = {
-  id: string | number;
-  actor?: string;
-  actor_name?: string;
-  actor_email?: string;
-  action: string;
-  gym_id?: string | null;
-  entity_id?: string | null;
-  created_at: number;
-};
 type Editor =
   | { kind: 'create' | 'backup' | 'password' }
   | { kind: 'edit' | 'members' | 'support' | 'gym-backups' | 'terms'; gym: Gym }
@@ -177,7 +139,6 @@ export default function Platform() {
   const [status, setStatus] = useState<Status | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [editor, setEditor] = useState<Editor | null>(null);
-  const [audit, setAudit] = useState<Audit[] | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -282,17 +243,6 @@ export default function Platform() {
     };
   }, [refresh]);
 
-  // La actividad se pide al abrir Mantenimiento, no al cargar el panel: son muchas filas.
-  useEffect(() => {
-    if (section !== 'mantenimiento') return;
-    let current = true;
-    api<{ audit: Audit[] }>('platform/audit')
-      .then((result) => current && setAudit(result.audit))
-      .catch((cause) => current && setError((cause as Error).message));
-    return () => {
-      current = false;
-    };
-  }, [section]);
 
   useEffect(() => {
     if (!selection?.expiresAt) return;
@@ -336,7 +286,6 @@ export default function Platform() {
       setPlatformContext(null);
       setSelection(null);
       setEditor(null);
-      setAudit(null);
       setScope('active');
       setSection('gimnasios');
       setSearch('');
@@ -608,8 +557,13 @@ export default function Platform() {
       </div>
     );
 
+  const openSection = (next: Section) => {
+    setNotice('');
+    setError('');
+    setSection(next);
+  };
   return (
-    <div className="platform-page">
+    <div className={'platform-page' + (superadmin ? ' platform-console' : '')}>
       <header className="platform-header">
         <a className="brand" href="#">
           <BrandLogo />
@@ -617,38 +571,38 @@ export default function Platform() {
         <div className="platform-actions">
           <ConnectionStatus platform />
           <ThemeToggle />
-          <span>{status.user.name}</span>
+          <span className="platform-user">{status.user.name}</span>
           <button className="btn secondary" onClick={() => setEditor({ kind: 'password' })}>
             <KeyRound size={16} aria-hidden="true" />
-            Cambiar contraseña
+            <span>Cambiar contraseña</span>
           </button>
           <button className="btn secondary" disabled={busy} onClick={() => void logout()}>
             <LogOut size={16} aria-hidden="true" />
-            Cerrar sesión
+            <span>Cerrar sesión</span>
           </button>
         </div>
       </header>
-      <main className="platform-main" id="main-content">
+      <div className="console-body">
         {superadmin && (
-          <nav className="platform-sections" aria-label="Secciones de la plataforma">
-            {sections.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                className={'platform-section' + (section === id ? ' activa' : '')}
-                aria-current={section === id ? 'page' : undefined}
-                onClick={() => {
-                  setNotice('');
-                  setError('');
-                  setSection(id);
-                }}
-              >
-                <Icon size={18} aria-hidden="true" />
-                <span>{label}</span>
-              </button>
+          <nav className="console-nav" aria-label="Secciones de la plataforma">
+            {sections.map(({ id, group, label, icon: Icon }, index) => (
+              <Fragment key={id}>
+                {/* El titulo del grupo solo encabeza la primera seccion que lo estrena. */}
+                {sections[index - 1]?.group !== group && <p className="console-nav-group">{group}</p>}
+                <button
+                  type="button"
+                  className={'console-nav-item' + (section === id ? ' activa' : '')}
+                  aria-current={section === id ? 'page' : undefined}
+                  onClick={() => openSection(id)}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              </Fragment>
             ))}
           </nav>
         )}
+      <main className="platform-main" id="main-content">
         <header className="platform-heading">
           <div>
             <h1>{superadmin ? seccion.title : 'Elige tu gimnasio'}</h1>
@@ -676,7 +630,7 @@ export default function Platform() {
                 Crear gimnasio
               </button>
             )}
-            {superadmin && section === 'mantenimiento' && (
+            {superadmin && section === 'respaldos' && (
               <button className="btn secondary" onClick={() => setEditor({ kind: 'backup' })}>
                 <HardDrive size={16} aria-hidden="true" />
                 Copia de plataforma
@@ -720,20 +674,18 @@ export default function Platform() {
             <PlatformAnnouncements gyms={status.gyms.map((gym) => ({ id: gym.id, name: gym.name }))} />
           </section>
         )}
-        {superadmin && section === 'mantenimiento' && <PlatformHealth />}
-        {superadmin && section === 'mantenimiento' && (
-          <section className="panel padded platform-maintenance">
-            <h2>Actividad de la plataforma</h2>
-            <p className="helper">Las últimas operaciones hechas desde las cuentas centrales.</p>
-            {!audit ? (
-              <p className="helper">Cargando…</p>
-            ) : !audit.length ? (
-              <Empty title="Sin actividad" text="Todavía no hay operaciones registradas." />
-            ) : (
-              <AuditTable audit={audit} gyms={status.gyms} />
-            )}
-          </section>
+        {superadmin && section === 'respaldos' && <PlatformGymBackups gyms={status.gyms} />}
+        {superadmin && section === 'apariencia' && (
+          <>
+            <p className="helper console-note">
+              Esto cambia solo tu panel central, en este navegador. La apariencia de cada gimnasio se
+              configura dentro del gimnasio y la comparten sus dispositivos.
+            </p>
+            <Appearance />
+          </>
         )}
+        {superadmin && section === 'mantenimiento' && <PlatformHealth />}
+        {superadmin && section === 'mantenimiento' && <PlatformActivity gyms={status.gyms} />}
         {/* La lista de gimnasios es la seccion inicial, y la unica que ve una cuenta sin
             superadministrador: para ella no hay secciones que elegir. */}
         {superadmin && section !== 'gimnasios' ? null : (
@@ -938,6 +890,7 @@ export default function Platform() {
         </>
         )}
       </main>
+      </div>
       {editor?.kind === 'create' && (
         <Modal title="Crear gimnasio" onClose={() => setEditor(null)}>
           <Form

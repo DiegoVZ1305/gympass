@@ -1,0 +1,73 @@
+.platform-activity {
+  padding: 20px;
+  min-width: 0;
+}
+.activity-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.activity-heading h2 {
+  margin: 0;
+}
+.activity-heading p {
+  margin: 6px 0 0;
+  max-width: 70ch;
+}
+/* Los filtros se reparten a lo ancho y bajan de fila: nunca obligan a desplazar en horizontal. */
+.activity-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.activity-filters .field {
+  min-width: 0;
+}
+.activity-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.activity-detail {
+  display: block;
+  color: var(--muted);
+}
+.activity-note {
+  margin: 16px 0 0;
+  max-width: 80ch;
+}
+.backups-warnings {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.backups-warnings p {
+  margin: 0;
+}
+.backups-warnings p + p {
+  margin-top: 6px;
+}
+/* Las acciones del gimnasio elegido se alinean con el pie de su selector, no con su etiqueta. */
+.backups-gym-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.platform-activity table {
+  white-space: nowrap;
+}
+.platform-activity td .platform-actions {
+  flex-wrap: nowrap;
+}

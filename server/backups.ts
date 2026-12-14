@@ -520,6 +520,19 @@ export class Backups {
       })
       .sort((a, b) => b.created_at - a.created_at);
   }
+  /**
+   * Borra una copia del disco. El identificador se valida contra el patron antes de tocar nada,
+   * asi que de la peticion no sale ninguna ruta: solo un nombre de carpeta que ya existia.
+   */
+  remove(id: string) {
+    if (!idPattern.test(id)) throw new ApiError(400, 'Identificador de respaldo invalido.');
+    safeBackupDirectory(this.directory);
+    const root = confined(this.directory, id);
+    if (!existsSync(root)) throw new ApiError(404, 'Ese respaldo ya no esta guardado.');
+    safeTree(root);
+    rmSync(root, { recursive: true, force: true });
+    return { id };
+  }
   create(kind: Kind = 'manual') {
     try {
       const result = createBackup(this.raw, this.source, this.directory, kind);

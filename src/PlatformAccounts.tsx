@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from './api';
 import { Empty, Field, Form, Modal } from './ui';
 import PasswordInput from './PasswordInput';
-import { KeyRound, Pencil, Plus, ShieldCheck, Users } from './icons';
+import { Copy, KeyRound, Pencil, Plus, ShieldCheck, Users } from './icons';
 import './styles/platform-accounts.css';
 
 type Account = {
@@ -31,6 +31,8 @@ export default function PlatformAccounts({ currentUserId }: { currentUserId: str
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Account | null>(null);
   const [password, setPassword] = useState<Account | null>(null);
+  const [recovery, setRecovery] = useState<{ account: Account; link: string; expires_at?: number } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const refresh = async () => {
     const result = await api<{ accounts: Account[] }>('platform/accounts');
@@ -144,6 +146,28 @@ export default function PlatformAccounts({ currentUserId }: { currentUserId: str
                   </button>
                   <button
                     type="button"
+                    className="btn secondary"
+                    disabled={!!busy || !account.active}
+                    title={account.active ? undefined : 'Reactiva la cuenta para generarle un enlace.'}
+                    onClick={() =>
+                      void run(
+                        account.id,
+                        async () => {
+                          const result = await api<{ link: string; expires_at?: number }>(
+                            'platform/users/' + encodeURIComponent(account.id) + '/recovery',
+                            'POST',
+                          );
+                          setCopied(false);
+                          setRecovery({ account, ...result });
+                        },
+                        'Enlace de recuperación generado para ' + account.name + '.',
+                      )
+                    }
+                  >
+                    Enlace de recuperación
+                  </button>
+                  <button
+                    type="button"
                     className={'btn secondary' + (account.active ? ' danger' : '')}
                     disabled={!!busy || yo || ultimo}
                     title={
@@ -251,6 +275,36 @@ export default function PlatformAccounts({ currentUserId }: { currentUserId: str
               {editing.id === currentUserId && ' (no puedes quitártelo a ti mismo)'}
             </label>
           </Form>
+        </Modal>
+      )}
+
+      {recovery && (
+        <Modal title={'Enlace para ' + recovery.account.name} onClose={() => setRecovery(null)}>
+          <p>
+            Entrégaselo por un medio seguro. Con él entra y elige una contraseña nueva sin que nadie más tenga que
+            saberla. Sirve una sola vez
+            {recovery.expires_at ? ` y vence el ${new Date(recovery.expires_at).toLocaleString('es-BO')}` : ''}.
+          </p>
+          <Field label="Enlace">
+            <input value={location.origin + '/' + recovery.link.replace(/^\//, '')} readOnly onFocus={(event) => event.target.select()} />
+          </Field>
+          <div className="form-actions">
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={() => {
+                void navigator.clipboard
+                  ?.writeText(location.origin + '/' + recovery.link.replace(/^\//, ''))
+                  .then(() => setCopied(true))
+                  .catch(() => setCopied(false));
+              }}
+            >
+              <Copy size={16} aria-hidden="true" /> {copied ? 'Copiado' : 'Copiar enlace'}
+            </button>
+            <button type="button" className="btn primary" onClick={() => setRecovery(null)}>
+              Listo
+            </button>
+          </div>
         </Modal>
       )}
 

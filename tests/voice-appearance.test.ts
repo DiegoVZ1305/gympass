@@ -73,7 +73,8 @@ test('Avisos y sonidos permite probar las grabaciones y oculta ajustes que sólo
 test('Apariencia cambia el modo al momento y guarda el color de acento al confirmar', async (t) => {
   const h = componentHarness();
   t.after(() => h.cleanup());
-  const preferences = { theme: 'light', density: 'comfortable', accent: '#636b2f' };
+  // Con un gimnasio abierto la apariencia es suya y se comparte; sin el, es la del panel central.
+  const preferences = { theme: 'light', density: 'comfortable', accent: '#636b2f', sharedAppearance: true };
   const { default: Appearance } = h.load('../src/Appearance.tsx', {
     './preferences': {
       usePreferences: () => preferences,

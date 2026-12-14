@@ -172,9 +172,59 @@ test('la salud del servidor informa disco, memoria y el tamaño de cada base', a
   assert.ok(salud.databases[0].bytes > 0);
 });
 
+test('una copia se crea, se lista y se borra desde el panel, también en un gimnasio archivado', async (t) => {
+  const { call, send, gym } = await fixture(t);
+  const copias = '/api/platform/gyms/' + gym.id + '/backups';
+
+  const creada = await send(copias, 'POST');
+  assert.equal(creada.status, 201);
+  const copia = await creada.json();
+  assert.match(copia.id, /^gympass-\d{13}-[a-f\d-]{36}$/);
+  assert.deepEqual(
+    (await (await call(copias)).json()).copies.map((entry: any) => entry.id),
+    [copia.id],
+  );
+
+  // Archivado se siguen pudiendo borrar copias: es justo donde el disco se queda ocupado sin uso.
+  await send('/api/platform/gyms/' + gym.id, 'PATCH', { archived: true });
+  assert.equal((await send(copias + '/' + copia.id, 'DELETE')).status, 200);
+  assert.deepEqual((await (await call(copias)).json()).copies, []);
+  // Pero no restaurar ni importar, que sí tocan los datos vivos.
+  assert.equal((await send(copias + '/' + copia.id + '/restore', 'POST', { confirm: 'RESTAURAR' })).status, 409);
+
+  assert.equal((await send(copias + '/' + copia.id, 'DELETE')).status, 404);
+  assert.equal((await send(copias + '/no-es-un-respaldo', 'DELETE')).status, 400);
+});
+
+test('el registro de actividad se filtra por gimnasio, cuenta, tipo y fechas', async (t) => {
+  const { call, send, gym, owner } = await fixture(t);
+  await send('/api/platform/gyms/' + gym.id + '/backups', 'POST');
+
+  const todo = await (await call('/api/platform/audit')).json();
+  assert.ok(todo.audit.length >= 3);
+  assert.ok(todo.groups.includes('backup') && todo.groups.includes('gym'));
+
+  const soloCopias = await (await call('/api/platform/audit?group=backup')).json();
+  assert.deepEqual([...new Set(soloCopias.audit.map((entry: any) => entry.action))], ['backup.created']);
+
+  const porGimnasio = await (await call('/api/platform/audit?gym_id=' + gym.id)).json();
+  assert.ok(porGimnasio.audit.length && porGimnasio.audit.every((entry: any) => entry.gym_id === gym.id));
+
+  // El admin del gimnasio tambien entro al crearse la sesion: por cuenta se ve menos que el total.
+  const porCuenta = await (await call('/api/platform/audit?user_id=' + owner.id)).json();
+  assert.ok(porCuenta.audit.length && porCuenta.audit.length < todo.audit.length);
+  assert.ok(porCuenta.audit.every((entry: any) => entry.user_id === owner.id));
+
+  // Un rango que termina ayer no puede contener nada de hoy.
+  const ayer = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  assert.deepEqual((await (await call('/api/platform/audit?to=' + ayer)).json()).audit, []);
+  assert.ok((await (await call('/api/platform/audit?from=' + ayer)).json()).audit.length > 0);
+  assert.equal((await (await call('/api/platform/audit?limit=1')).json()).audit.length, 1);
+});
+
 test('el control central es solo del superadministrador', async (t) => {
   const { call, send, admin } = await fixture(t);
-  for (const path of ['/api/platform/accounts', '/api/platform/sessions', '/api/platform/overview', '/api/platform/health-report'])
+  for (const path of ['/api/platform/accounts', '/api/platform/sessions', '/api/platform/overview', '/api/platform/health-report', '/api/platform/audit'])
     assert.equal((await call(path, {}, admin.token)).status, 403, path);
   assert.equal(
     (await send('/api/platform/accounts', 'POST', { name: 'X', email: 'x@example.test', password: 'Prueba123456' }, admin.token)).status,
