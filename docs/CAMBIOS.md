@@ -31,6 +31,21 @@
 - El registro de la plataforma se filtra por gimnasio, cuenta, tipo de operación y rango de fechas, y se elige cuántas filas traer. Antes eran doscientas líneas seguidas sin forma de buscar.
 - «Descargar CSV» baja exactamente lo que está a la vista, con fecha, cuenta, gimnasio y la clave técnica de cada acción, y se abre en Excel con los acentos bien.
 
+### El inicio de sesión entra entero en pantallas Full HD
+
+- En una pantalla de 1920x1080 con la ampliación de Windows al 137,5 % el navegador deja 632 px de alto reales, y la tarjeta de acceso pedía 767: el aviso legal y las descargas quedaban fuera y había que desplazar. Ahora ocupa 572 px y entra completa, también con un mensaje de error encima.
+- Las dos descargas (Android y Windows) van una al lado de la otra en vez de apiladas, que era la mitad del exceso.
+- En pantallas de menos de 920 px de alto se recorta lo que no es contenido: el escudo decorativo, los aires entre campos, el alto de los botones y la frase de presentación de las descargas, que repetía el título. En pantallas altas la pantalla se ve como siempre.
+- En vertical (1080x1920) nunca hubo desplazamiento y sigue sin haberlo.
+
+### Olvidé mi contraseña, desde el propio inicio de sesión
+
+- La pantalla de entrada al panel central tiene **«Olvidé mi contraseña»**: se escribe el correo de la cuenta y el servidor envía el enlace de recuperación a ese correo. Antes había que pedírselo al superadministrador, que lo generaba a mano y lo pasaba por otro medio.
+- El enlace es el mismo de siempre: sirve una sola vez, vence a las 24 horas, invalida el anterior y cierra las sesiones abiertas de esa cuenta al usarse.
+- La respuesta es idéntica exista o no la cuenta, así que la pantalla no delata qué correos están registrados. Cinco peticiones por cuenta y veinte por visitante cada hora: nadie puede llenar un buzón ajeno.
+- El dominio del enlace sale de `PUBLIC_ORIGIN`, nunca de la cabecera que manda quien llama. Si el servidor no tiene correo configurado (`GYMPASS_SMTP_USER` y `GYMPASS_SMTP_PASSWORD`), lo dice en vez de dar por enviado un mensaje que nadie recibió, y el enlace se sigue pidiendo al superadministrador.
+- El correo saliente del formulario de contacto y el de la recuperación comparten un solo transporte.
+
 ### Enlace de recuperación desde el panel
 
 - Cada cuenta central tiene un botón que genera su enlace de recuperación y lo deja listo para copiar. El servidor ya lo hacía; faltaba la forma de pedirlo sin entrar a la base.

@@ -1,18 +1,13 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import nodemailer from 'nodemailer';
 import { ApiError } from '../lib/service.ts';
 import { clientAddressResolver } from './auth-rate-limit.ts';
 import { json, readJson } from './platform-http.ts';
+import { createMailer, type Mail, type MailerOptions } from './mailer.ts';
 
-export type ContactMail = { to: string; subject: string; text: string; replyTo?: string };
-export type ContactOptions = {
-  user?: string;
-  password?: string;
-  /** Servidor SMTP propio (puerto 465, cifrado). Sin él se usa Gmail. */
-  host?: string;
+export type ContactMail = Mail;
+export type ContactOptions = MailerOptions & {
   to?: string;
   trustedProxies?: string;
-  send?: (mail: ContactMail) => Promise<unknown>;
 };
 
 const windowMs = 60 * 60_000;
@@ -30,16 +25,7 @@ function field(value: unknown, label: string, max: number, required = false, mul
 export function createContactHandler(options: ContactOptions = {}) {
   const to = options.to || 'info@gympass.site';
   const address = clientAddressResolver(options.trustedProxies);
-  let send = options.send;
-  if (!send && options.user && options.password) {
-    const transport = nodemailer.createTransport({
-      ...(options.host ? { host: options.host, port: 465, secure: true } : { service: 'gmail' }),
-      auth: { user: options.user, pass: options.password },
-      connectionTimeout: 15000,
-      socketTimeout: 20000,
-    });
-    send = (mail) => transport.sendMail({ from: { name: 'GymPASS web', address: options.user! }, ...mail });
-  }
+  const send = createMailer(options);
   // Un cupo por visitante y otro total, para que nadie llene el buzón.
   const counts = new Map<string, { count: number; until: number }>();
   const spend = (key: string, maximum: number) => {

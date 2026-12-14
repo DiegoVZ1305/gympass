@@ -2,7 +2,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ApiError } from '../lib/service.ts';
 import { sessionSeconds } from './auth.ts';
 import { PlatformStore, type Gym, type GymScope } from './platform-store.ts';
-import { createLoginLimiter } from './auth-rate-limit.ts';
+import { clientAddressResolver, createLoginLimiter } from './auth-rate-limit.ts';
+import type { MailSender } from './mailer.ts';
 
 export const platformCookieName = 'gympass_platform';
 export function platformRequestToken(req: IncomingMessage) {
@@ -66,6 +67,48 @@ function required(value: unknown, label: string): string {
   return value;
 }
 
+/**
+ * El enlace viaja por correo, así que su dominio no puede salir de la cabecera `Host`, que la manda
+ * quien llama: con PUBLIC_ORIGIN se usa ese; sin él, sólo se admite la computadora local.
+ */
+function recoveryOrigin(req: IncomingMessage, publicOrigin?: string) {
+  if (publicOrigin) return publicOrigin.replace(/\/$/, '');
+  const host = req.headers.host ?? '';
+  if (/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(host)) return 'http://' + host;
+  throw new ApiError(503, 'Configura el dominio público del servidor para enviar enlaces de recuperación.');
+}
+
+/**
+ * Pedir el enlace no falla nunca —responde igual exista o no la cuenta—, así que el cupo del
+ * inicio de sesión, que cuenta rechazos, no lo frena: lleva el suyo por correo y por visitante.
+ */
+function createRecoveryQuota(trustedProxies?: string, windowMs = 60 * 60_000) {
+  const address = clientAddressResolver(trustedProxies);
+  const counts = new Map<string, { count: number; until: number }>();
+  return (req: IncomingMessage, res: ServerResponse, email: string) => {
+    if (email.length > 254) throw new ApiError(400, 'Correo inválido.');
+    const now = Date.now();
+    for (const [key, value] of counts) if (value.until <= now) counts.delete(key);
+    const keys = ['account:' + email.trim().toLowerCase(), 'client:' + address(req)];
+    const maximums = [5, 20];
+    // Memoria acotada sin perder los cupos en curso: con la tabla llena nadie estrena cupo.
+    if (keys.some((key) => !counts.has(key)) && counts.size > 20_000) {
+      res.setHeader('Retry-After', '60');
+      throw new ApiError(429, 'Pediste el enlace demasiadas veces. Revisa tu correo o espera una hora.');
+    }
+    const values = keys.map((key) => counts.get(key) ?? { count: 0, until: now + windowMs });
+    const spent = values.findIndex((value, index) => value.count >= maximums[index]);
+    if (spent >= 0) {
+      res.setHeader('Retry-After', String(Math.max(1, Math.ceil((values[spent].until - now) / 1000))));
+      throw new ApiError(429, 'Pediste el enlace demasiadas veces. Revisa tu correo o espera una hora.');
+    }
+    values.forEach((value, index) => {
+      value.count++;
+      counts.set(keys[index], value);
+    });
+  };
+}
+
 export function createPlatformApi(
   store: PlatformStore,
   options: {
@@ -74,9 +117,13 @@ export function createPlatformApi(
     trustedProxies?: string;
     announced?: (gymIds: string[]) => void;
     memberCounts?: (gyms: Gym[]) => Promise<Record<string, number | null>>;
+    /** Dominio público con el que se arma el enlace de recuperación que se envía por correo. */
+    publicOrigin?: string;
+    sendMail?: MailSender;
   },
 ) {
   const limitedLogin = createLoginLimiter(options.trustedProxies);
+  const recoveryRequests = createRecoveryQuota(options.trustedProxies);
   const cookie = (req: IncomingMessage, value: string, remember = false, clear = false) =>
     sessionCookie(req, value, remember, clear, options.secureCookies);
   return async (req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> => {
@@ -152,6 +199,43 @@ export function createPlatformApi(
         const input = await body(req);
         await store.acceptRecovery(required(input.token, 'El enlace'), required(input.password, 'La contraseña'));
         res.setHeader('Set-Cookie', cookie(req, '', false, true));
+        send(res, { ok: true });
+        return true;
+      }
+      // «Olvidé mi contraseña»: el enlace que el superadministrador genera a mano, pedido por la
+      // propia cuenta y enviado a su correo. La respuesta es la misma exista o no la cuenta.
+      if (method === 'POST' && path === '/api/platform/recovery/request') {
+        const requested = await body(req);
+        const address = required(requested.email, 'El correo');
+        if (!options.sendMail)
+          throw new ApiError(503, 'Este servidor no tiene configurado el correo. Pide el enlace al superadministrador.');
+        // El dominio se resuelve antes de crear nada: un enlace que no se puede entregar ya habría
+        // invalidado el anterior.
+        const origin = recoveryOrigin(req, options.publicOrigin);
+        recoveryRequests(req, res, address);
+        const recovery = store.requestRecovery(address);
+        if (recovery) {
+          const link = `${origin}/#recovery=${recovery.token}`;
+          try {
+            await options.sendMail({
+              to: recovery.email,
+              subject: 'Restablece tu contraseña de GymPASS',
+              text: [
+                `Hola ${recovery.name}:`,
+                '',
+                'Pediste restablecer la contraseña de tu cuenta de GymPASS. Abre este enlace y escribe la nueva:',
+                link,
+                '',
+                `El enlace sirve una sola vez y vence el ${new Date(recovery.expires_at).toLocaleString('es-BO')}.`,
+                'Si no fuiste tú, ignora este mensaje: tu contraseña sigue siendo la misma.',
+              ].join('\n'),
+            });
+          } catch (error) {
+            // El enlace ya está creado; sin correo no hay forma de entregarlo, así que se dice.
+            console.error('Enlace de recuperación:', error instanceof Error ? error.message : 'Error de envío');
+            throw new ApiError(502, 'No se pudo enviar el correo. Intenta más tarde o pide el enlace al superadministrador.');
+          }
+        }
         send(res, { ok: true });
         return true;
       }

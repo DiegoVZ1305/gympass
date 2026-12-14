@@ -1139,6 +1139,31 @@ export class PlatformStore {
     return { token: secret, expires_at: expiresAt };
   }
 
+  /**
+   * El mismo enlace, pedido desde el inicio de sesión en vez de generado por el superadministrador.
+   * No hay actor que lo pida, así que sólo se crea para una cuenta activa y quien llama responde
+   * igual exista o no: de otro modo la pantalla diría qué correos tienen cuenta.
+   */
+  requestRecovery(rawEmail: string) {
+    const normalized = email(rawEmail);
+    const row = this.raw
+      .prepare('SELECT id,name,email FROM platform_users WHERE email=? AND active=1')
+      .get(normalized) as Row | undefined;
+    if (!row) return null;
+    const secret = token(),
+      expiresAt = Date.now() + day;
+    this.transaction(() => {
+      this.raw
+        .prepare('UPDATE password_resets SET consumed_at=? WHERE user_id=? AND consumed_at IS NULL')
+        .run(Date.now(), row.id);
+      this.raw
+        .prepare('INSERT INTO password_resets(id,token_hash,user_id,expires_at) VALUES(?,?,?,?)')
+        .run(randomUUID(), secretHash(secret), row.id, expiresAt);
+      this.audit(row.id as string, 'recovery.requested');
+    });
+    return { token: secret, expires_at: expiresAt, name: row.name as string, email: row.email as string };
+  }
+
   async acceptRecovery(secret: string, password: string) {
     const hashed = await passwordHash(password);
     this.transaction(() => {

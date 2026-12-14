@@ -144,6 +144,7 @@ export default function Platform() {
   const [busy, setBusy] = useState(false);
   const [linkToken, setLinkToken] = useState(tokenFromHash);
   const [existingAccount, setExistingAccount] = useState(false);
+  const [forgot, setForgot] = useState(false);
   const [scope, setScope] = useState<'active' | 'archived' | 'deleted'>('active');
   const [busyGym, setBusyGym] = useState('');
   // La lista de gimnasios sigue siendo la portada: es a lo que se entra a trabajar. El resumen
@@ -386,7 +387,9 @@ export default function Platform() {
                 ? 'Restablecer contraseña'
                 : linkToken
                   ? 'Aceptar invitación'
-                  : 'Iniciar sesión'}
+                  : forgot
+                    ? 'Recuperar tu cuenta'
+                    : 'Iniciar sesión'}
             </h2>
             {notice && <p role="status">{notice}</p>}
             {error && (
@@ -479,6 +482,30 @@ export default function Platform() {
                   </button>
                 )}
               </>
+            ) : forgot ? (
+              <>
+                <p>
+                  Escribe el correo de tu cuenta y te enviamos un enlace para crear una contraseña nueva. El enlace
+                  sirve una sola vez y vence en 24 horas.
+                </p>
+                <Form
+                  label="Enviarme el enlace"
+                  onSubmit={async (form) => {
+                    await api('platform/recovery/request', 'POST', { email: form.get('email') });
+                    setForgot(false);
+                    setNotice(
+                      'Si esa cuenta existe, el enlace ya va camino a su correo. Revisa también el correo no deseado.',
+                    );
+                  }}
+                >
+                  <Field label="Correo electrónico">
+                    <input type="email" name="email" autoComplete="username" required maxLength={254} />
+                  </Field>
+                </Form>
+                <button className="text-btn" onClick={() => setForgot(false)}>
+                  Volver a iniciar sesión
+                </button>
+              </>
             ) : (
               <>
                 {linkToken && <p>Inicia sesión con el correo al que se envió la invitación.</p>}
@@ -491,7 +518,16 @@ export default function Platform() {
                 >
                   {loginFields}
                 </Form>
-                <p className="helper">Si olvidaste tu contraseña, solicita ayuda al administrador de tu gimnasio.</p>
+                <button
+                  className="text-btn"
+                  onClick={() => {
+                    setNotice('');
+                    setError('');
+                    setForgot(true);
+                  }}
+                >
+                  Olvidé mi contraseña
+                </button>
                 {linkToken && (
                   <button className="text-btn" onClick={() => setExistingAccount(false)}>
                     Volver a la invitación

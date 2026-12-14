@@ -13,6 +13,7 @@ import { reasons } from '../lib/domain.ts';
 import { json, cookieValue, requestToken, readJson } from './platform-http.ts';
 import { acquirePlatformLock } from './platform-lock.ts';
 import { createContactHandler } from './contact.ts';
+import { createMailer, type MailSender } from './mailer.ts';
 import { staticAsset, staticBytes, streamThreshold } from './static-files.ts';
 import { authorizedDatabase } from './authorized-database.ts';
 import { createRealtime, changeTopics } from './realtime.ts';
@@ -61,6 +62,8 @@ type Options = {
   smtpPassword?: string;
   smtpHost?: string;
   contactEmail?: string;
+  /** Envío ya resuelto: lo usan las pruebas para no abrir ninguna conexión SMTP. */
+  sendMail?: MailSender;
 };
 
 export async function startPlatform(options: Options) {
@@ -88,6 +91,13 @@ export async function startPlatform(options: Options) {
   const gymSnapshots = createGymSnapshotReader(resolve(options.dataDirectory));
   const unlock = acquirePlatformLock(tenants.root);
   const store = new PlatformStore(options.dataDirectory);
+  // Un solo transporte para el formulario de contacto y para los enlaces de recuperación.
+  const sendMail = createMailer({
+    user: options.smtpUser,
+    password: options.smtpPassword,
+    host: options.smtpHost,
+    send: options.sendMail,
+  });
   const platformApi = createPlatformApi(store, {
     memberCounts: createGymMemberCounter(tenants.root),
     provisionGym: async (gym) => {
@@ -95,15 +105,15 @@ export async function startPlatform(options: Options) {
     },
     secureCookies: !!origin,
     trustedProxies: options.trustedProxies,
+    publicOrigin: origin,
+    sendMail,
     // Un aviso nuevo o retirado cambia el centro de alertas de los gimnasios que lo reciben.
     announced: (gymIds) => {
       for (const gym of gymIds) realtime?.publish(gym, ['alerts']);
     },
   });
   const contact = createContactHandler({
-    user: options.smtpUser,
-    password: options.smtpPassword,
-    host: options.smtpHost,
+    send: sendMail,
     to: options.contactEmail,
     trustedProxies: options.trustedProxies,
   });

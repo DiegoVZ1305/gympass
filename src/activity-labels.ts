@@ -38,6 +38,7 @@ const platformActions: Record<string, string> = {
   'support.request': 'Hizo un cambio dentro del soporte',
   'password.changed': 'Cambió su propia contraseña',
   'recovery.created': 'Se generó un enlace para recuperar una cuenta',
+  'recovery.requested': 'Pidió un enlace para recuperar su cuenta',
   'recovery.accepted': 'Recuperó su cuenta con el enlace',
   'recovery.administrative': 'Recuperó su cuenta con la clave administrativa',
   'announcement.sent': 'Se envió un aviso a los gimnasios',

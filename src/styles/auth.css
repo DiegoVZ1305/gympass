@@ -100,9 +100,21 @@
   line-height: 1.5;
   margin: 8px 0 12px;
 }
+/* Las dos entregas caben una al lado de la otra dentro de la tarjeta: apiladas ocupaban el doble
+   de alto y eran lo que empujaba el final del formulario fuera de la pantalla. */
+.auth-layout .app-download-options {
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+}
 .auth-layout .app-download {
-  min-height: 68px;
-  padding: 12px;
+  min-height: 60px;
+  padding: 10px 12px;
+}
+.auth-layout .app-download strong {
+  line-height: 1.3;
+}
+.auth-layout .app-download small {
+  margin-top: 2px;
+  line-height: 1.3;
 }
 .auth-layout .app-downloads > a {
   display: inline-flex;
@@ -114,21 +126,6 @@
 .auth-layout .auth-note {
   margin-top: 16px;
   padding-top: 14px;
-}
-@media (min-width: 901px) and (max-height: 760px) {
-  .auth-layout .auth-main {
-    padding-top: 20px;
-    padding-bottom: 20px;
-  }
-  .auth-layout .auth-icon {
-    width: 32px;
-    height: 32px;
-    margin-bottom: 12px;
-  }
-  .auth-layout .app-downloads {
-    margin-top: 18px;
-    padding-top: 16px;
-  }
 }
 @media (max-width: 600px) {
   .auth-layout .auth-story {
@@ -180,4 +177,84 @@
   color: var(--brand-base);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+/*
+ * Pantalla ancha pero baja: una de 1920x1080 con la ampliación de Windows al 137,5 % deja 632 px
+ * de alto reales, y la tarjeta pedía 767. Aquí se recorta todo lo que no es contenido —el escudo
+ * decorativo, los aires entre campos, el alto de los botones— hasta que el formulario, las
+ * descargas y el aviso legal entran enteros sin desplazar la página.
+ */
+@media (min-width: 901px) and (max-height: 920px) {
+  .auth-layout .auth-main {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+  .auth-layout .auth-icon {
+    display: none;
+  }
+  .auth-layout .auth-card > .icon-btn {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+  }
+  .auth-layout .auth-card h2 {
+    font-size: 24px;
+    margin-bottom: 10px;
+  }
+  .auth-layout .auth-card > p {
+    margin-bottom: 12px;
+  }
+  .auth-layout .auth-card .form > fieldset {
+    gap: 10px;
+  }
+  .auth-layout .auth-card .form-actions {
+    margin-top: 12px;
+  }
+  .auth-layout .auth-card input:not([type='checkbox']),
+  .auth-layout .auth-card .form-actions .btn {
+    min-height: 40px;
+  }
+  .auth-layout .auth-card > .text-btn {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    font-size: 14px;
+  }
+  .auth-layout .app-downloads {
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+  .auth-layout .app-downloads > h3 {
+    font-size: 15px;
+  }
+  /* La frase de presentación repite lo que ya dicen el título y las dos tarjetas; en una pantalla
+     baja ese espacio hace falta para que quepa el aviso legal. */
+  .auth-layout .app-downloads > p {
+    display: none;
+  }
+  .auth-layout .app-download {
+    min-height: 52px;
+    padding: 8px 10px;
+  }
+  .auth-layout .auth-note {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+  .auth-layout .server-access {
+    margin-top: 12px;
+  }
+  .auth-layout .server-access .btn {
+    min-height: 38px;
+  }
+  .auth-layout .auth-card .auth-legal {
+    margin-top: 12px;
+    padding-top: 12px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .auth-layout .auth-card .legal-note {
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
 }
