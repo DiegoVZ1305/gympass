@@ -1,3 +1,4 @@
+import type { GymAppearance } from '../lib/gym-appearance.ts';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -185,7 +186,22 @@ export class PlatformStore {
     // Sin esto el panel de sesiones no puede decir desde cuándo está abierta cada una.
     if (!(this.raw.prepare('PRAGMA table_info(platform_sessions)').all() as Row[]).some(c => c.name === 'created_at'))
       this.raw.exec('ALTER TABLE platform_sessions ADD COLUMN created_at INTEGER');
+    // Apariencia que cada cuenta eligió. Nula mientras no elija: ve la del gimnasio.
+    if (!(this.raw.prepare('PRAGMA table_info(platform_users)').all() as Row[]).some(c => c.name === 'appearance'))
+      this.raw.exec('ALTER TABLE platform_users ADD COLUMN appearance TEXT');
     this.billing = new PlatformBilling(this);
+  }
+
+  appearance(userId: string): Partial<GymAppearance> | null {
+    const row = this.raw.prepare('SELECT appearance FROM platform_users WHERE id=?').get(userId) as Row | undefined;
+    return row?.appearance ? JSON.parse(String(row.appearance)) : null;
+  }
+
+  /** Mezcla el cambio con lo ya elegido. No deja constancia en el registro: es una preferencia visual. */
+  saveAppearance(userId: string, change: Partial<GymAppearance>) {
+    const next = { ...this.appearance(userId), ...change };
+    this.raw.prepare('UPDATE platform_users SET appearance=? WHERE id=?').run(JSON.stringify(next), userId);
+    return next;
   }
 
   private transaction<T>(operation: () => T): T {

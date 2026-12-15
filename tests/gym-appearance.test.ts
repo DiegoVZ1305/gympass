@@ -42,3 +42,37 @@ test('cada cuenta elige su apariencia y la del gimnasio solo vale mientras no el
   p.setGymAppearance({ ...gym, ui_accent: '#356653' });
   assert.equal(seen(), 'dark,#356653,compact');
 });
+
+test('la apariencia guardada en la cuenta sigue a otro equipo y lo que no se pudo enviar se reintenta', async t => {
+  const device = () => {
+    const stored = new Map<string, string>();
+    const h = componentHarness({ Event, window: { addEventListener() {}, dispatchEvent() {} }, localStorage: { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value); } }, document: { documentElement: { dataset: {}, style: { setProperty() {}, removeProperty() {} } }, querySelector: () => null } });
+    t.after(() => h.cleanup());
+    const p = h.load('../src/preferences.ts');
+    p.setPreferencesUser('cajero@gym.test');
+    return { p, seen: () => (h.render(p.usePreferences) as any).theme };
+  };
+  const gym = { ui_theme: 'light' };
+  let account: object | null = null;
+  let online = true;
+  const save = async (value: object) => {
+    if (!online) throw Error('sin conexión');
+    account = JSON.parse(JSON.stringify(value));
+  };
+  const first = device();
+  first.p.setGymAppearance(gym, account, save);
+  assert.equal(await first.p.saveAppearance({ theme: 'dark' }), true);
+  const second = device();
+  second.p.setGymAppearance(gym, account, save);
+  assert.equal(second.seen(), 'dark');
+  online = false;
+  assert.equal(await second.p.saveAppearance({ theme: 'light' }), false);
+  // Al volver a abrir con conexión, lo pendiente gana a lo que había en la cuenta y se envía.
+  online = true;
+  second.p.setGymAppearance(gym, account, save);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(second.seen(), 'light');
+  assert.deepEqual(account, { theme: 'light' });
+  first.p.setGymAppearance(gym, account, save);
+  assert.equal(first.seen(), 'light');
+});

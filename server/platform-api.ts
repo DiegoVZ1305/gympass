@@ -4,6 +4,15 @@ import { sessionSeconds } from './auth.ts';
 import { PlatformStore, type Gym, type GymScope } from './platform-store.ts';
 import { clientAddressResolver, createLoginLimiter } from './auth-rate-limit.ts';
 import type { MailSender } from './mailer.ts';
+import { z } from 'zod';
+
+const appearanceSchema = z
+  .object({
+    theme: z.enum(['light', 'dark']).optional(),
+    accent: z.string().regex(/^#[\da-f]{6}$/i).transform((value) => value.toLowerCase()).optional(),
+    density: z.enum(['comfortable', 'compact']).optional(),
+  })
+  .strict();
 
 export const platformCookieName = 'gympass_platform';
 export function platformRequestToken(req: IncomingMessage) {
@@ -260,6 +269,13 @@ export function createPlatformApi(
       }
       const session = await store.requireWebSession(value);
       const actor = session.user;
+      // Cada cuenta guarda la suya, también las de consulta: no pasa por los permisos del gimnasio.
+      if (method === 'PATCH' && path === '/api/platform/appearance') {
+        const change = appearanceSchema.safeParse(input);
+        if (!change.success) throw new ApiError(400, 'Revisa el tema, el color y la densidad.');
+        send(res, store.saveAppearance(actor.id, change.data));
+        return true;
+      }
       if (method === 'POST' && path === '/api/platform/password') {
         await store.changePassword(
           value,

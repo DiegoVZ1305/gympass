@@ -21,12 +21,14 @@ export default function Appearance() {
     if (!dirty || saving) return;
     setSaving(true);
     try {
-      await saveAppearance(changes);
+      const enCuenta = await saveAppearance(changes);
       setChanges({});
       setSaveMessage(
-        enGimnasio
-          ? 'Apariencia guardada para tu cuenta en este equipo.'
-          : 'Apariencia guardada en este navegador.',
+        enCuenta
+          ? 'Apariencia guardada en tu cuenta.'
+          : enGimnasio
+            ? 'Apariencia guardada en este equipo.'
+            : 'Apariencia guardada en este navegador.',
       );
     } catch (cause) { setSaveMessage((cause as Error).message); }
     finally { setSaving(false); }
@@ -91,7 +93,7 @@ export default function Appearance() {
       <div className="form-grid appearance-density">
         <Field
           label="Densidad de las tablas"
-          hint="Solo para tu cuenta, en este equipo."
+          hint="Solo para tu cuenta."
         >
           <select
             disabled={saving}

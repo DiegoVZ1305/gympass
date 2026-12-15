@@ -84,3 +84,24 @@ test('cambiar la contraseña exige la actual, cierra las sesiones abiertas y dej
     1,
   );
 });
+
+test('cada cuenta guarda su apariencia y la recibe al entrar desde otro equipo', async (t) => {
+  const f = await fixture(t);
+  const boot = async (token: string) =>
+    (await (await f.request('/api/gyms/' + f.gym.id + '/bootstrap?compact=1', {}, token)).json()).account_appearance;
+  const save = (body: unknown, token = f.admin.token) =>
+    f.request('/api/platform/appearance', { method: 'PATCH', body: JSON.stringify(body) }, token);
+
+  assert.equal(await boot(f.admin.token), null);
+  assert.equal((await save({ theme: 'dark' })).status, 200);
+  assert.equal((await save({ accent: '#2455A4' })).status, 200);
+  assert.equal((await save({ theme: 'rosa' })).status, 400);
+  assert.equal((await save({ role: 'admin' })).status, 400);
+
+  const elsewhere = await f.app.store.login({ email: 'admin@example.test', password: 'Prueba123456' });
+  assert.deepEqual(await boot(elsewhere.token), { theme: 'dark', accent: '#2455a4' });
+  // La de una cuenta no cambia la de otra.
+  await f.app.store.createMember(f.owner, f.gym.id, { name: 'Caja', email: 'caja@example.test', password: 'Prueba123456', role: 'operator' });
+  const desk = await f.app.store.login({ email: 'caja@example.test', password: 'Prueba123456' });
+  assert.equal(await boot(desk.token), null);
+});

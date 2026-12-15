@@ -221,8 +221,13 @@ export default function App({ onLogout }: { onLogout?: () => void } = {}) {
   }, [data?.user.email]);
   useEffect(() => {
     if (!data) return;
-    setGymAppearance(data.settings);
-  }, [data?.installation_id, data?.platform?.gym_id, data?.user.email, data?.settings.ui_theme, data?.settings.ui_accent, data?.settings.ui_density]);
+    // Las copias locales no traen la apariencia de la cuenta: ahí se guarda solo en el equipo.
+    setGymAppearance(
+      data.settings,
+      data.account_appearance,
+      data.account_appearance === undefined ? undefined : (own) => api('platform/appearance', 'PATCH', own),
+    );
+  }, [JSON.stringify(data?.account_appearance), data?.installation_id, data?.platform?.gym_id, data?.user.email, data?.settings.ui_theme, data?.settings.ui_accent, data?.settings.ui_density]);
   useEffect(() => () => setGymAppearance(null), []);
   useEffect(() => {
     void api<Pick<OrganizationSettings, 'name' | 'brand_color' | 'logo_path'>>('branding')

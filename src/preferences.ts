@@ -63,43 +63,94 @@ export function adoptDefaultVoice(voiceURI: string) {
 /** Apariencia del gimnasio abierto: lo que ve cada cuenta mientras no elija la suya. */
 let gym: GymAppearance | null = null;
 const appearanceKey = () => 'gympass.appearance.' + user;
-/** Lo que esta cuenta eligió en este equipo. Solo incluye lo que cambió. */
-function ownAppearance(): Partial<GymAppearance> {
-  if (!user) return {};
-  try {
-    const { theme, accent, density } = JSON.parse(localStorage.getItem(appearanceKey()) || '{}') || {};
-    return {
-      ...(theme === 'light' || theme === 'dark' ? { theme } : {}),
-      ...(typeof accent === 'string' ? { accent: normalizeAccent(accent) } : {}),
-      ...(density === 'comfortable' || density === 'compact' ? { density } : {}),
-    };
-  } catch {
-    return {};
+type OwnAppearance = Partial<GymAppearance>;
+/** Guarda en la cuenta. Falta en las copias locales, donde la elección se queda en el equipo. */
+type AccountSave = (appearance: OwnAppearance) => Promise<unknown>;
+let accountSave: AccountSave | undefined;
+/** Lo último que esta cuenta eligió en este equipo; `pending` si la cuenta aún no lo recibió. */
+function storedAppearance(): { values: OwnAppearance; pending: boolean } {
+  if (user) {
+    try {
+      const { theme, accent, density, pending } = JSON.parse(localStorage.getItem(appearanceKey()) || '{}') || {};
+      return {
+        values: {
+          ...(theme === 'light' || theme === 'dark' ? { theme } : {}),
+          ...(typeof accent === 'string' ? { accent: normalizeAccent(accent) } : {}),
+          ...(density === 'comfortable' || density === 'compact' ? { density } : {}),
+        },
+        pending: pending === true,
+      };
+    } catch {
+      /* Sin almacenamiento se usa lo que venga de la cuenta. */
+    }
   }
+  return { values: {}, pending: false };
+}
+function storeAppearance(values: OwnAppearance, pending: boolean) {
+  if (!user) return;
+  try {
+    localStorage.setItem(appearanceKey(), JSON.stringify({ ...values, ...(pending ? { pending } : {}) }));
+  } catch {
+    /* Sin almacenamiento la elección dura lo que dure la sesión. */
+  }
+}
+/** Devuelve si la cuenta la recibió; si no, queda pendiente para la próxima vez que se abra. */
+async function sendAppearance(values: OwnAppearance) {
+  const save = accountSave,
+    email = user;
+  if (!save) return false;
+  storeAppearance(values, true);
+  try {
+    await save(values);
+  } catch {
+    return false;
+  }
+  // Solo se da por enviada si mientras tanto no se eligió otra cosa ni cambió la cuenta.
+  if (user === email && JSON.stringify(storedAppearance().values) === JSON.stringify(values))
+    storeAppearance(values, false);
+  return true;
 }
 function show(change: Partial<Preferences>) {
   preferences = { ...preferences, ...change };
   applyPreferences();
   listeners.forEach((listener) => listener());
 }
-export function setGymAppearance(settings: Settings | null) {
+/**
+ * `account` es lo guardado en la cuenta: manda sobre este equipo, salvo que aquí haya una elección
+ * sin enviar o que la cuenta todavía no tenga ninguna.
+ */
+export function setGymAppearance(settings: Settings | null, account?: OwnAppearance | null, save?: AccountSave) {
   gym = settings ? gymAppearance(settings) : null;
-  show({ ...(gym ? { ...gym, ...ownAppearance() } : defaultGymAppearance), sharedAppearance: !!gym });
-}
-export async function saveAppearance(change: Partial<GymAppearance>) {
+  accountSave = gym ? save : undefined;
   if (!gym) {
-    updatePreferences(change);
+    show({ ...defaultGymAppearance, sharedAppearance: false });
     return;
   }
-  const next = change.accent === undefined ? change : { ...change, accent: normalizeAccent(change.accent) };
-  if (user) {
-    try {
-      localStorage.setItem(appearanceKey(), JSON.stringify({ ...ownAppearance(), ...next }));
-    } catch {
-      /* Sin almacenamiento la elección dura lo que dure la sesión. */
-    }
+  const local = storedAppearance();
+  let own = local.values;
+  if (accountSave && (local.pending || (!account && Object.keys(own).length))) {
+    own = { ...account, ...own };
+    void sendAppearance(own);
+  } else if (account) {
+    own = account;
+    storeAppearance(own, false);
   }
+  show({ ...gym, ...own, sharedAppearance: true });
+}
+/** Devuelve si quedó guardada en la cuenta y no solo en este equipo. */
+export async function saveAppearance(change: OwnAppearance) {
+  if (!gym) {
+    updatePreferences(change);
+    return false;
+  }
+  const next = change.accent === undefined ? change : { ...change, accent: normalizeAccent(change.accent) };
+  const own = { ...storedAppearance().values, ...next };
   show(next);
+  if (!accountSave) {
+    storeAppearance(own, false);
+    return false;
+  }
+  return sendAppearance(own);
 }
 export function applyPreferences() {
   document.documentElement.dataset.theme = preferences.theme;
@@ -117,7 +168,7 @@ export function applyPreferences() {
 export function setPreferencesUser(email: string) {
   user = email;
   if (gym) {
-    show({ ...gym, ...ownAppearance() });
+    show({ ...gym, ...storedAppearance().values });
     return;
   }
   let density: Preferences['density'] = 'comfortable';

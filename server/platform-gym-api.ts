@@ -217,6 +217,7 @@ export async function gymApi(
       }
       return send({
         ...boot,
+        account_appearance: store.appearance(auth.actor.id),
         version: applicationVersion,
         platform: {
           gym_id: ctx.id,

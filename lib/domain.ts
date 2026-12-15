@@ -305,6 +305,8 @@ export type Settings = {
   quick_session?: QuickSession | null;
 };
 export type Bootstrap = {
+  /** Apariencia guardada en la cuenta; ausente en las copias locales, nula si aún no eligió. */
+  account_appearance?: Partial<import('./gym-appearance.ts').GymAppearance> | null;
   replica?: { linked: boolean };
   /** `local` marca una copia que atiende sin Internet: el personal se lee de la copia, no de la plataforma. */
   /** `terms_pending` mantiene el ticket de terminos a la vista hasta que el gimnasio lo firma. */

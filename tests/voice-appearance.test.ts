@@ -99,7 +99,7 @@ test('Apariencia cambia el modo al momento y guarda el color de acento al confir
   tree = await h.settle();
   assert.equal(preferences.theme, 'dark');
   assert.equal(preferences.accent, '#2455a4');
-  assert.match(elementText(tree), /Apariencia guardada para tu cuenta/);
+  assert.match(elementText(tree), /Apariencia guardada en tu cuenta/);
 });
 
 test('una voz grabada del lector se elige, distingue entrada de salida y se guarda', async t => {
