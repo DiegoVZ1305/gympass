@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, Minus, Trash2, Printer, Pencil, Package, ChevronLeft, ChevronRight, RotateCcw } from './icons';
+import { Plus, Minus, Trash2, Printer, Pencil, Package, ChevronLeft, ChevronRight, RotateCcw, Wallet } from './icons';
 import type { Bootstrap, PersonSummary } from '../lib/domain';
 import {
   planEndDate,
@@ -857,6 +857,7 @@ export function SaleReceipt({
   onVoided: (sale: PosSaleDetail) => void;
 }) {
   const [voiding, setVoiding] = useState(false);
+  const [fixingMethod, setFixingMethod] = useState(false);
   // Un plan solo admite anulación durante sus primeros días; después la caja se corrige con otro movimiento.
   const deadline = sale.lines.some((line) => line.kind === 'plan') ? voidDeadline(sale.local_date) : null,
     expired = !!deadline && data.today > deadline;
@@ -883,7 +884,15 @@ export function SaleReceipt({
           <dt>Responsable</dt>
           <dd>{sale.actor}</dd>
           <dt>Pago</dt>
-          <dd>{methods[sale.payment_method]}</dd>
+          <dd>
+            {methods[sale.payment_method]}
+            {sale.method_fixed_from && (
+              <>
+                {' '}
+                <small>(corregido desde {methods[sale.method_fixed_from]})</small>
+              </>
+            )}
+          </dd>
           <dt>Estado</dt>
           <dd>{sale.status === 'void' ? 'Anulada' : 'Pagada'}</dd>
         </dl>
@@ -943,6 +952,12 @@ export function SaleReceipt({
             {warning}
           </p>
         ))}
+        {sale.method_fixed_from && (
+          <p className="helper">
+            Forma de cobro corregida de {methods[sale.method_fixed_from]} a {methods[sale.payment_method]}:{' '}
+            {sale.method_fixed_reason} · {sale.method_fixed_by}
+          </p>
+        )}
         {sale.status === 'void' && (
           <p>
             Anulada: {sale.void_reason} · {sale.void_by}
@@ -953,6 +968,11 @@ export function SaleReceipt({
         <button className="btn secondary" onClick={() => window.print()}>
           <Printer size={17} /> Imprimir comprobante
         </button>
+        {canVoid && sale.status === 'paid' && (
+          <button className="btn secondary" onClick={() => setFixingMethod((value) => !value)}>
+            <Wallet size={17} /> Corregir forma de cobro
+          </button>
+        )}
         {canVoid && sale.status === 'paid' && !expired && (
           <button className="btn secondary" onClick={() => setVoiding((value) => !value)}>
             <RotateCcw size={17} /> Anular venta
@@ -964,6 +984,38 @@ export function SaleReceipt({
           El plazo para anular esta venta terminó el {deadline}: una venta con plan solo puede anularse dentro de los{' '}
           {voidWindowDays} días siguientes a su fecha. Registra la devolución como otro movimiento de caja.
         </p>
+      )}
+      {fixingMethod && (
+        <Form
+          label="Guardar la forma de cobro"
+          onCancel={() => setFixingMethod(false)}
+          onSubmit={async (form) => {
+            const result = await api<PosSaleDetail>('pos/sales/' + encodeURIComponent(sale.id), 'PATCH', {
+              payment_method: String(form.get('payment_method')),
+              reason: String(form.get('reason')).trim(),
+            });
+            onVoided(result);
+            setFixingMethod(false);
+          }}
+        >
+          <p className="helper">
+            Para cuando se anotó efectivo y se cobró por QR, o al revés. El importe, el plan y las sesiones no
+            cambian: la venta solo pasa a la otra columna del arqueo y queda constancia del cambio. Esto se puede
+            hacer aunque el socio ya haya entrado y aunque la venta ya no se pueda anular.
+          </p>
+          <Field label="Forma de cobro real">
+            <select name="payment_method" defaultValue={sale.payment_method} required>
+              {Object.entries(methods).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Motivo de la corrección">
+            <textarea name="reason" required minLength={3} maxLength={300} rows={3} />
+          </Field>
+        </Form>
       )}
       {voiding && (
         <Form

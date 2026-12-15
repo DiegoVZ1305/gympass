@@ -112,6 +112,10 @@ export type PosSale = {
   replace_reason: string | null;
   void_at: number | null;
   void_by: string | null;
+  method_fixed_from: PaymentMethod | null;
+  method_fixed_reason: string | null;
+  method_fixed_by: string | null;
+  method_fixed_at: number | null;
 };
 export type PosSaleListRow = PosSale & { items: { name: string; quantity: number }[] };
 export type PosSaleDetail = PosSale & {

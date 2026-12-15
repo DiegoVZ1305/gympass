@@ -122,6 +122,10 @@ export class PosService {
           409,
           'Una venta con plan solo puede anularse dentro de los 2 días siguientes a su fecha. Registra la devolución como otro movimiento de caja.',
         );
+      if (message.includes('POS_METHOD_VOIDED'))
+        throw new ApiError(409, 'Una venta anulada ya no cambia de forma de cobro.');
+      if (message.includes('POS_METHOD_TRAIL'))
+        throw new ApiError(409, 'La forma de cobro solo se corrige dejando el motivo y quién lo hizo.');
       if (message.includes('POS_MEMBER_REQUIRED'))
         throw new ApiError(
           409,
@@ -671,6 +675,46 @@ export class PosService {
       ),
       this.service.stmt(
         "INSERT INTO audit(actor,action,entity_id,occurred_at) SELECT ?,'pos.sale.voided',?,? WHERE changes()>0",
+        this.service.actor.email,
+        id,
+        now,
+      ),
+    ]);
+    return this.sale(id);
+  }
+  /**
+   * Corrige la forma de cobro de una venta pagada: el importe y las sesiones no se tocan, la venta
+   * solo cambia de columna en el arqueo y queda el rastro de quién lo corrigió y por qué.
+   *
+   * No hay plazo ni condición sobre el plan, a diferencia de anular: marcar QR cuando se cobró en
+   * efectivo es un error de registro, no una devolución, y se nota justamente al cuadrar la caja,
+   * cuando el socio ya entró y la venta ya no se puede anular.
+   */
+  async fixSaleMethod(id: string, body: unknown): Promise<PosSaleDetail> {
+    this.service.require('admin');
+    const p = z
+      .object({ payment_method: z.enum(['cash', 'transfer', 'card']), reason: z.string().trim().min(3).max(300) })
+      .parse(body);
+    const sale = await this.service.one('SELECT status,payment_method FROM pos_sales WHERE id=?', id);
+    if (!sale) throw new ApiError(404, 'Venta no encontrada.');
+    if (sale.status !== 'paid') throw new ApiError(409, 'Una venta anulada ya no cambia de forma de cobro.');
+    if (sale.payment_method === p.payment_method)
+      throw new ApiError(409, 'La venta ya está registrada con esa forma de cobro.');
+    const now = Date.now();
+    await this.atomic([
+      // SQLite evalúa la derecha de cada asignación sobre la fila original, así que
+      // `method_fixed_from` guarda el método anterior aunque se asigne en el mismo UPDATE.
+      this.service.stmt(
+        `UPDATE pos_sales SET payment_method=?,method_fixed_from=payment_method,method_fixed_reason=?,
+         method_fixed_by=?,method_fixed_at=? WHERE id=? AND status='paid'`,
+        p.payment_method,
+        p.reason,
+        this.service.actor.email,
+        now,
+        id,
+      ),
+      this.service.stmt(
+        "INSERT INTO audit(actor,action,entity_id,occurred_at) SELECT ?,'pos.sale.method_fixed',?,? WHERE changes()>0",
         this.service.actor.email,
         id,
         now,

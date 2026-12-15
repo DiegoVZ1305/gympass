@@ -119,6 +119,7 @@ const gymActions: Record<string, string> = {
   'pos.plan.replaced': 'Se le cambió el plan en curso a un socio',
   'pos.sale.created': 'Se cobró una venta',
   'pos.sale.voided': 'Se anuló una venta',
+  'pos.sale.method_fixed': 'Se corrigió la forma de cobro de una venta',
   'gym_session.corrected': 'Se corrigieron las horas de una visita',
 };
 
