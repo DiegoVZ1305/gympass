@@ -788,6 +788,12 @@ test("los instaladores se descargan del propio dominio y la ruta no sale de su d
     assert.equal(resumed.headers.get("content-range"), "bytes 8000-8999/9000");
     assert.equal(Buffer.from(await resumed.arrayBuffer()).length, 1000);
 
+    // Enlace fijo: redirige a la versión más nueva; Windows no tiene ninguna subida y da 404.
+    const latest = await fetch(app.url + "/descargas/android", { redirect: "manual" });
+    assert.equal(latest.status, 302);
+    assert.equal(latest.headers.get("location"), "/descargas/GymPASS-Android-5.9.9.apk");
+    assert.equal((await fetch(app.url + "/descargas/windows", { redirect: "manual" })).status, 404);
+
     // Nada fuera de la lista de nombres: ni datos privados, ni rutas hacia arriba, ni lo no publicado.
     for (const route of [
       "/descargas/gympass.sqlite",
