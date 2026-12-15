@@ -29,7 +29,10 @@ type CredentialRow = {
 };
 
 export default function Credentials({ data, notify }: { data: Bootstrap; notify: Notify }) {
-  const admin = data.user.role === 'admin';
+  const admin = data.user.role === 'admin',
+    staff = data.user.role !== 'viewer';
+  // El cajero trabaja con las tarjetas de los socios; las demás solo las entrega el administrador.
+  const usable = (row: CredentialRow) => !!row.downloadable && (admin || row.person_kind === 'member');
   const [preview, setPreview] = useState<CardData | null>(null);
   const [q, setQ] = useState(''),
     [state, setState] = useState('active'),
@@ -70,7 +73,7 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
     };
   }, [q, state, page, revision]);
 
-  const selectable = rows.filter((row) => row.active && row.downloadable);
+  const selectable = rows.filter((row) => row.active && usable(row));
   const chosen = selectable.filter((row) => selected.has(row.id));
   const toggle = (personId: string) =>
     setSelected((old) => {
@@ -164,7 +167,7 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
           <h1>Credenciales QR</h1>
           <p>Cada socio muestra su tarjeta con QR para entrar. Descárgala o imprímela desde aquí.</p>
         </div>
-        {admin && (
+        {staff && (
           <div className="heading-actions">
             <button
               className="btn secondary"
@@ -214,12 +217,12 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
           <span className="count-label">{total} credenciales</span>
         </div>
 
-        {admin && !chosen.length && !!rows.length && (
+        {staff && !chosen.length && !!rows.length && (
           <p className="helper selection-note">
             Marca a una o más personas de la lista para descargar o imprimir sus tarjetas.
           </p>
         )}
-        {admin && !!chosen.length && (
+        {staff && !!chosen.length && (
           <p className="helper selection-note">
             {chosen.length} {chosen.length === 1 ? 'tarjeta seleccionada' : 'tarjetas seleccionadas'}. Ya puedes
             descargarlas o imprimirlas.
@@ -240,23 +243,23 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
               <table>
                 <thead>
                   <tr>
-                    {admin && <th className="pick-column">Sel.</th>}
+                    {staff && <th className="pick-column">Sel.</th>}
                     <th>Persona</th>
                     <th>Credencial</th>
                     <th>Emitida</th>
                     <th>Estado</th>
-                    {admin && <th>Acciones</th>}
+                    {staff && <th>Acciones</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.id}>
-                      {admin && (
+                      {staff && (
                         <td>
                           <input
                             type="checkbox"
                             aria-label={'Seleccionar a ' + row.person_name}
-                            disabled={!row.active || !row.downloadable}
+                            disabled={!row.active || !usable(row)}
                             checked={selected.has(row.id)}
                             onChange={() => toggle(row.id)}
                           />
@@ -285,10 +288,10 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
                         <Badge tone={row.active ? 'green' : 'gray'}>{row.active ? 'Activa' : 'Anulada'}</Badge>
                         {row.person_status !== 'active' && <small>Persona suspendida</small>}
                       </td>
-                      {admin && (
+                      {staff && (
                         <td>
                           <div className="row-actions">
-                            {!!row.downloadable && (
+                            {usable(row) && (
                               <ShareCredentialButton
                                 id={row.id}
                                 name={row.person_name}
@@ -298,7 +301,7 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
                                 disabled={!!working}
                               />
                             )}
-                            {!!row.downloadable && (
+                            {usable(row) && (
                               <button
                                 className="btn small secondary fab"
                                 disabled={!!working}
@@ -307,7 +310,7 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
                                 <Eye size={16} /> <span>Vista previa</span>
                               </button>
                             )}
-                            {!!row.downloadable && (
+                            {usable(row) && (
                               <button
                                 className="btn small secondary fab"
                                 disabled={!!working}
@@ -317,7 +320,7 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
                                 <Download size={16} /> <span>{working === row.id ? 'Generando…' : 'Tarjeta PNG'}</span>
                               </button>
                             )}
-                            {!!row.active && row.kind === 'qr' && !row.downloadable && (
+                            {admin && !!row.active && row.kind === 'qr' && !row.downloadable && (
                               <button
                                 className="btn small secondary fab"
                                 disabled={!!working}
@@ -326,7 +329,7 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
                                 <RefreshCw size={16} /> <span>Actualizar tarjeta</span>
                               </button>
                             )}
-                            {!!row.active && (
+                            {admin && !!row.active && (
                               <HoldButton
                                 className="small secondary danger fab"
                                 warning={'La persona ya no podrá entrar con esta credencial.'}
@@ -361,11 +364,11 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
                       <strong>{row.person_name}</strong>
                       <small>{row.document}</small>
                     </div>
-                    {admin && (
+                    {staff && (
                       <input
                         type="checkbox"
                         aria-label={'Seleccionar a ' + row.person_name}
-                        disabled={!row.active || !row.downloadable}
+                        disabled={!row.active || !usable(row)}
                         checked={selected.has(row.id)}
                         onChange={() => toggle(row.id)}
                       />
@@ -381,9 +384,9 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
                     <dd>{stamp(row.created_at, data.settings.timezone, true)}</dd>
                   </dl>
                   {row.person_status !== 'active' && <p>Persona suspendida</p>}
-                  {admin && (
+                  {staff && (
                     <div className="row-actions">
-                      {!!row.downloadable && (
+                      {usable(row) && (
                         <ShareCredentialButton
                           id={row.id}
                           name={row.person_name}
@@ -393,7 +396,7 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
                           disabled={!!working}
                         />
                       )}
-                      {!!row.downloadable && (
+                      {usable(row) && (
                         <>
                           <button
                             className="btn secondary small fab"
@@ -411,7 +414,7 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
                           </button>
                         </>
                       )}
-                      {!!row.active && row.kind === 'qr' && !row.downloadable && (
+                      {admin && !!row.active && row.kind === 'qr' && !row.downloadable && (
                         <button
                           className="btn secondary small fab"
                           disabled={!!working}
@@ -420,7 +423,7 @@ export default function Credentials({ data, notify }: { data: Bootstrap; notify:
                           <RefreshCw size={16} /> <span>Actualizar tarjeta</span>
                         </button>
                       )}
-                      {!!row.active && (
+                      {admin && !!row.active && (
                         <HoldButton
                           className="secondary small danger"
                           warning={'La persona ya no podrá entrar con esta credencial.'}

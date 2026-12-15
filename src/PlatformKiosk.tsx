@@ -25,7 +25,7 @@ export default function PlatformKiosk({ gymId }: { gymId: string }) {
   const reload = useCallback(async () => {
     setPlatformContext({ gymId });
     const next = await api<Bootstrap>('kiosk/bootstrap');
-    setGymAppearance(next.settings, next.installation_id + ':' + gymId);
+    setGymAppearance(next.settings);
     setData(next);
     setError('');
   }, [gymId]);

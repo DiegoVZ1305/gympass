@@ -7,10 +7,10 @@ import type { Settings } from '../lib/domain';
 export type Preferences = VoiceSettings & {
   theme: 'light' | 'dark';
   density: 'comfortable' | 'compact';
-  /** Apariencia del gimnasio activo; antes del acceso solo se usa la preferencia del login. */
+  /** Con un gimnasio abierto es la elección de la cuenta; antes del acceso, la preferencia del login. */
   accent: string;
+  /** Hay un gimnasio abierto. */
   sharedAppearance?: boolean;
-  appearanceEditable?: boolean;
   sound: boolean;
   vibration: boolean;
 };
@@ -60,25 +60,46 @@ export function adoptDefaultVoice(voiceURI: string) {
   applyPreferences();
   listeners.forEach((listener) => listener());
 }
-let gym: { id: string; save?: (change: Partial<GymAppearance>) => Promise<void> } | null = null;
-let gymGeneration = 0;
-export function setGymAppearance(settings: Settings | null, id = '', save?: (change: Partial<GymAppearance>) => Promise<void>) {
-  if ((gym?.id || '') !== id) gymGeneration++;
-  gym = settings ? { id, save } : null;
-  preferences = { ...preferences, ...(settings ? gymAppearance(settings) : defaultGymAppearance), sharedAppearance: !!settings, appearanceEditable: !settings || !!save };
+/** Apariencia del gimnasio abierto: lo que ve cada cuenta mientras no elija la suya. */
+let gym: GymAppearance | null = null;
+const appearanceKey = () => 'gympass.appearance.' + user;
+/** Lo que esta cuenta eligió en este equipo. Solo incluye lo que cambió. */
+function ownAppearance(): Partial<GymAppearance> {
+  if (!user) return {};
+  try {
+    const { theme, accent, density } = JSON.parse(localStorage.getItem(appearanceKey()) || '{}') || {};
+    return {
+      ...(theme === 'light' || theme === 'dark' ? { theme } : {}),
+      ...(typeof accent === 'string' ? { accent: normalizeAccent(accent) } : {}),
+      ...(density === 'comfortable' || density === 'compact' ? { density } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+function show(change: Partial<Preferences>) {
+  preferences = { ...preferences, ...change };
   applyPreferences();
-  listeners.forEach(listener => listener());
+  listeners.forEach((listener) => listener());
+}
+export function setGymAppearance(settings: Settings | null) {
+  gym = settings ? gymAppearance(settings) : null;
+  show({ ...(gym ? { ...gym, ...ownAppearance() } : defaultGymAppearance), sharedAppearance: !!gym });
 }
 export async function saveAppearance(change: Partial<GymAppearance>) {
-  const current = gym, generation = gymGeneration;
-  if (!current) { updatePreferences(change); return; }
-  if (!current.save) throw Error('Solo un administrador puede cambiar la apariencia del gimnasio.');
-  await current.save(change);
-  if (gymGeneration !== generation || gym?.id !== current.id) return;
-  preferences = { ...preferences, ...change, accent: normalizeAccent(change.accent ?? preferences.accent) };
-  applyPreferences();
-  listeners.forEach(listener => listener());
-  window.dispatchEvent(new Event('appearance-saved'));
+  if (!gym) {
+    updatePreferences(change);
+    return;
+  }
+  const next = change.accent === undefined ? change : { ...change, accent: normalizeAccent(change.accent) };
+  if (user) {
+    try {
+      localStorage.setItem(appearanceKey(), JSON.stringify({ ...ownAppearance(), ...next }));
+    } catch {
+      /* Sin almacenamiento la elección dura lo que dure la sesión. */
+    }
+  }
+  show(next);
 }
 export function applyPreferences() {
   document.documentElement.dataset.theme = preferences.theme;
@@ -95,7 +116,10 @@ export function applyPreferences() {
 }
 export function setPreferencesUser(email: string) {
   user = email;
-  if (gym) return;
+  if (gym) {
+    show({ ...gym, ...ownAppearance() });
+    return;
+  }
   let density: Preferences['density'] = 'comfortable';
   try {
     if (localStorage.getItem('gympass.density.' + user) === 'compact') density = 'compact';

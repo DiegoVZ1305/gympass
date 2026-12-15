@@ -19,22 +19,26 @@ test('la apariencia se guarda por gimnasio, se valida y respeta los permisos de 
   assert.equal(a.raw.prepare('SELECT COUNT(*) n FROM audit').get()!.n, 1);
 });
 
-test('cada dispositivo recibe el gimnasio activo y una respuesta tardía no cambia otro gimnasio', async t => {
-  const h = componentHarness({ Event, window: { addEventListener() {}, dispatchEvent() {} }, localStorage: { getItem: () => JSON.stringify({ theme: 'dark', accent: '#75516f' }), setItem() {} }, document: { documentElement: { dataset: {}, style: { setProperty() {}, removeProperty() {} } }, querySelector: () => null } });
+test('cada cuenta elige su apariencia y la del gimnasio solo vale mientras no elija', async t => {
+  const stored = new Map<string, string>();
+  const h = componentHarness({ Event, window: { addEventListener() {}, dispatchEvent() {} }, localStorage: { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value); } }, document: { documentElement: { dataset: {}, style: { setProperty() {}, removeProperty() {} } }, querySelector: () => null } });
   t.after(() => h.cleanup());
   const p = h.load('../src/preferences.ts');
-  let release!: () => void;
-  const written: unknown[] = [];
-  p.setGymAppearance({ ui_theme: 'light', ui_accent: '#2455a4', ui_density: 'compact' }, 'gym-a', async (patch: unknown) => { written.push(patch); await new Promise<void>(resolve => { release = resolve; }); });
-  assert.equal((h.render(p.usePreferences) as any).theme, 'light');
-  assert.equal((h.render(p.usePreferences) as any).accent, '#2455a4');
-  p.updatePreferences({ theme: 'dark', accent: '#75516f' });
-  assert.equal((h.render(p.usePreferences) as any).theme, 'light', 'Una preferencia del dispositivo no sobrescribe el gimnasio');
-  const pending = p.saveAppearance({ theme: 'dark' });
-  p.setGymAppearance({ ui_theme: 'light', ui_accent: '#356653' }, 'gym-b');
-  release(); await pending;
-  assert.equal((h.render(p.usePreferences) as any).accent, '#356653');
-  assert.equal((h.render(p.usePreferences) as any).theme, 'light');
-  assert.deepEqual(JSON.parse(JSON.stringify(written)), [{ theme: 'dark' }]);
-  await assert.rejects(p.saveAppearance({ theme: 'dark' }), /administrador/);
+  const seen = () => { const { theme, accent, density } = h.render(p.usePreferences) as any; return [theme, accent, density].join(); };
+  const gym = { ui_theme: 'light', ui_accent: '#2455a4', ui_density: 'compact' };
+  p.setPreferencesUser('admin@gym.test');
+  p.setGymAppearance(gym);
+  assert.equal(seen(), 'light,#2455a4,compact');
+  await p.saveAppearance({ theme: 'dark' });
+  assert.equal(seen(), 'dark,#2455a4,compact');
+  // Otra cuenta en el mismo equipo sigue viendo la del gimnasio y puede elegir la suya.
+  p.setPreferencesUser('cajero@gym.test');
+  assert.equal(seen(), 'light,#2455a4,compact');
+  await p.saveAppearance({ accent: '#75516f', density: 'comfortable' });
+  assert.equal(seen(), 'light,#75516f,comfortable');
+  p.setPreferencesUser('admin@gym.test');
+  assert.equal(seen(), 'dark,#2455a4,compact');
+  // Recargar los datos del gimnasio no pisa lo que la cuenta eligió.
+  p.setGymAppearance({ ...gym, ui_accent: '#356653' });
+  assert.equal(seen(), 'dark,#356653,compact');
 });

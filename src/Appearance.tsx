@@ -9,10 +9,8 @@ export default function Appearance() {
   const [changes, setChanges] = useState<Partial<Preferences>>({});
   const [saveMessage, setSaveMessage] = useState('');
   const [saving, setSaving] = useState(false);
-  const editable = preferences.appearanceEditable !== false;
-  // Sin gimnasio abierto esto es el panel central del superadministrador: los ajustes son suyos,
-  // de este navegador, y no viajan a ningun dispositivo.
-  const delGimnasio = preferences.sharedAppearance === true;
+  // Sin gimnasio abierto esto es el panel central del superadministrador.
+  const enGimnasio = preferences.sharedAppearance === true;
   const draft = { ...preferences, ...changes };
   const dirty = Object.entries(changes).some(([key, value]) => preferences[key as keyof Preferences] !== value);
   const edit = (change: Partial<Preferences>) => {
@@ -20,14 +18,14 @@ export default function Appearance() {
     setChanges((current) => ({ ...current, ...change }));
   };
   const save = async () => {
-    if (!dirty || saving || !editable) return;
+    if (!dirty || saving) return;
     setSaving(true);
     try {
       await saveAppearance(changes);
       setChanges({});
       setSaveMessage(
-        delGimnasio
-          ? 'Apariencia guardada para este gimnasio. Se comparte al sincronizar los dispositivos.'
+        enGimnasio
+          ? 'Apariencia guardada para tu cuenta en este equipo.'
           : 'Apariencia guardada en este navegador.',
       );
     } catch (cause) { setSaveMessage((cause as Error).message); }
@@ -35,7 +33,7 @@ export default function Appearance() {
   };
   // El interruptor se aplica al momento, igual que el botón de la barra superior.
   const toggleTheme = async () => {
-    if (saving || !editable) return;
+    if (saving) return;
     setSaving(true);
     setSaveMessage('');
     try {
@@ -56,16 +54,16 @@ export default function Appearance() {
           className="theme-switch"
           aria-label="Modo oscuro"
           aria-checked={preferences.theme === 'dark'}
-          disabled={!editable || saving}
+          disabled={saving}
           onClick={() => void toggleTheme()}
         >
           {preferences.theme === 'dark' ? 'ON' : 'OFF'}
         </button>
       </div>
-      <fieldset className="appearance-accent-picker" disabled={!editable || saving}>
+      <fieldset className="appearance-accent-picker" disabled={saving}>
         <legend>Color de acento</legend>
         <p className="helper">
-          Se usa en los botones, el menú activo y los enlaces{delGimnasio ? ' del gimnasio' : ' del panel'}, en ambos temas.
+          Se usa en los botones, el menú activo y los enlaces{enGimnasio ? ' de tu cuenta' : ' del panel'}, en ambos temas.
         </p>
         <div className="appearance-accent-options">
           {accentPresets.map((preset) => (
@@ -93,10 +91,10 @@ export default function Appearance() {
       <div className="form-grid appearance-density">
         <Field
           label="Densidad de las tablas"
-          hint={delGimnasio ? 'Se comparte con los dispositivos de este gimnasio.' : 'Solo para tu cuenta, en este navegador.'}
+          hint="Solo para tu cuenta, en este equipo."
         >
           <select
-            disabled={!editable || saving}
+            disabled={saving}
             value={draft.density}
             onChange={(event) => edit({ density: event.target.value as Preferences['density'] })}
           >
@@ -106,8 +104,8 @@ export default function Appearance() {
         </Field>
       </div>
       <div className="appearance-save">
-        <button type="button" className="btn primary" disabled={!dirty || saving || !editable} onClick={() => void save()}>{saving ? 'Guardando…' : 'Guardar cambios'}</button>
-        <p className="helper" role="status">{saveMessage || (!editable ? 'Un administrador puede cambiar la apariencia del gimnasio.' : dirty ? 'Tienes cambios sin guardar.' : delGimnasio ? 'Los ajustes pertenecen a este gimnasio, también en las copias sin conexión.' : 'Los ajustes se guardan en este navegador.')}</p>
+        <button type="button" className="btn primary" disabled={!dirty || saving} onClick={() => void save()}>{saving ? 'Guardando…' : 'Guardar cambios'}</button>
+        <p className="helper" role="status">{saveMessage || (dirty ? 'Tienes cambios sin guardar.' : enGimnasio ? 'Solo cambia lo que tú ves. Las tarjetas y el logo siguen siendo del gimnasio.' : 'Los ajustes se guardan en este navegador.')}</p>
       </div>
     </section>
   );

@@ -10,7 +10,6 @@ import AppShell from './AppShell';
 import { navigationFor, pageFromHash, sectionsFor } from './navigation';
 import SectionTabs from './SectionTabs';
 import { setPreferencesUser, setGymAppearance } from './preferences';
-import { appearanceSettings } from '../lib/gym-appearance';
 import { applyBrand } from './branding';
 import {
   accessQueueIdentity,
@@ -222,14 +221,9 @@ export default function App({ onLogout }: { onLogout?: () => void } = {}) {
   }, [data?.user.email]);
   useEffect(() => {
     if (!data) return;
-    const editable = data.user.role === 'admin' && !data.platform?.read_only;
-    setGymAppearance(data.settings, data.installation_id + ':' + (data.platform?.gym_id || ''), editable ? async change => { await api('settings', 'PATCH', appearanceSettings(change)); } : undefined);
-  }, [data?.installation_id, data?.platform?.gym_id, data?.user.role, data?.platform?.read_only, data?.settings.ui_theme, data?.settings.ui_accent, data?.settings.ui_density]);
-  useEffect(() => {
-    const saved = () => void reload(['settings']).catch(() => {});
-    window.addEventListener('appearance-saved', saved);
-    return () => { window.removeEventListener('appearance-saved', saved); setGymAppearance(null); };
-  }, [reload]);
+    setGymAppearance(data.settings);
+  }, [data?.installation_id, data?.platform?.gym_id, data?.user.email, data?.settings.ui_theme, data?.settings.ui_accent, data?.settings.ui_density]);
+  useEffect(() => () => setGymAppearance(null), []);
   useEffect(() => {
     void api<Pick<OrganizationSettings, 'name' | 'brand_color' | 'logo_path'>>('branding')
       .then((value) => {
