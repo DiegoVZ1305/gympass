@@ -116,7 +116,11 @@ export class PosService {
         throw new ApiError(409, 'Existencias insuficientes.');
       if (message.includes('POS_ACTIVE_PLAN'))
         throw new ApiError(409, 'Este socio ya tiene un plan en curso. Actualiza su ficha e inténtalo de nuevo.');
-      if (message.includes('POS_STARTED')) throw new ApiError(409, 'El plan ya comenzó o se consumió una sesión.');
+      if (message.includes('POS_STARTED'))
+        throw new ApiError(
+          409,
+          'El plan ya comenzó o se consumió una sesión. Para anularla igualmente, confirma que quieres anular un plan en uso.',
+        );
       if (message.includes('POS_VOID_WINDOW'))
         throw new ApiError(
           409,
@@ -658,19 +662,28 @@ export class PosService {
       by_cashier,
     } as PosReport;
   }
+  /**
+   * `void_started` es la confirmación de que se anula un plan que el socio ya empezó a usar: sin
+   * ella la base lo impide. No borra las entradas que ya registró, que son historia; el plan pasa
+   * a anulado y deja de abrir la puerta. El plazo de dos días sigue valiendo para todos.
+   */
   async voidSale(id: string, body: unknown): Promise<PosSaleDetail> {
     this.service.require('admin');
-    const p = z.object({ reason: z.string().trim().min(3).max(300) }).parse(body);
+    const p = z
+      .object({ reason: z.string().trim().min(3).max(300), void_started: z.boolean().optional() })
+      .parse(body);
     await this.service.exists('pos_sales', id);
     const now = Date.now(),
       today = await this.today();
     await this.atomic([
       this.service.stmt(
-        "UPDATE pos_sales SET status='void',void_reason=?,void_by=?,void_at=?,void_local_date=? WHERE id=? AND status='paid'",
+        `UPDATE pos_sales SET status='void',void_reason=?,void_by=?,void_at=?,void_local_date=?,void_started=?
+         WHERE id=? AND status='paid'`,
         p.reason,
         this.service.actor.email,
         now,
         today,
+        p.void_started ? 1 : 0,
         id,
       ),
       this.service.stmt(

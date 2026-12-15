@@ -89,6 +89,27 @@ export default function ShareCredentialButton({ id, name, phone, settings, disab
       setError((cause as Error).message);
     }
   }
+  // Camino seguro en la app: WhatsApp abre el chat del socio por su enlace oficial y la
+  // credencial queda copiada para pegarla. Se ofrece junto a `share`, que adjunta la imagen
+  // sola pero depende de un extra no documentado y a veces termina en el selector de contactos.
+  async function openNativeChat() {
+    if (!prepared || !chat || busy) return;
+    setBusy(true);
+    setError('');
+    setStatus('');
+    try {
+      await window.__gympassOpenCredentialChat?.(
+        prepared.file,
+        credentialMessage(prepared.name, settings.name),
+        (phone || '').replace(/\D/g, ''),
+      );
+      setStatus('Chat abierto. La credencial quedó copiada: pégala en el chat antes de enviar.');
+    } catch (cause) {
+      if ((cause as Error).name !== 'AbortError') setError((cause as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   // The Android app shares the image and message straight to the member's number.
   async function share() {
     if (!prepared || !chat || busy) return;
@@ -187,7 +208,7 @@ export default function ShareCredentialButton({ id, name, phone, settings, disab
                 <img className="credential-preview" src={prepared.preview} alt={'Credencial QR de ' + prepared.name} />
                 <p className="helper">
                   {nativeShare
-                    ? `Se abrirá WhatsApp para ${phone} con la imagen y el mensaje preparados. Confirma el envío allí.`
+                    ? `Se abrirá WhatsApp para ${phone} con la imagen y el mensaje preparados. Confirma el envío allí. Si WhatsApp pide elegir el contacto en vez de abrir su chat, usa «Abrir el chat del socio»: ese entra siempre al número correcto y la credencial queda copiada para pegarla.`
                     : link && !linkReachable
                       ? `Atención: este enlace usa la dirección de este equipo (${new URL(link).host}). WhatsApp no lo mostrará como enlace y el socio no podrá abrirlo; solo funciona desde la dirección pública (https) del gimnasio.`
                       : link
@@ -200,9 +221,16 @@ export default function ShareCredentialButton({ id, name, phone, settings, disab
                 <div className="button-row">
                   {chat &&
                     (nativeShare ? (
-                      <button className="btn primary" disabled={busy} onClick={share}>
-                        <MessageCircle size={16} /> Abrir WhatsApp con credencial
-                      </button>
+                      <>
+                        <button className="btn primary" disabled={busy} onClick={share}>
+                          <MessageCircle size={16} /> Abrir WhatsApp con credencial
+                        </button>
+                        {!!window.__gympassOpenCredentialChat && (
+                          <button className="btn secondary" disabled={busy} onClick={openNativeChat}>
+                            <MessageCircle size={16} /> Abrir el chat del socio
+                          </button>
+                        )}
+                      </>
                     ) : linkPending ? (
                       <button className="btn primary" disabled>
                         <MessageCircle size={16} /> Preparando enlace…

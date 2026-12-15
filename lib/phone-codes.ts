@@ -53,3 +53,22 @@ export function joinPhone(code: string, national: string) {
   const rest = String(national ?? '').replace(/\D/g, '');
   return rest ? String(code ?? '').replace(/\D/g, '') + rest : '';
 }
+
+/**
+ * El número tal como `wa.me` lo entiende, o `null` si WhatsApp no podría abrir ese chat.
+ *
+ * No basta con contar dígitos: `71234567` pasa cualquier largo mínimo y aun así `wa.me/71234567`
+ * abre WhatsApp sin chat, porque sin código de país no hay a quién abrir. Ese era el «a veces sí
+ * y a veces no» que reportaba el gimnasio. Aquí se exige un código conocido y un número nacional
+ * de largo creíble, así que un botón de WhatsApp o aparece con el chat correcto o no aparece.
+ */
+export function whatsappDigits(value: string | undefined | null): string | null {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  if (!/^[1-9]\d{7,14}$/.test(digits)) return null;
+  const { code, national } = splitPhone(digits);
+  // Sin código reconocible, o con un nacional demasiado corto o largo, el chat no se abre.
+  if (!code || national.length < 6 || national.length > 13) return null;
+  // Un número pegado entero sobre su propio código («591» + «59171234567») no es de nadie.
+  if (national.startsWith(code) && national.length > code.length + 6) return null;
+  return digits;
+}

@@ -149,3 +149,35 @@ test('la base rechaza cambiar la forma de cobro sin dejar rastro', async (t) => 
     'transfer',
   );
 });
+
+test('con el plan ya en uso se puede anular, pero solo pidiendolo expresamente', async (t) => {
+  const { db, pos, sell, person } = await fixture(t);
+  const sale = await sell('cash');
+  db.raw
+    .prepare(
+      `INSERT INTO events(request_key,payload_hash,person_id,person_name,zone_id,zone_name,direction,method,
+       allowed,reason,actor,occurred_at,local_date)
+       VALUES(?,'hash',?,'Ana Pérez','general','General','entry','qr',1,'ok','admin@example.test',?,?)`,
+    )
+    .run(randomUUID(), person.id, Date.now(), '2026-12-01');
+  // Sin la confirmación sigue prohibido, y el mensaje dice cómo seguir.
+  await assert.rejects(pos.voidSale(sale.id, { reason: 'Socio equivocado' }), /confirma que quieres anular un plan en uso/);
+  assert.equal(db.raw.prepare('SELECT status FROM pos_sales WHERE id=?').get(sale.id)!.status, 'paid');
+  // Con la confirmación se anula: el plan deja de valer y la entrada sigue en el historial.
+  const voided = await pos.voidSale(sale.id, { reason: 'Socio equivocado', void_started: true });
+  assert.equal(voided.status, 'void');
+  assert.equal(voided.void_started, 1);
+  assert.deepEqual([...new Set(voided.memberships.map((m) => m.status))], ['void']);
+  assert.equal(db.raw.prepare('SELECT COUNT(*) n FROM pos_membership_uses').get()!.n, 1);
+  assert.equal(db.raw.prepare('SELECT COUNT(*) n FROM events').get()!.n, 1);
+});
+
+test('el plazo de dos dias sigue en pie aunque se confirme el plan en uso', async (t) => {
+  const { pos, sell } = await fixture(t);
+  const sale = await sell('cash');
+  t.mock.timers.tick(3 * day);
+  await assert.rejects(
+    pos.voidSale(sale.id, { reason: 'Tarde', void_started: true }),
+    /dentro de los 2 días/,
+  );
+});

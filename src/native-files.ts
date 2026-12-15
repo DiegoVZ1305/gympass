@@ -3,6 +3,8 @@ declare global {
     __gympassSaveBlob?: (blob: Blob, name: string) => Promise<void>;
     __gympassCopyImage?: (blob: Blob) => Promise<void>;
     __gympassShareCredential?: (file: File, text: string, phone: string) => Promise<void>;
+    /** Abre el chat exacto del socio por el enlace oficial, con la credencial ya copiada. */
+    __gympassOpenCredentialChat?: (file: File, text: string, phone: string) => Promise<void>;
     gympassDesktop?: { copyImage: (base64: string) => Promise<void> };
   }
 }

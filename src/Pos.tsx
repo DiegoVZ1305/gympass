@@ -861,6 +861,13 @@ export function SaleReceipt({
   // Un plan solo admite anulación durante sus primeros días; después la caja se corrige con otro movimiento.
   const deadline = sale.lines.some((line) => line.kind === 'plan') ? voidDeadline(sale.local_date) : null,
     expired = !!deadline && data.today > deadline;
+  // El plan ya está en uso: empezó o el socio ya gastó sesiones. Anularlo sigue siendo posible,
+  // pero hay que pedirlo a propósito, porque el socio ya entró con él.
+  const started = sale.memberships.some((membership) =>
+    membership.status === 'active' && membership.unit !== 'sessions'
+      ? membership.start_date <= data.today
+      : (membership.sessions_total ?? 0) > (membership.sessions_remaining ?? 0),
+  );
   return (
     <Modal title="Detalle de venta" wide onClose={onClose} className="pos-sale-modal">
       <div className="pos-receipt">
@@ -1024,15 +1031,28 @@ export function SaleReceipt({
           onSubmit={async (form) => {
             const result = await api<PosSaleDetail>('pos/sales/' + encodeURIComponent(sale.id) + '/void', 'POST', {
               reason: String(form.get('reason')).trim(),
+              ...(started ? { void_started: form.get('void_started') === 'on' } : {}),
             });
             onVoided(result);
             setVoiding(false);
           }}
         >
           <p className="helper">
-            Se repone el stock una sola vez. Solo se anulan planes que todavía no comenzaron ni consumieron sesiones.
+            Se repone el stock una sola vez.
             {deadline ? ` El plazo para anular esta venta vence el ${deadline}.` : ''}
           </p>
+          {started && (
+            <>
+              <p className="helper">
+                Este plan ya está en uso: el socio entró o gastó sesiones con él. Si lo anulas, sus entradas quedan
+                en el historial y el plan deja de abrir la puerta desde ahora. Si lo que pasó es que se anotó mal la
+                forma de cobro, no hace falta anular: usa «Corregir forma de cobro».
+              </p>
+              <Field label="Anular un plan que el socio ya usó">
+                <input type="checkbox" name="void_started" required />
+              </Field>
+            </>
+          )}
           <Field label="Motivo de anulación">
             <textarea name="reason" required minLength={3} maxLength={500} rows={3} />
           </Field>

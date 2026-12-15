@@ -8,6 +8,7 @@ import * as voiceCatalog from '../lib/voice-catalog.ts';
 import * as backupLimits from '../lib/backup-limits.ts';
 import * as accent from '../lib/accent.ts';
 import * as posTypes from '../lib/pos-types.ts';
+import * as phoneCodes from '../lib/phone-codes.ts';
 
 export type Element = { type: unknown; props: Record<string, any> };
 
@@ -133,6 +134,7 @@ export function componentHarness(globals: Record<string, unknown> = {}) {
         // Las páginas del menú son datos puros: Caja las usa para sus pestañas.
         if (name === './navigation') return load('../src/navigation.ts');
         if (/lib\/pos-types$/.test(name)) return { ...posTypes, ...(dependencies[name] || {}) };
+        if (/lib\/phone-codes$/.test(name)) return { ...phoneCodes, ...(dependencies[name] || {}) };
         if (name in dependencies) {
           const dependency = dependencies[name];
           return dependency && 'default' in dependency ? { __esModule: true, ...dependency } : dependency;

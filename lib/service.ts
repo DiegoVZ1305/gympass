@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { remainingDays, renewalMessage } from './renewals.ts';
+import { whatsappDigits } from './phone-codes.ts';
 import { closingInstant } from './closing-time.ts';
 import type { Database } from './database.ts';
 import {
@@ -837,6 +838,9 @@ export class Service {
         }[]
       ).map((row) => ({
         ...row,
+        // `chat_phone` es el número ya listo para `wa.me`, o null si no abriría ningún chat:
+        // la pantalla decide con esto en vez de con «tiene algo escrito en el teléfono».
+        chat_phone: whatsappDigits(row.phone),
         days: remainingDays(row.expires, today),
         message: renewalMessage(row.name, settings!.name, row.expires, remainingDays(row.expires, today)),
       })),
@@ -1908,10 +1912,11 @@ export class Service {
           (person.phone ? 'Puedes avisarle por WhatsApp.' : 'No tiene teléfono registrado para avisarle.'),
         at: now,
         href: this.actor.role === 'admin' ? '#renewals' : '#people',
-        ...(person.phone && days <= 3 && this.actor.role === 'admin'
+        // Solo se ofrece avisar cuando el número puede abrir un chat de verdad.
+        ...(whatsappDigits(person.phone) && days <= 3 && this.actor.role === 'admin'
           ? {
               whatsapp: {
-                phone: person.phone,
+                phone: whatsappDigits(person.phone)!,
                 text: renewalMessage(person.name, settingsName, person.expires, days),
               },
             }

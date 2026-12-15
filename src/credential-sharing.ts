@@ -1,4 +1,5 @@
 import type { CredentialSettings } from './credential-cards';
+import { whatsappDigits } from '../lib/phone-codes';
 
 export async function prepareCredentialPng(
   id: string,
@@ -31,8 +32,9 @@ export function credentialMessage(name: string, organization: string, link?: str
 }
 
 export function credentialWhatsappUrl(phone: string | undefined, name: string, organization: string, link?: string) {
-  const digits = (phone || '').replace(/\D/g, '');
-  if (!/^[1-9]\d{7,14}$/.test(digits)) return null;
+  // Un número sin código de país abre WhatsApp sin chat; antes el botón igual aparecía.
+  const digits = whatsappDigits(phone);
+  if (!digits) return null;
   const message = credentialMessage(name, organization, link);
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }

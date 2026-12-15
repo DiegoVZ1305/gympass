@@ -116,6 +116,7 @@ export type PosSale = {
   method_fixed_reason: string | null;
   method_fixed_by: string | null;
   method_fixed_at: number | null;
+  void_started: number;
 };
 export type PosSaleListRow = PosSale & { items: { name: string; quantity: number }[] };
 export type PosSaleDetail = PosSale & {

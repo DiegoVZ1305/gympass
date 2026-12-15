@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { phoneCodes, splitPhone, joinPhone, defaultPhoneCode } from '../lib/phone-codes';
+import { phoneCodes, splitPhone, joinPhone, defaultPhoneCode, whatsappDigits } from '../lib/phone-codes';
 
 /**
  * Código de país y número en dos controles. El valor que viaja en el formulario es
@@ -28,6 +28,13 @@ export default function PhoneField({
   // Un numero guardado sin codigo reconocible se conserva entero y se marca,
   // en vez de anteponerle el codigo por defecto y cambiarlo sin aviso.
   const unknown = code === '';
+  const digits = joinPhone(code, national);
+  // Pegar el número entero («59171234567») sobre el código ya elegido lo duplicaba y el chat
+  // no abría. Si el nacional empieza por el código y aún sobra número de verdad, se quita.
+  function writeNational(value: string) {
+    const clean = value.replace(/\D/g, '');
+    setNational(code && clean.startsWith(code) && clean.length > code.length + 6 ? clean.slice(code.length) : clean);
+  }
 
   return (
     <div className="field">
@@ -55,14 +62,19 @@ export default function PhoneField({
           aria-describedby={hint ? id + '-hint' : undefined}
           placeholder="71234567"
           value={national}
-          onChange={(event) => setNational(event.target.value.replace(/\D/g, ''))}
+          onChange={(event) => writeNational(event.target.value)}
+          onPaste={(event) => {
+            event.preventDefault();
+            writeNational(event.clipboardData.getData('text'));
+          }}
         />
       </div>
-      <input type="hidden" name={name} value={joinPhone(code, national)} />
-      {unknown && national && (
+      <input type="hidden" name={name} value={digits} />
+      {!!national && !whatsappDigits(digits) && (
         <small className="warning-text" role="status">
-          Este número está guardado sin código de país, así que WhatsApp no abrirá su chat. Elige el país
-          y deja solo el número.
+          {unknown
+            ? 'Este número está guardado sin código de país, así que WhatsApp no abrirá su chat. Elige el país y deja solo el número.'
+            : 'Con este número WhatsApp no abrirá ningún chat. Revisa que esté completo y sin el código de país repetido.'}
         </small>
       )}
       {hint && <small id={id + '-hint'}>{hint}</small>}

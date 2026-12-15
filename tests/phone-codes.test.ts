@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { splitPhone, joinPhone, phoneCodes, defaultPhoneCode } from '../lib/phone-codes.ts';
+import { splitPhone, joinPhone, phoneCodes, defaultPhoneCode, whatsappDigits } from '../lib/phone-codes.ts';
 
 test('un número vacío empieza en Bolivia y no inventa dígitos', () => {
   assert.deepEqual(splitPhone(''), { code: '591', national: '' });
@@ -48,4 +48,28 @@ test('los códigos son dígitos y no se repiten', () => {
     seen.add(entry.code);
   }
   assert.ok(seen.has(defaultPhoneCode));
+});
+
+test('whatsappDigits solo acepta números con los que WhatsApp abre un chat', () => {
+  // Con código de país y nacional creíble: sirve tal cual.
+  assert.equal(whatsappDigits('59171234567'), '59171234567');
+  assert.equal(whatsappDigits('+591 7 123 45-67'), '59171234567');
+  assert.equal(whatsappDigits('5491123456789'), '5491123456789');
+  // Sin código de país `wa.me` abre WhatsApp pero ningún chat: antes el botón igual salía.
+  assert.equal(whatsappDigits('71234567'), null);
+  assert.equal(whatsappDigits('323111232'), null);
+  // El código repetido delante del número completo no es de nadie.
+  assert.equal(whatsappDigits('59159171234567'), null);
+  // Vacío, demasiado corto o demasiado largo.
+  assert.equal(whatsappDigits(''), null);
+  assert.equal(whatsappDigits(null), null);
+  assert.equal(whatsappDigits('5917'), null);
+  assert.equal(whatsappDigits('5917123456789012'), null);
+});
+
+test('todo número que arma el campo de teléfono abre chat, en cualquier país del catálogo', () => {
+  for (const entry of phoneCodes) {
+    const value = joinPhone(entry.code, '71234567');
+    assert.equal(whatsappDigits(value), value, entry.name);
+  }
 });

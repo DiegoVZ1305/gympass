@@ -20,6 +20,7 @@ type Expiration = {
   name: string;
   document: string;
   phone: string;
+  chat_phone: string | null;
   expires: string;
   photo_path: string | null;
   notified_at: number | null;
@@ -250,10 +251,10 @@ export default function Renewals({
                       </td>
                       <td>
                         <div className="row-actions">
-                          {row.phone && (
+                          {row.chat_phone && (
                             <a
                               className="btn small whatsapp"
-                              href={'https://wa.me/' + encodeURIComponent(row.phone) + '?text=' + encodeURIComponent(row.message)}
+                              href={'https://wa.me/' + row.chat_phone + '?text=' + encodeURIComponent(row.message)}
                               target="_blank"
                               rel="noreferrer"
                             >
