@@ -190,15 +190,6 @@ export async function startPlatform(options: Options) {
       }
       // Los instaladores se descargan del propio dominio: la página no manda a ningún otro sitio.
       // El nombre se valida dentro de serveInstaller antes de tocar el disco.
-      // Enlaces fijos para compartir por WhatsApp: siempre llevan a la versión más nueva publicada.
-      const latest = /^\/descargas\/(android|windows)$/.exec(url.pathname);
-      if (latest && (method === 'GET' || method === 'HEAD')) {
-        const newest = (await publishedDownloads(downloadsDirectory))[latest[1] as 'android' | 'windows'];
-        if (!newest) throw new ApiError(404, 'Ese instalador no está publicado.');
-        res.writeHead(302, { Location: '/descargas/' + newest.name, 'Cache-Control': 'no-store' });
-        res.end();
-        return;
-      }
       const installer = /^\/descargas\/([^/]+)$/.exec(url.pathname);
       if (installer && (method === 'GET' || method === 'HEAD')) {
         // Sin decodificar: los nombres válidos no llevan ningún carácter que haya que escapar.
