@@ -352,6 +352,12 @@ export async function replicaSnapshot(
 function conflict(message: string): never {
   throw new ApiError(409, message);
 }
+/**
+ * Qué columna delata que dos altas con id distinto son en realidad el mismo registro. Sólo socios y
+ * credenciales: son las altas que de verdad se duplican cuando dos equipos trabajan sin verse, y
+ * son las únicas cuyas referencias sabemos remapear sin dejar nada huérfano.
+ */
+const duplicateKeys: Record<string, string> = { people: "document", credentials: "hash" };
 function keyColumns(table: SyncTable) {
   return table.name === "events"
     ? ["request_key"]
@@ -610,6 +616,29 @@ export function mergeReplica(
             eventIds.set(Number(after.id), Number(current.id));
           continue;
         }
+        // Alta duplicada: dos equipos dieron de alta a la misma persona o credencial sin verse y
+        // cada uno le puso su propio id, así que no chocan por clave primaria sino por la clave de
+        // negocio. Antes el INSERT reventaba contra ese UNIQUE y el lote entero se revertía
+        // esperando al administrador. Ahora se conserva la que ya estaba y se descarta la que
+        // llega; `replication-api` le devuelve al equipo el id que sobrevivió para que lo que
+        // colgaba de su alta pase a colgar de ésa.
+        const businessKey = duplicateKeys[table.name];
+        if (businessKey) {
+          const twin = raw
+            .prepare(`SELECT * FROM "${table.name}" WHERE "${businessKey}" IS ?`)
+            .get(after[businessKey]) as SyncRow | undefined;
+          if (twin) {
+            // La hora del alta sí se conoce en las dos filas, así que la que de verdad ocurrió
+            // primero es la que queda: si la que llega es más vieja, su hora es la buena. El id
+            // que sobrevive es siempre el de la nube, porque reescribirlo dejaría huérfano todo
+            // lo que ya apunta a él.
+            if (Number(after.created_at) < Number(twin.created_at))
+              raw
+                .prepare(`UPDATE "${table.name}" SET created_at=? WHERE "id" IS ?`)
+                .run(Number(after.created_at), twin.id as any);
+            continue;
+          }
+        }
         const keys = table.columns
           .map((c) => c.name)
           .filter((name) => !(autoId && name === "id"));
@@ -648,13 +677,16 @@ export function mergeReplica(
             Number(current[column]),
             Number(after[column]),
           );
-        else
-          conflict(
-            "El mismo dato cambió en dos dispositivos: " +
-              table.name +
-              "." +
-              column,
-          );
+        // El mismo dato cambió en dos equipos y ninguno partió del valor del otro. Antes esto
+        // paraba el lote entero y lo dejaba esperando al administrador. Ahora gana el que ya
+        // está en la nube, que es el que llegó primero: se descarta sólo esta columna del que
+        // llega tarde y el resto del lote se aplica igual, así que ese equipo no pierde nada
+        // más y se pone al día solo con el snapshot de la respuesta. No se puede ir por la hora
+        // real del cambio porque ninguna tabla guarda cuándo se modificó una fila, sólo cuándo
+        // se creó; las altas duplicadas sí se resuelven por `created_at` más abajo.
+        // Las sumas (existencias, sesiones) y los cobros no pasan por aquí: tienen su propio
+        // tratamiento arriba y `validateMergedReplica` sigue protegiendo su integridad.
+        else continue;
       }
       const keys = Object.keys(updates);
       if (keys.length)

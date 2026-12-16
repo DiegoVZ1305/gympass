@@ -244,16 +244,34 @@ export async function replicationApi(
           String(body.id),
         );
       const ids: Record<string, number> = {};
+      // Un alta de socio o credencial que resultó duplicada no se insertó: sobrevivió la que ya
+      // estaba, con otro id. Se le devuelve al equipo esa equivalencia para que sus próximos
+      // envíos hablen del registro que existe y no del que descartamos.
+      const personIds: Record<string, string> = {};
+      const credentialIds: Record<string, string> = {};
       if (result.status !== "conflict")
-        for (const change of body.changes || [])
+        for (const change of body.changes || []) {
           if (change.table === "events" && !change.before && change.after) {
             const row = ctx.db.raw
               .prepare("SELECT id FROM events WHERE request_key=?")
               .get(change.after.request_key);
             if (row) ids[String(change.after.id)] = Number(row.id);
           }
-      if (result.status === 'conflict') return json(res, { ...result, event_ids: ids });
-      return prepareReplicaSnapshot(ctx, res, device, auth, store, token, productCosts, { ...result, event_ids: ids }, sessionPlans, renewalContacts);
+          for (const [table, column, into] of [
+            ["people", "document", personIds],
+            ["credentials", "hash", credentialIds],
+          ] as const)
+            if (change.table === table && !change.before && change.after) {
+              const row = ctx.db.raw
+                .prepare(`SELECT id FROM "${table}" WHERE "${column}" IS ?`)
+                .get(change.after[column]) as { id?: string } | undefined;
+              if (row?.id && String(row.id) !== String(change.after.id))
+                into[String(change.after.id)] = String(row.id);
+            }
+        }
+      const mapped = { event_ids: ids, person_ids: personIds, credential_ids: credentialIds };
+      if (result.status === 'conflict') return json(res, { ...result, ...mapped });
+      return prepareReplicaSnapshot(ctx, res, device, auth, store, token, productCosts, { ...result, ...mapped }, sessionPlans, renewalContacts);
     }
     throw new ApiError(404, "Operación de sincronización no disponible.");
     });

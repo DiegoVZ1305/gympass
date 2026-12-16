@@ -252,13 +252,35 @@ export function validSyncSnapshot(
       throw Error("El esquema de la copia no es compatible.");
   }
 }
+/**
+ * Equivalencias que devolvió la nube cuando un alta de este equipo resultó duplicada: su id local
+ * ya no existe allí y hay que hablar del registro que sobrevivió.
+ */
+export type SyncRowIds = {
+  person_ids?: Record<string, string>;
+  credential_ids?: Record<string, string>;
+};
 export async function mappedSyncPatch(
   patch: SyncPatch,
   ids: Record<string, number>,
   hash: (value: string) => Promise<string>,
+  rows: SyncRowIds = {},
 ): Promise<SyncPatch> {
   const copy: SyncPatch = JSON.parse(JSON.stringify(patch));
+  const people = rows.person_ids || {},
+    credentials = rows.credential_ids || {};
   for (const change of copy.changes) {
+    for (const row of [change.before, change.after]) {
+      if (!row) continue;
+      // El propio registro duplicado y todo lo que cuelga de él: socio, credencial, lectura, cobro.
+      if (change.table === "people" && people[String(row.id)] !== undefined) row.id = people[String(row.id)];
+      if (change.table === "credentials" && credentials[String(row.id)] !== undefined)
+        row.id = credentials[String(row.id)];
+      if (row.person_id != null && people[String(row.person_id)] !== undefined)
+        row.person_id = people[String(row.person_id)];
+      if (row.credential_id != null && credentials[String(row.credential_id)] !== undefined)
+        row.credential_id = credentials[String(row.credential_id)];
+    }
     if (change.table === "pos_membership_uses")
       for (const row of [change.before, change.after])
         if (row && ids[String(row.event_id)] !== undefined)

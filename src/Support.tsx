@@ -9,8 +9,8 @@ export const supportContacts = [
   { name: 'Técnico 2', phone: '59176738942', display: '+591 76738942' },
 ] as const;
 
-export function supportWhatsappUrl(phone: string, version = '') {
-  const text = `Hola, necesito ayuda con GymPASS${version ? ` ${version}` : ''}. Tengo un problema con la aplicación.`;
+export function supportWhatsappUrl(phone: string) {
+  const text = 'Hola, necesito ayuda con GymPASS. Tengo un problema con el sistema.';
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
@@ -21,7 +21,7 @@ function WhatsAppIcon() {
   </svg>;
 }
 
-export default function Support({ version = '' }: { version?: string }) {
+export default function Support() {
   const [open, setOpen] = useState(false);
   return <>
     <button type="button" className="icon-btn support-trigger" aria-label="Soporte por WhatsApp" title="Soporte por WhatsApp"
@@ -32,7 +32,7 @@ export default function Support({ version = '' }: { version?: string }) {
       <p>¿Encontraste un error o necesitas ayuda? Elige un contacto para abrir su chat.</p>
       <div className="support-contacts">
         {supportContacts.map(contact => <a key={contact.phone} className="support-contact"
-          href={supportWhatsappUrl(contact.phone, version)} target="_blank" rel="noopener noreferrer"
+          href={supportWhatsappUrl(contact.phone)} target="_blank" rel="noopener noreferrer"
           aria-label={`Escribir a ${contact.name} por WhatsApp`}>
           <WhatsAppIcon />
           <span><strong>{contact.name}</strong><small>{contact.display}</small></span>

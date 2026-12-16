@@ -30,6 +30,9 @@ type State = {
   pending_tables?: SyncTable[];
   pending_assets?: Record<string, string>;
   event_ids?: Record<string, number>;
+  /** Equivalencias de altas que la nube resolvió como duplicadas. Ver `SyncRowIds`. */
+  person_ids?: Record<string, string>;
+  credential_ids?: Record<string, string>;
   conflict: string | null;
   revoked: boolean;
   last_success: number;
@@ -50,6 +53,13 @@ export class ReplicaClient {
    */
   private readonly isolated = process.env.GYMPASS_SYNC_DISABLED === '1';
   private syncDone: Promise<void> | null = null;
+  /**
+   * `status()` lo consultan dos componentes cada 15 s, y contar lo pendiente obliga a volcar todas
+   * las tablas del gimnasio con `replicaTables`. En un gimnasio grande ese volcado por consulta se
+   * notaba. `total_changes()` cuenta las filas que esta conexión ha tocado y `data_version` cambia
+   * si escribe otra: mientras los dos sigan igual, no hay nada que recontar.
+   */
+  private pendingCount: { stamp: string; pending: number } | null = null;
   readonly db: SqliteDatabase;
   readonly root: string;
   readonly backups: Backups;
@@ -103,13 +113,24 @@ export class ReplicaClient {
       !this.db.raw.prepare("SELECT id FROM settings WHERE id=1").get();
     return !this.linked && (!!process.env.GYMPASS_SYNC_SERVER || firstRun);
   }
+  private countPending(state: State) {
+    const counters = this.db.raw
+      .prepare(
+        "SELECT total_changes() AS changes,(SELECT data_version FROM pragma_data_version()) AS version",
+      )
+      .get() as { changes: number; version: number };
+    const stamp = `${counters.changes}:${counters.version}`;
+    if (this.pendingCount?.stamp === stamp) return this.pendingCount.pending;
+    const pending =
+      state.pending?.changes.length ||
+      syncChanges(state.base, replicaTables(this.db.raw, "desktop")).length;
+    this.pendingCount = { stamp, pending };
+    return pending;
+  }
   status() {
     const state = this.state();
     let pending = 0;
-    if (state && !this.isolated)
-      pending =
-        state.pending?.changes.length ||
-        syncChanges(state.base, replicaTables(this.db.raw, "desktop")).length;
+    if (state && !this.isolated) pending = this.countPending(state);
     return {
       linked: this.linked,
       required: this.required,
@@ -444,6 +465,7 @@ export class ReplicaClient {
               state.pending,
               state.event_ids || {},
               hash,
+              { person_ids: state.person_ids, credential_ids: state.credential_ids },
             ),
           };
         });
@@ -536,6 +558,8 @@ export class ReplicaClient {
           }
           if (changed) {
             state.event_ids = { ...state.event_ids, ...data.event_ids };
+            state.person_ids = { ...state.person_ids, ...data.person_ids };
+            state.credential_ids = { ...state.credential_ids, ...data.credential_ids };
             state.base.tables = state.pending_tables!;
             state.base.assets = state.pending_assets;
             state.pending = {

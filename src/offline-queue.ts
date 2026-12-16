@@ -53,6 +53,21 @@ export type QueueState = {
 };
 type FlushResult = { sent: number; failed: number };
 
+/**
+ * Respuestas que sólo pueden deberse a este movimiento: su credencial no existe, la ficha ya no
+ * admite accesos o el registro llegó mal formado. Reenviarlo no va a cambiar nada, y retenerlo
+ * detiene a todos los movimientos que vienen detrás. Tras `maxAttempts` se aparta solo y la cola
+ * sigue con el siguiente; el registro se conserva para que el operador lo revise.
+ *
+ * Quedan fuera a propósito 401, 403, 409 y 429: hablan de la sesión, de la copia local o del ritmo
+ * de envío, no de este movimiento, así que esos sí deben detener la cola hasta que se resuelvan.
+ */
+const permanentStatuses = [400, 404, 410, 413, 415, 422];
+const maxAttempts = 3;
+function permanentFailure(error: unknown, attempts: number) {
+  return error instanceof HttpError && permanentStatuses.includes(error.status) && attempts >= maxAttempts;
+}
+
 function ownedBy(record: StoredAccess, identity: QueueIdentity | null) {
   return !!identity && record.installation_id === identity.installation_id && record.actor_id === identity.actor_id;
 }
@@ -210,22 +225,28 @@ export class OfflineAccessQueue {
           }
         } catch (error) {
           if (!this.current(capture) || signal.aborted) break;
+          const attempts = (record.attempts || 0) + 1;
+          const permanent = permanentFailure(error, attempts);
           await this.store.update(record.request_id, capture.identity, {
-            attempts: (record.attempts || 0) + 1,
+            attempts,
             last_error: (error as Error).message,
+            // Apartarlo aquí es lo único que deja avanzar a los movimientos de detrás.
+            ...(permanent ? { review_required: true } : {}),
           });
           if (!this.current(capture)) break;
           if (error instanceof NetworkError) break;
           failed++;
           this.emit({
-            lastError:
-              error instanceof HttpError && error.status === 401
+            lastError: permanent
+              ? `Se apartó un movimiento que el servidor no acepta (${(error as Error).message}). Revísalo en Movimientos sin enviar; los demás siguen enviándose.`
+              : error instanceof HttpError && error.status === 401
                 ? 'Inicia sesión con la cuenta que capturó estos movimientos para reenviarlos.'
                 : error instanceof HttpError && error.status === 403
                   ? 'La sesión no tiene permiso para reenviar estos movimientos. Se conservaron en este navegador.'
                   : (error as Error).message,
           });
           // Only a final access decision removes a record; transport and permission errors retain it.
+          if (permanent) continue;
           break;
         }
       }

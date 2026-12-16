@@ -294,7 +294,7 @@ export default function AppShell({
           <div className="topbar-right">
             <ConnectionStatus platform={!!data.platform} replica={!!data.replica?.linked} />
             <Alerts timezone={data.settings.timezone} />
-            <Support version={data.version} />
+            <Support />
             <ThemeToggle />
             <button
               className="icon-btn"

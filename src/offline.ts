@@ -163,7 +163,10 @@ export function startOfflineQueue(onSent?: (sent: number) => void) {
     if (stopped) return;
     const state = queue.snapshot();
     if (!state.pending || state.sending) return schedule(idleCheck);
-    if (navigator.onLine === false) return schedule(maxRetry);
+    // `navigator.onLine` se queda en false en los WebView de escritorio aunque la red esté bien, y
+    // saltarse el intento por esa bandera dejaba la cola parada con servidor disponible. Sirve para
+    // espaciar los reintentos, nunca para no hacerlos.
+    const seemsOffline = navigator.onLine === false;
     let sent = 0;
     try {
       sent = (await flushAccessQueue()).sent;
@@ -173,7 +176,7 @@ export function startOfflineQueue(onSent?: (sent: number) => void) {
     if (stopped) return;
     if (sent) onSent?.(sent);
     pending = queue.snapshot().pending;
-    delay = sent || !pending ? firstRetry : Math.min(delay * 2, maxRetry);
+    delay = sent || !pending ? firstRetry : seemsOffline ? maxRetry : Math.min(delay * 2, maxRetry);
     schedule(pending ? delay : idleCheck);
   };
   const soon = () => {
