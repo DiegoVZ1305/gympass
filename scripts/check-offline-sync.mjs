@@ -538,7 +538,7 @@ test("escritorio funciona sin red y combina dos lotes tras una respuesta perdida
   }
 });
 
-test("los cambios distintos se combinan y el mismo campo exige revisión sin reemplazar la base local", async (t) => {
+test("los cambios distintos se combinan y el mismo campo conserva el valor que llegó primero", async (t) => {
   const f = await fixture(t),
     desktops = [];
   try {
@@ -578,26 +578,12 @@ test("los cambios distintos se combinan y el mismo campo exige revisión sin ree
       );
     await a.replica.synchronize();
     await b.replica.synchronize();
-    assert.ok(b.replica.status().conflict);
-    assert.equal(
-      (await b.service().personDetail(original.id)).name,
-      "Cambio B",
-    );
-    const conflicts = await f.request(`gyms/${f.gym.id}/sync/conflicts`);
-    assert.equal(conflicts.data.length, 1);
-    const conflict = conflicts.data[0];
-    await f.request(
-      `gyms/${f.gym.id}/sync/conflicts/${conflict.device_id}/${conflict.batch_id}`,
-      "POST",
-      { confirm: "CONSERVAR NUBE" },
-    );
-    await b.replica.synchronize();
-    assert.equal(b.replica.status().pending, 0);
+    assert.equal(b.replica.status().conflict, null);
+    assert.equal(b.replica.status().pending, 0, b.replica.status().error);
     assert.equal(
       (await b.service().personDetail(original.id)).name,
       "Cambio A",
     );
-    assert.ok(b.backups.list().length > 0);
   } finally {
     for (const a of desktops) {
       await a.replica.stop();
