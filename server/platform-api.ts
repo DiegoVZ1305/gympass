@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ApiError } from '../lib/service.ts';
 import { sessionSeconds } from './auth.ts';
 import { PlatformStore, TotpRequired, type Gym, type GymScope } from './platform-store.ts';
+import { alertSettings, setAlertSettings } from './platform-alerts.ts';
 import { clientAddressResolver, createLoginLimiter } from './auth-rate-limit.ts';
 import type { MailSender } from './mailer.ts';
 import { z } from 'zod';
@@ -382,6 +383,13 @@ export function createPlatformApi(
           else if (method === 'POST' && step === 'recovery') send(res, store.renewRecoveryCodes(actor));
           else if (method === 'POST' && step === 'disable') send(res, await store.disableTotp(actor, input.password));
           else throw new ApiError(404, 'Ruta de seguridad no encontrada.');
+          return true;
+        }
+        if (path === '/api/platform/alert-settings') {
+          store.superadminActor(actor);
+          if (method === 'GET') send(res, alertSettings(store.raw));
+          else if (method === 'PATCH') send(res, setAlertSettings(store, actor, input));
+          else throw new ApiError(405, 'Método no permitido.');
           return true;
         }
         if (path === '/api/platform/session-policy') {

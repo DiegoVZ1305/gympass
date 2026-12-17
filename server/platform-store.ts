@@ -9,6 +9,7 @@ import { initializeAccessSounds } from './access-sounds.ts';
 import { initializeBilling, PlatformBilling, recordBillingActivity } from './platform-billing.ts';
 import { PlatformCalendar, initializeCalendar } from './platform-calendar.ts';
 import { otpauthUri, recoveryCodes, totpSecret, verifyTotp } from './platform-totp.ts';
+import { initializeAlerts } from './platform-alerts.ts';
 
 /** La contraseña fue correcta, pero falta el código del segundo factor. */
 export class TotpRequired extends ApiError {
@@ -198,6 +199,7 @@ export class PlatformStore {
       if (!gymColumns.has(column)) this.raw.exec(`ALTER TABLE gyms ADD COLUMN ${column} ${definition}`);
     initializeBilling(this.raw);
     initializeCalendar(this.raw);
+    initializeAlerts(this.raw);
     this.raw.exec(`CREATE TABLE IF NOT EXISTS platform_user_totp(user_id TEXT PRIMARY KEY REFERENCES platform_users(id),secret TEXT NOT NULL,confirmed_at INTEGER,created_at INTEGER NOT NULL,last_code TEXT);
       CREATE TABLE IF NOT EXISTS platform_totp_recovery(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES platform_users(id),code_hash TEXT NOT NULL UNIQUE,used_at INTEGER);
       CREATE INDEX IF NOT EXISTS platform_totp_recovery_user ON platform_totp_recovery(user_id);
@@ -297,6 +299,11 @@ export class PlatformStore {
       Row | undefined;
     if (!row) throw new ApiError(401, 'Inicia sesión de nuevo.');
     return publicUser(row);
+  }
+
+  /** Comprueba que quien actúa sigue siendo superadministrador. Lo usan los módulos vecinos. */
+  superadminActor(user: PlatformUser) {
+    return this.superadmin(user);
   }
 
   private superadmin(user: PlatformUser) {

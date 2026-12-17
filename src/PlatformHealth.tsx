@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
-import { Empty } from './ui';
+import { Empty, Field, Form } from './ui';
 import { RefreshCw } from './icons';
 import './styles/platform-overview.css';
 
@@ -21,6 +21,13 @@ type Health = {
     platform_backups_count: number;
   };
   databases: { id: string; name: string; bytes: number | null }[];
+};
+type Alerts = {
+  enabled: boolean;
+  disk_percent: number;
+  overdue_days: number;
+  quiet_days: number;
+  terms_days: number;
 };
 
 /** Un directorio que todavia no existe pesa cero; decir «no disponible» haria pensar en un fallo. */
@@ -44,14 +51,21 @@ function uptime(seconds: number) {
 /** Lo que conviene mirar antes de subir un instalador o lanzar una copia: disco, memoria y bases. */
 export default function PlatformHealth() {
   const [health, setHealth] = useState<Health | null>(null);
+  const [alerts, setAlerts] = useState<Alerts | null>(null);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
   const refresh = async () => {
     setBusy(true);
     setError('');
     try {
-      setHealth(await api<Health>('platform/health-report'));
+      const [report, settings] = await Promise.all([
+        api<Health>('platform/health-report'),
+        api<Alerts>('platform/alert-settings'),
+      ]);
+      setHealth(report);
+      setAlerts(settings);
     } catch (cause) {
       setError((cause as Error).message);
     } finally {
@@ -159,6 +173,60 @@ export default function PlatformHealth() {
             <strong>{size(storage.sounds_bytes, 'Nada subido')}</strong>
           </li>
         </ul>
+      </section>
+
+      <section className="panel padded">
+        <h3>Avisos por correo</h3>
+        <p className="helper">
+          Lo que el servidor encuentra te busca a ti, sin que tengas que entrar a mirar. Va al correo de todas las
+          cuentas superadministradoras, en un solo mensaje y una sola vez por cosa. Hace falta que el servidor tenga
+          correo saliente configurado.
+        </p>
+        {!alerts ? (
+          <p className="helper">Cargando…</p>
+        ) : (
+          <Form
+            label="Guardar los avisos"
+            onSubmit={async (form) => {
+              setNotice('');
+              const next = await api<Alerts>('platform/alert-settings', 'PATCH', {
+                enabled: form.get('enabled') === 'on',
+                disk_percent: Number(form.get('disk_percent')),
+                overdue_days: Number(form.get('overdue_days')),
+                quiet_days: Number(form.get('quiet_days')),
+                terms_days: Number(form.get('terms_days')),
+              });
+              setAlerts(next);
+              setNotice('Avisos guardados.');
+            }}
+          >
+            <label className="check-inline">
+              <input type="checkbox" name="enabled" defaultChecked={alerts.enabled} /> Mandarme estos avisos
+            </label>
+            <div className="overview-grid">
+              <Field label="Disco ocupado (%)" hint="Avisa al pasar de aquí. Entre 50 y 99.">
+                <input name="disk_percent" type="number" min={50} max={99} required defaultValue={alerts.disk_percent} />
+              </Field>
+              <Field label="Mensualidad vencida (días)" hint="Días de retraso antes de avisar.">
+                <input name="overdue_days" type="number" min={1} max={180} required defaultValue={alerts.overdue_days} />
+              </Field>
+              <Field label="Gimnasio sin accesos (días)" hint="Suele ser un problema técnico.">
+                <input name="quiet_days" type="number" min={1} max={180} required defaultValue={alerts.quiet_days} />
+              </Field>
+              <Field label="Términos sin firmar (días)" hint="Contados desde el alta del gimnasio.">
+                <input name="terms_days" type="number" min={1} max={180} required defaultValue={alerts.terms_days} />
+              </Field>
+            </div>
+            <p className="helper">
+              También avisa cuando la copia automática de la plataforma falla, sin ajuste que valga.
+            </p>
+          </Form>
+        )}
+        {notice && (
+          <p role="status" className="platform-notice">
+            {notice}
+          </p>
+        )}
       </section>
 
       <section className="panel padded">

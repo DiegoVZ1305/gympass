@@ -68,6 +68,7 @@ const platformActions: Record<string, string> = {
   'account.totp_disabled': 'Se quitó el segundo factor de una cuenta',
   'account.totp_recovery_used': 'Se entró con un código de recuperación',
   'account.totp_recovery_renewed': 'Se rehicieron los códigos de recuperación',
+  'alerts.configured': 'Se cambiaron los avisos por correo del servidor',
   'session.policy_changed': 'Se cambió cuánto dura una sesión',
   'session.revoked': 'Se cerró una sesión desde el panel',
   'installer.published': 'Se publicó un instalador para descargar',

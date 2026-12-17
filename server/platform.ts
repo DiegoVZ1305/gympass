@@ -19,6 +19,8 @@ import { authorizedDatabase } from './authorized-database.ts';
 import { createRealtime, changeTopics } from './realtime.ts';
 import { platformCopies, exportPlatformCopy, deletePlatformCopy } from './platform-backup-export.ts';
 import { calendarIcs } from './platform-calendar.ts';
+import { alertSettings, alertsMessage, collectAlerts, markAlertsSent, pendingAlerts } from './platform-alerts.ts';
+import { statfs } from 'node:fs/promises';
 import { replicationApi } from './replication-api.ts';
 import { applicationVersion } from './backups.ts';
 import { withBackupUpload } from './backup-transfer.ts';
@@ -764,6 +766,49 @@ export async function startPlatform(options: Options) {
   }
   const address = server.address();
   const url = `http://${host.includes(':') ? '[' + host + ']' : host}:${typeof address === 'object' && address ? address.port : options.port}`;
+  /** Lo que falló en la última copia automática, para avisarlo una vez. */
+  let backupFailedAt: number | null = null;
+  let alertsCheckedAt = 0;
+  /**
+   * Avisos del servidor al superadministrador: disco, copia fallida, mensualidad vencida,
+   * términos sin firmar y gimnasios callados. Van en un solo correo y cada aviso se manda una
+   * vez: su clave lleva dentro el día o el mes al que corresponde.
+   */
+  const sendPlatformAlerts = async () => {
+    if (!sendMail) return;
+    // Media hora entre revisiones: leer cada gimnasio es caro y nada de esto cambia por minuto.
+    if (Date.now() - alertsCheckedAt < 30 * 60_000) return;
+    if (!alertSettings(store.raw).enabled) return;
+    alertsCheckedAt = Date.now();
+    const gyms = store.listAllGyms().filter((gym) => !gym.deleted && !gym.archived);
+    const [disk, snapshots] = await Promise.all([
+      statfs(options.dataDirectory).catch(() => null),
+      gymSnapshots(gyms).catch(() => ({})),
+    ]);
+    const lastAccess = Object.fromEntries(
+      Object.entries(snapshots).map(([id, snapshot]) => [id, snapshot?.last_access ?? null]),
+    );
+    const alerts = pendingAlerts(
+      store.raw,
+      collectAlerts(store, {
+        disk: disk ? { free_bytes: disk.bavail * disk.bsize, total_bytes: disk.blocks * disk.bsize } : null,
+        backupFailedAt,
+        lastAccess,
+      }),
+    );
+    if (!alerts.length) return;
+    const recipients = store.superadminEmails();
+    if (!recipients.length) return;
+    const subject =
+      alerts.length === 1 ? 'GymPASS: ' + alerts[0].title : `GymPASS: ${alerts.length} cosas que mirar`;
+    const text = alertsMessage(alerts, origin ? origin + '/#mantenimiento' : undefined);
+    const results = await Promise.allSettled(recipients.map((person) => sendMail({ to: person.email, subject, text })));
+    if (results.some((result) => result.status === 'fulfilled')) {
+      markAlertsSent(store.raw, alerts);
+      backupFailedAt = null;
+    } else console.error('Avisos de plataforma: ningún correo pudo enviarse');
+  };
+
   /**
    * Avisos de la agenda por correo. Sin SMTP configurado no se marca nada como avisado: en
    * cuanto haya correo saliente, el aviso pendiente sale en la siguiente vuelta.
@@ -809,12 +854,18 @@ export async function startPlatform(options: Options) {
         new Date(),
         (gym) => realtime?.publish(gym, ['access', 'alerts']),
       )
-      .then(() => tenants.withHeavyOperation(() => tenants.automaticPlatformBackup(store.raw)))
+      .then(() =>
+        tenants.withHeavyOperation(() => tenants.automaticPlatformBackup(store.raw)).catch((error) => {
+          backupFailedAt = Date.now();
+          throw error;
+        }),
+      )
       .then(() => {
         // Lo que vencio deja de figurar como abierto, y lo cerrado hace un mes se va del registro.
         store.closeStaleSessions();
       })
       .then(() => sendCalendarReminders())
+      .then(() => sendPlatformAlerts())
       .catch((error) => console.error('Respaldo de plataforma:', error.message))
       .finally(() => {
         maintenanceWork = null;
