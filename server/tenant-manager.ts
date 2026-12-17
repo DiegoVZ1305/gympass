@@ -234,6 +234,26 @@ export class TenantManager {
     }
   }
 
+  /**
+   * Borra del disco todo lo de un gimnasio: su base, sus archivos y sus respaldos. Solo se
+   * llama sobre uno ya dado de baja, y antes de quitarlo del registro: si algo falla aqui el
+   * gimnasio sigue en la lista de bajas y se puede reintentar.
+   */
+  async purgeTenant(id: string) {
+    const directory = this.directory(id);
+    const backups = safeBackupDirectory(join(this.root, 'backups', id));
+    // Una operacion en curso termina antes de que se borre nada, y la base se cierra: en
+    // Windows un archivo abierto no se puede borrar.
+    await (this.queues.get(id) ?? Promise.resolve()).catch(() => {});
+    const context = this.contexts.get(id);
+    if (context) {
+      context.db.close();
+      this.contexts.delete(id);
+    }
+    for (const path of [directory, backups])
+      if (resolve(path).startsWith(resolve(this.root) + sep)) rmSync(path, { recursive: true, force: true });
+  }
+
   async snapshotPlatform(raw: DatabaseSync, authorize: () => void = () => {}) {
     let release!: () => void;
     const oldGate = this.gate;

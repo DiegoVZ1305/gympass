@@ -122,6 +122,8 @@ export function createPlatformApi(
   store: PlatformStore,
   options: {
     provisionGym: (gym: Gym) => Promise<void>;
+    /** Borra del disco la base, los archivos y los respaldos de un gimnasio dado de baja. */
+    purgeGym?: (gymId: string) => Promise<void>;
     secureCookies?: boolean;
     trustedProxies?: string;
     announced?: (gymIds: string[]) => void;
@@ -393,7 +395,7 @@ export function createPlatformApi(
           return true;
         }
         const gymRoute =
-          /^\/api\/platform\/gyms\/([^/]+)(?:\/(members|invitations|support|restore|terms|local-lock)(?:\/([^/]+))?)?$/.exec(path);
+          /^\/api\/platform\/gyms\/([^/]+)(?:\/(members|invitations|support|restore|terms|local-lock|purge)(?:\/([^/]+))?)?$/.exec(path);
         const memberPasswordRoute = /^\/api\/platform\/gyms\/([^/]+)\/members\/([^/]+)\/password$/.exec(path);
         const supportRoute = /^\/api\/platform\/support\/([a-f0-9]{64})$/.exec(path);
         const recoveryRoute = /^\/api\/platform\/users\/([^/]+)\/recovery$/.exec(path);
@@ -410,6 +412,13 @@ export function createPlatformApi(
         } else if (gymRoute) {
           const [, gymId, resource, memberId] = gymRoute;
           if (method === 'DELETE' && !resource) send(res, { gym: store.deleteGym(actor, gymId) });
+          // Primero el disco y despues el registro: si el borrado de archivos falla, el
+          // gimnasio sigue en la lista de bajas y se puede reintentar sin dejar basura suelta.
+          else if (method === 'DELETE' && resource === 'purge' && !memberId) {
+            store.purgeable(actor, gymId);
+            await options.purgeGym?.(gymId);
+            send(res, { gym: store.purgeGym(actor, gymId) });
+          }
           else if (method === 'POST' && resource === 'restore' && !memberId)
             send(res, { gym: store.restoreGym(actor, gymId) });
           // La salida cuando el dispositivo aislado ya no va a devolver el gimnasio por su cuenta.

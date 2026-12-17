@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { ApiError } from '../lib/service.ts';
 import { maxBackupTransferBytes, backupTransferLimitLabel } from '../lib/backup-limits.ts';
@@ -14,9 +14,28 @@ export function platformCopies(root: string) {
     try {
       const path = safeBackupDirectory(join(directory, id));
       const manifest = JSON.parse(readFileSync(join(path, 'complete.json'), 'utf8'));
-      return manifest.format === 1 && Number.isFinite(manifest.created_at) ? [{ id, created_at: manifest.created_at }] : [];
+      if (manifest.format !== 1 || !Number.isFinite(manifest.created_at)) return [];
+      // Lo que pesa la copia entera, fotos incluidas, para poder decidir cual sobra.
+      const bytes = Object.keys(manifest.files ?? {}).reduce((total: number, file: string) => {
+        try { return total + statSync(join(path, file)).size; } catch { return total; }
+      }, 0);
+      return [{ id, created_at: manifest.created_at, bytes }];
     } catch { return []; }
   }).sort((a, b) => b.created_at - a.created_at);
+}
+
+/**
+ * Borra una copia de plataforma. Las fotos que comparte con otras copias estan enlazadas en
+ * duro, asi que seguiran ahi mientras alguna copia las use: solo se libera lo que era suyo.
+ */
+export function deletePlatformCopy(root: string, id: string) {
+  if (!pattern.test(id)) throw new ApiError(404, 'Copia no encontrada.');
+  const directory = safeBackupDirectory(join(root, 'platform-backups'));
+  const path = safeBackupDirectory(join(directory, id));
+  if (!resolve(path).startsWith(resolve(directory) + sep) || !existsSync(path))
+    throw new ApiError(404, 'Copia no encontrada.');
+  if (lstatSync(path).isSymbolicLink()) throw new ApiError(409, 'La copia no es una carpeta del servidor.');
+  rmSync(path, { recursive: true, force: true });
 }
 
 type Archive = { directory: string; filename: string; created_at: number; entries: { file: string; size: number; hash: string }[] };

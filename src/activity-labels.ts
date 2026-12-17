@@ -22,6 +22,7 @@ const platformActions: Record<string, string> = {
   'gym.created': 'Se creó el gimnasio',
   'gym.deleted': 'Se dio de baja el gimnasio',
   'gym.restored_from_delete': 'Se devolvió al panel un gimnasio dado de baja',
+  'gym.purged': 'Se eliminó para siempre un gimnasio dado de baja y todos sus datos',
   'gym.updated': 'Se cambiaron los datos del gimnasio',
   'gym.archived': 'Se archivó el gimnasio',
   'gym.restored': 'Se sacó el gimnasio del archivo',
@@ -52,6 +53,7 @@ const platformActions: Record<string, string> = {
   'sync.staff_rejected': 'Se rechazó un cambio de personal enviado desde una copia',
   'platform.backup': 'Se guardó una copia de toda la plataforma',
   'platform.backup_download': 'Se descargó la copia de toda la plataforma',
+  'platform.backup_deleted': 'Se borró una copia de toda la plataforma',
   'sound.voice_created': 'Se creó una voz de acceso',
   'sound.voice_updated': 'Se cambiaron los datos de una voz de acceso',
   'sound.voice_removed': 'Se quitó una voz de acceso del catálogo',
@@ -149,6 +151,8 @@ export function activityDetail(entry: ActivityEntry): string {
   if (entry.action === 'blocklist.added' || entry.action === 'blocklist.removed') return 'Documento ' + id;
   if (entry.action === 'member.updated' || entry.action === 'gym.terms.accepted') return id;
   if (entry.action === 'support.request') return id;
+  // Del gimnasio borrado ya no queda ficha: su identificador estable es lo unico que lo nombra.
+  if (entry.action === 'gym.purged') return 'Gimnasio ' + id;
   if (entry.action.startsWith('sound.') || entry.action.startsWith('account.') || entry.action === 'session.revoked') return id;
   if (entry.action === 'calendar.saved' || entry.action === 'calendar.deleted') return id;
   return '';

@@ -17,7 +17,7 @@ import { createMailer, type MailSender } from './mailer.ts';
 import { staticAsset, staticBytes, streamThreshold } from './static-files.ts';
 import { authorizedDatabase } from './authorized-database.ts';
 import { createRealtime, changeTopics } from './realtime.ts';
-import { platformCopies, exportPlatformCopy } from './platform-backup-export.ts';
+import { platformCopies, exportPlatformCopy, deletePlatformCopy } from './platform-backup-export.ts';
 import { replicationApi } from './replication-api.ts';
 import { applicationVersion } from './backups.ts';
 import { withBackupUpload } from './backup-transfer.ts';
@@ -103,6 +103,8 @@ export async function startPlatform(options: Options) {
     provisionGym: async (gym) => {
       tenants.provision(gym);
     },
+    // Eliminar de verdad un gimnasio dado de baja: su base, sus fotos y sus respaldos.
+    purgeGym: (gymId) => tenants.withHeavyOperation(() => tenants.purgeTenant(gymId)),
     secureCookies: !!origin,
     trustedProxies: options.trustedProxies,
     publicOrigin: origin,
@@ -406,6 +408,14 @@ export async function startPlatform(options: Options) {
             return json(res, { ok: true });
           }
           throw new ApiError(405, 'Método no permitido.');
+        }
+        const platformCopyRoute = /^\/api\/platform\/backups\/([^/]+)$/.exec(url.pathname);
+        if (platformCopyRoute && method === 'DELETE') {
+          const session = await store.requireWebSession(requestToken(req));
+          if (session.user.global_role !== 'superadmin') throw new ApiError(403, 'Se requiere superadministrador.');
+          await tenants.withHeavyOperation(async () => deletePlatformCopy(tenants.root, platformCopyRoute[1]));
+          store.audit(session.user.id, 'platform.backup_deleted', undefined, platformCopyRoute[1]);
+          return json(res, { ok: true });
         }
         const platformBackup = /^\/api\/platform\/backups(?:\/([^/]+)\/export)?$/.exec(url.pathname);
         if (platformBackup && method === 'GET') {

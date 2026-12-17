@@ -111,7 +111,7 @@ type Status = {
 type Selection = { gym: Gym; supportToken?: string; expiresAt?: number };
 type Editor =
   | { kind: 'create' | 'backup' | 'password' }
-  | { kind: 'edit' | 'members' | 'support' | 'gym-backups' | 'terms'; gym: Gym }
+  | { kind: 'edit' | 'members' | 'support' | 'gym-backups' | 'terms' | 'purge'; gym: Gym }
   | { kind: 'billing'; gym: { id: string; name: string } };
 const statuses = { active: 'Activo', suspended: 'Suspendido', provisioning: 'En preparación' };
 
@@ -859,6 +859,14 @@ export default function Platform() {
                         >
                           <RotateCcw size={16} aria-hidden="true" /> {busyGym === gym.id ? 'Restaurando…' : 'Restaurar'}
                         </button>
+                        <button
+                          className="btn secondary danger fab"
+                          disabled={busyGym === gym.id}
+                          onClick={() => setEditor({ kind: 'purge', gym })}
+                        >
+                          <Trash2 size={16} aria-hidden="true" />
+                          <span>Eliminar para siempre</span>
+                        </button>
                       </>
                     ) : superadmin ? (
                       <>
@@ -1075,6 +1083,41 @@ export default function Platform() {
               setBillingLocked(pending);
             }}
           />
+        </Modal>
+      )}
+      {editor?.kind === 'purge' && (
+        <Modal title={'Eliminar para siempre ' + editor.gym.name} onClose={() => setEditor(null)}>
+          <p>
+            Se borra del servidor <strong>todo</strong> lo de «{editor.gym.name}»: su base de datos con socios, pagos
+            y accesos, sus fotos y su marca, sus respaldos, sus cuentas de acceso y su cuenta de cobros con el
+            historial de pagos. No se puede deshacer.
+          </p>
+          <p className="helper">
+            Las cuentas que además trabajan en otros gimnasios siguen existiendo: solo pierden el acceso a este. Lo
+            único que conserva sus datos es una copia de plataforma anterior, mientras no se borre ni rote; si quieres
+            poder recuperarlo, descarga una copia antes desde Respaldos.
+          </p>
+          <div className="form-actions">
+            <button type="button" className="btn secondary" disabled={busyGym === editor.gym.id} onClick={() => setEditor(null)}>
+              Cancelar
+            </button>
+            <HoldButton
+              className="secondary danger"
+              warning={`«${editor.gym.name}» y todos sus datos se borran del servidor para siempre. Esto no se puede deshacer.`}
+              disabled={busyGym === editor.gym.id}
+              onConfirm={() => {
+                const gym = editor.gym;
+                setEditor(null);
+                setNotice('');
+                void runOnGym(gym, async () => {
+                  await api('platform/gyms/' + encodeURIComponent(gym.id) + '/purge', 'DELETE');
+                  setNotice(`«${gym.name}» y todos sus datos se eliminaron del servidor.`);
+                });
+              }}
+            >
+              <Trash2 size={16} aria-hidden="true" /> <span>Eliminar para siempre</span>
+            </HoldButton>
+          </div>
         </Modal>
       )}
       {editor?.kind === 'terms' && (

@@ -658,6 +658,60 @@ export class PlatformStore {
     });
   }
 
+  /** Comprueba que este gimnasio se puede borrar para siempre y devuelve su ficha. */
+  purgeable(user: PlatformUser, gymId: string): Gym {
+    this.superadmin(user);
+    const gym = this.getGym(gymId);
+    if (!gym) throw new ApiError(404, 'Gimnasio no encontrado.');
+    if (!gym.deleted)
+      throw new ApiError(409, 'Da de baja el gimnasio antes de eliminarlo definitivamente.');
+    return gym;
+  }
+
+  /**
+   * Eliminacion definitiva de un gimnasio ya dado de baja: se va del registro con sus cuentas
+   * de acceso, sus invitaciones, su ticket de terminos, su cuenta de cobros y su historial.
+   * Los archivos y la base del gimnasio los borra el gestor de gimnasios antes de llegar aqui.
+   *
+   * Las copias de plataforma anteriores siguen conteniendo sus datos hasta que se borren o
+   * roten: eso es lo que permite recuperarlo si alguien se arrepiente.
+   */
+  purgeGym(user: PlatformUser, gymId: string): { id: string; name: string; slug: string } {
+    const actor = this.superadmin(user),
+      gym = this.purgeable(user, gymId);
+    return this.transaction(() => {
+      // Un aviso dirigido solo a este gimnasio se borra entero: sin destinatarios, el centro
+      // de alertas lo entenderia como un aviso para todos los gimnasios.
+      this.raw
+        .prepare(
+          `DELETE FROM announcements WHERE id IN (SELECT t.announcement_id FROM announcement_targets t
+             WHERE t.gym_id=? AND NOT EXISTS(SELECT 1 FROM announcement_targets o
+               WHERE o.announcement_id=t.announcement_id AND o.gym_id<>?))`,
+        )
+        .run(gymId, gymId);
+      for (const statement of [
+        'DELETE FROM announcement_targets WHERE gym_id=?',
+        'DELETE FROM platform_billing_payments WHERE gym_id=?',
+        'DELETE FROM platform_billing_charges WHERE gym_id=?',
+        'DELETE FROM platform_billing_intervals WHERE gym_id=?',
+        'DELETE FROM platform_billing_config WHERE gym_id=?',
+        'DELETE FROM gym_terms WHERE gym_id=?',
+        'DELETE FROM gym_local_locks WHERE gym_id=?',
+        'DELETE FROM gym_memberships WHERE gym_id=?',
+        'DELETE FROM invitations WHERE gym_id=?',
+        'DELETE FROM support_sessions WHERE gym_id=?',
+        'DELETE FROM connection_authorizations WHERE gym_id=?',
+        'DELETE FROM platform_audit WHERE gym_id=?',
+      ])
+        this.raw.prepare(statement).run(gymId);
+      this.raw.prepare('DELETE FROM platform_sessions WHERE gym_id=? OR kiosk_gym_id=?').run(gymId, gymId);
+      this.raw.prepare('DELETE FROM gyms WHERE id=?').run(gymId);
+      // El registro conserva quien lo borro y de que gimnasio se trataba, ya sin referencia.
+      this.audit(actor.id, 'gym.purged', undefined, gym.slug);
+      return { id: gym.id, name: gym.name, slug: gym.slug };
+    });
+  }
+
   createGym(user: PlatformUser, input: { name: string; slug: string }): Gym {
     const actor = this.superadmin(user),
       displayName = name(input.name);

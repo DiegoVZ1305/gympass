@@ -535,6 +535,7 @@ test('Plataforma: restaurar un respaldo exige confirmación y contraseña centra
   t.after(() => h.cleanup());
   const { default: PlatformBackups } = h.load('../src/PlatformBackups.tsx', {
     './icons': componentStubs,
+    './HoldButton': { default: 'HoldButton' },
     './ui': { ...componentStubs, Skeleton: 'Skeleton', Empty: 'Empty', Form: 'Form', Field: 'Field', Modal: 'Modal' },
     './api': {
       download: async (path: string, filename: string) => {

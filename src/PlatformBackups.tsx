@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, HardDrive, RefreshCw, Upload } from './icons';
+import { Download, HardDrive, RefreshCw, Trash2, Upload } from './icons';
+import HoldButton from './HoldButton';
 import { maxBackupTransferBytes, backupTransferLimitLabel } from '../lib/backup-limits';
 import { api, download, uploadBackup } from './api';
 import { Empty, Field, Form, Modal, Skeleton } from './ui';
@@ -16,6 +17,14 @@ type Copy = {
   bytes?: number;
 };
 type Backups = { copies: Copy[]; last?: Copy | null; error?: string };
+const size = (bytes?: number) =>
+  bytes === undefined
+    ? '—'
+    : bytes < 1024 * 1024
+      ? Math.max(1, Math.round(bytes / 1024)) + ' KB'
+      : bytes < 1024 * 1024 * 1024
+        ? (bytes / (1024 * 1024)).toFixed(1) + ' MB'
+        : (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
 
 export default function PlatformBackups({
   gymName,
@@ -34,6 +43,7 @@ export default function PlatformBackups({
 }) {
   const [data, setData] = useState<Backups | null>(null);
   const [restore, setRestore] = useState<Copy | null>(null);
+  const [removing, setRemoving] = useState<Copy | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -139,7 +149,7 @@ export default function PlatformBackups({
               <thead>
                 <tr>
                   <th>Fecha</th>
-                  {!global && <th>Tamaño</th>}
+                  <th>Tamaño</th>
                   {!global && <th>Versión</th>}
                   <th>Acciones</th>
                 </tr>
@@ -151,11 +161,7 @@ export default function PlatformBackups({
                       {new Date(copy.created_at).toLocaleString()}
                       {!global && <small>{copy.id}</small>}
                     </td>
-                    {!global && <td>
-                      {copy.bytes === undefined
-                        ? '—'
-                        : (copy.bytes / 1024).toLocaleString(undefined, { maximumFractionDigits: 1 }) + ' KB'}
-                    </td>}
+                    <td>{size(copy.bytes)}</td>
                     {!global && <td>{copy.version}</td>}
                     <td>
                       <div className="platform-actions">
@@ -188,6 +194,16 @@ export default function PlatformBackups({
                             Restaurar
                           </button>
                         )}
+                        {global && (
+                          <button
+                            className="btn secondary danger"
+                            disabled={busy}
+                            onClick={() => setRemoving(copy)}
+                            aria-label={'Borrar la copia del ' + new Date(copy.created_at).toLocaleString('es-BO')}
+                          >
+                            <Trash2 size={16} aria-hidden="true" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -196,6 +212,45 @@ export default function PlatformBackups({
             </table>
           </div>
         ))}
+      {global && (
+        <p className="helper">
+          Cada copia guarda la plataforma entera de ese día. El servidor conserva las últimas catorce y borra las más
+          viejas al guardar la copia automática del día; borrar aquí una copia libera su espacio de inmediato. Las
+          fotos que una copia comparte con otra solo desaparecen cuando se borra la última que las usa.
+        </p>
+      )}
+      {removing && (
+        <Modal title="Borrar esta copia de la plataforma" onClose={() => { if (!busy) setRemoving(null); }}>
+          <p>
+            Se borra del servidor la copia del <strong>{new Date(removing.created_at).toLocaleString('es-BO')}</strong>{' '}
+            ({size(removing.bytes)}). No se puede deshacer, y si no la descargaste antes no queda en ningún otro sitio.
+          </p>
+          <p className="helper">
+            Los datos vivos de la plataforma y de los gimnasios no se tocan: solo desaparece esta copia.
+          </p>
+          <div className="form-actions">
+            <button type="button" className="btn secondary" disabled={busy} onClick={() => setRemoving(null)}>
+              Cancelar
+            </button>
+            <HoldButton
+              className="secondary danger"
+              warning={`La copia del ${new Date(removing.created_at).toLocaleString('es-BO')} se borra del servidor y no se puede recuperar.`}
+              disabled={busy}
+              onConfirm={() => {
+                const copy = removing;
+                setRemoving(null);
+                void perform(async () => {
+                  await api(endpoint + '/' + encodeURIComponent(copy.id), 'DELETE');
+                  await refresh();
+                  setNotice('La copia se borró del servidor.');
+                });
+              }}
+            >
+              <Trash2 size={16} aria-hidden="true" /> <span>Borrar copia</span>
+            </HoldButton>
+          </div>
+        </Modal>
+      )}
       {importOpen && (
         <Modal title="Usar respaldo descargado" onClose={() => { if (!busy) setImportOpen(false); }}>
           <p>Selecciona un archivo .gympassbackup de este gimnasio. Se verificará antes de añadirlo a la lista de respaldos.</p>
