@@ -1,0 +1,37 @@
+{
+  "version": "6.2.0",
+  "published": true,
+  "build_method": "local-windows-and-android",
+  "distribution": "server",
+  "distribution_note": "Los instaladores se suben desde el superadministrador al directorio de descargas del servidor y la página los ofrece desde /descargas/. El repositorio conserva este manifiesto y las huellas.",
+  "android": {
+    "package": "local.gympass.controlacceso.mobile",
+    "version_code": 6200,
+    "certificate_sha256": "a6735a9d424cb835fac4e5ca05f08df8cd9bd9007bdb8cf32f4fa42492187ded",
+    "signature_scheme_v2_verified": true,
+    "smoke_passed": false,
+    "smoke_note": "No había un emulador o teléfono ADB conectado. Verificado: aapt2 dump badging (versionName 6.2.0, versionCode 6200), apksigner verify y la interfaz web embebida marcada 6.2.0 en mobile-release.json.",
+    "management_startup_passed": false,
+    "embedded_web_version": "6.2.0"
+  },
+  "windows": {
+    "package_smoke_passed": true,
+    "package_smoke_note": "El ejecutable empaquetado x64 arrancó con datos aislados y respondió /api/health con {\"ok\":true}.",
+    "setup_version_verified": true,
+    "code_signed": false,
+    "electron_version": "45.0.0",
+    "architecture": "x64",
+    "minimum_os": "Windows 10"
+  },
+  "files": {
+    "GymPASS-Android-6.2.0.apk": {
+      "sha256": "c982520d1d1889b944e9e9954c741d9bac3b0f3d6a6f0458cd1793db4480cf30",
+      "bytes": 69124785
+    },
+    "GymPASS-Setup-6.2.0.exe": {
+      "sha256": "c0e26d4ab2ac6d7057d634b99fb4b7463bc619b9d781bf30e0c29d79d54a09b7",
+      "bytes": 149897697
+    }
+  },
+  "release_url": "https://gympass.site/descargas/"
+}

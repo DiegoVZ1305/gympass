@@ -113,3 +113,5 @@
 # conserva para tener el archivo a mano al publicar, pero queda fuera de Git.
 /instaladores/6.0.0/
 /instaladores/6.1.0/
+/instaladores/6.1.1/
+/instaladores/6.2.0/

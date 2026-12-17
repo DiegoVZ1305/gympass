@@ -1,0 +1,2 @@
+86533afc751fcf32e28100adf8b9da8c79e8e6c437f706aa17406fc44ebe6f77  GymPASS-Android-6.1.0.apk
+fbf5496d77f4aacdaf414c4baf3f4a4b60670cb451163a2fb023a2709c98eecc  GymPASS-Setup-6.1.0.exe
