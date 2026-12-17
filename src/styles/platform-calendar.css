@@ -1,0 +1,183 @@
+/* Agenda del superadministrador: un día por bloque y un evento por fila, sin tablas anchas. */
+.platform-calendar {
+  min-width: 0;
+}
+.calendar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.calendar-head h2 {
+  margin: 0 0 4px;
+  font-size: 19px;
+}
+.calendar-head .helper {
+  margin: 0;
+  max-inline-size: 70ch;
+}
+.calendar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.calendar-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+}
+.calendar-feed {
+  margin-bottom: 18px;
+  padding: 16px;
+  border: 1px solid var(--brand-base);
+  border-radius: 12px;
+  background: var(--brand-100);
+}
+.calendar-feed p {
+  margin: 0 0 8px;
+}
+.calendar-feed input {
+  width: 100%;
+  font-family: ui-monospace, 'Cascadia Mono', 'Consolas', monospace;
+  font-size: 13px;
+}
+.calendar-feed .helper {
+  margin: 8px 0 0;
+}
+.calendar-days,
+.calendar-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.calendar-days > li + li {
+  margin-top: 22px;
+}
+.calendar-day {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+/* Solo la inicial: «capitalize» escribía «Jueves, 18 De Diciembre De 2026». */
+.calendar-day::first-letter {
+  text-transform: uppercase;
+}
+.calendar-list {
+  display: grid;
+  gap: 10px;
+}
+.calendar-event {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--brand-base);
+  border-radius: 12px;
+  background: var(--surface);
+}
+/* Lo hecho se aparta sin desaparecer: sigue consultable, pero deja de pedir atención. */
+.calendar-event.hecho {
+  border-left-color: var(--ok);
+  background: var(--surface-2);
+}
+.calendar-event.hecho .calendar-title strong {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.calendar-when {
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+}
+.calendar-when strong {
+  font-size: 17px;
+}
+.calendar-when span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.calendar-body {
+  min-width: 0;
+}
+.calendar-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.calendar-title strong {
+  overflow-wrap: anywhere;
+}
+.calendar-kind {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.calendar-kind-installation {
+  background: var(--info-bg);
+  border-color: var(--info);
+  color: var(--info);
+}
+.calendar-kind-meeting {
+  background: var(--purple-bg);
+  border-color: var(--purple);
+  color: var(--purple);
+}
+.calendar-kind-payment {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.calendar-kind-visit {
+  background: var(--warn-bg);
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.calendar-meta,
+.calendar-notes {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.calendar-notes {
+  white-space: pre-wrap;
+}
+.calendar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.calendar-actions .btn {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .calendar-event {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .calendar-when {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .calendar-actions {
+    justify-content: flex-start;
+  }
+  .calendar-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

@@ -47,6 +47,7 @@ const PlatformBilling = lazy(() => import('./PlatformBilling'));
 const PlatformTerms = lazy(() => import('./PlatformTerms'));
 const PlatformMemberCharts = lazy(() => import('./PlatformMemberCharts'));
 const PlatformInstallers = lazy(() => import('./PlatformInstallers'));
+const PlatformCalendar = lazy(() => import('./PlatformCalendar'));
 const PlatformSounds = lazy(() => import('./PlatformSounds'));
 const PlatformOverview = lazy(() => import('./PlatformOverview'));
 const PlatformAccounts = lazy(() => import('./PlatformAccounts'));
@@ -71,6 +72,7 @@ const sections = [
   { id: 'gimnasios', group: 'General', label: 'Gimnasios', icon: Building2, title: 'Gimnasios', hint: 'Administra accesos, usuarios y soporte de la plataforma.' },
   { id: 'socios', group: 'General', label: 'Socios', icon: Users, title: 'Socios por gimnasio', hint: 'Cuántas personas activas tiene cada gimnasio.' },
   { id: 'mensualidades', group: 'General', label: 'Mensualidades', icon: Wallet, title: 'Mensualidades', hint: 'Lo cobrado y lo pendiente de cada gimnasio.' },
+  { id: 'agenda', group: 'General', label: 'Agenda', icon: CalendarClock, title: 'Agenda', hint: 'Instalaciones, reuniones y visitas, con aviso por correo.' },
   { id: 'instaladores', group: 'Publicación', label: 'Instaladores', icon: Download, title: 'Instaladores', hint: 'Las versiones que la página ofrece descargar.' },
   { id: 'sonidos', group: 'Publicación', label: 'Sonidos', icon: Volume2, title: 'Sonidos y voces de acceso', hint: 'Las voces y los audios que suenan en el lector de cada gimnasio.' },
   { id: 'avisos', group: 'Publicación', label: 'Avisos', icon: Megaphone, title: 'Avisos a los gimnasios', hint: 'Mensajes que aparecen en la campana de cada gimnasio.' },
@@ -690,6 +692,9 @@ export default function Platform() {
         {superadmin && section === 'socios' && <PlatformMemberCharts gyms={status.gyms} />}
         {superadmin && section === 'mensualidades' && (
           <PlatformBillingSummary onOpen={(gym) => setEditor({ kind: 'billing', gym })} />
+        )}
+        {superadmin && section === 'agenda' && (
+          <PlatformCalendar gyms={status.gyms.map((gym) => ({ id: gym.id, name: gym.name }))} />
         )}
         {superadmin && section === 'instaladores' && <PlatformInstallers />}
         {superadmin && section === 'sonidos' && <PlatformSounds />}

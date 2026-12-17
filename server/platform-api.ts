@@ -358,6 +358,39 @@ export function createPlatformApi(
         send(res, { announcement }, 201);
         options.announced?.(store.announcementGymIds(announcement.id));
       } else {
+        const calendarRoute = /^\/api\/platform\/calendar(?:\/(feed|[a-f\d-]{36}))?$/.exec(path);
+        if (calendarRoute) {
+          const target = calendarRoute[1];
+          const event = () => ({
+            title: input.title,
+            kind: input.kind,
+            starts_at: input.starts_at,
+            ends_at: input.ends_at,
+            location: input.location,
+            notes: input.notes,
+            gym_id: input.gym_id,
+            remind_minutes: input.remind_minutes,
+            done: input.done,
+          });
+          if (method === 'GET' && !target)
+            send(res, {
+              events: store.calendar.list(actor, url.searchParams.get('from'), url.searchParams.get('to')),
+              feed: store.calendar.hasFeed(actor),
+            });
+          else if (method === 'POST' && !target) send(res, { event: store.calendar.create(actor, event()) }, 201);
+          else if (method === 'PATCH' && target && target !== 'feed')
+            send(res, { event: store.calendar.update(actor, target, event()) });
+          else if (method === 'DELETE' && target && target !== 'feed') {
+            store.calendar.remove(actor, target);
+            send(res, { ok: true });
+          } else if (method === 'POST' && target === 'feed')
+            send(res, { token: store.calendar.feedToken(actor) });
+          else if (method === 'DELETE' && target === 'feed') {
+            store.calendar.revokeFeed(actor);
+            send(res, { ok: true });
+          } else throw new ApiError(404, 'Ruta de agenda no encontrada.');
+          return true;
+        }
         const billingRoute = /^\/api\/platform\/gyms\/([^/]+)\/billing(?:\/(payments)(?:\/([^/]+)\/(void))?)?$/.exec(
           path,
         );

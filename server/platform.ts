@@ -18,6 +18,7 @@ import { staticAsset, staticBytes, streamThreshold } from './static-files.ts';
 import { authorizedDatabase } from './authorized-database.ts';
 import { createRealtime, changeTopics } from './realtime.ts';
 import { platformCopies, exportPlatformCopy, deletePlatformCopy } from './platform-backup-export.ts';
+import { calendarIcs } from './platform-calendar.ts';
 import { replicationApi } from './replication-api.ts';
 import { applicationVersion } from './backups.ts';
 import { withBackupUpload } from './backup-transfer.ts';
@@ -204,6 +205,20 @@ export async function startPlatform(options: Options) {
       if (uploadedSound && (method === 'GET' || method === 'HEAD')) {
         if (await serveSound(req, res, store.raw, soundsDirectory, uploadedSound[1], uploadedSound[2])) return;
         throw new ApiError(404, 'Ese audio no está subido.');
+      }
+      // La agenda suscrita: Google Calendar la pide desde sus propios servidores, sin sesión
+      // ni cookies, asi que el enlace secreto es toda la credencial. Solo lee.
+      if (url.pathname === '/api/platform/calendar.ics' && (method === 'GET' || method === 'HEAD')) {
+        const events = store.calendar.feed(url.searchParams.get('token') ?? '');
+        if (!events) throw new ApiError(404, 'Ese enlace de agenda ya no sirve.');
+        const body = Buffer.from(calendarIcs(events), 'utf8');
+        res.writeHead(200, {
+          'Content-Type': 'text/calendar; charset=utf-8',
+          'Content-Length': body.length,
+          'Cache-Control': 'private, max-age=300',
+        });
+        res.end(method === 'HEAD' ? undefined : body);
+        return;
       }
       if (url.pathname.startsWith('/api/')) {
         const expected = origin || `http://${req.headers.host}`;
@@ -749,6 +764,43 @@ export async function startPlatform(options: Options) {
   }
   const address = server.address();
   const url = `http://${host.includes(':') ? '[' + host + ']' : host}:${typeof address === 'object' && address ? address.port : options.port}`;
+  /**
+   * Avisos de la agenda por correo. Sin SMTP configurado no se marca nada como avisado: en
+   * cuanto haya correo saliente, el aviso pendiente sale en la siguiente vuelta.
+   */
+  const sendCalendarReminders = async () => {
+    if (!sendMail) return;
+    const pending = store.calendar.pendingReminders();
+    if (!pending.length) return;
+    const recipients = store.superadminEmails();
+    if (!recipients.length) return;
+    const when = (value: number) =>
+      new Intl.DateTimeFormat('es-BO', {
+        timeZone: 'America/La_Paz',
+        dateStyle: 'full',
+        timeStyle: 'short',
+      }).format(value);
+    for (const event of pending) {
+      const lines = [
+        event.title,
+        '',
+        'Cuándo: ' + when(event.starts_at),
+        ...(event.gym_name ? ['Gimnasio: ' + event.gym_name] : []),
+        ...(event.location ? ['Lugar: ' + event.location] : []),
+        ...(event.notes ? ['', event.notes] : []),
+        '',
+        'Agenda de GymPASS' + (origin ? ': ' + origin + '/#agenda' : ''),
+      ];
+      const results = await Promise.allSettled(
+        recipients.map((person) =>
+          sendMail({ to: person.email, subject: 'Agenda GymPASS: ' + event.title, text: lines.join('\n') }),
+        ),
+      );
+      // Se marca cuando al menos un correo salió: reintentar en bucle llenaría la bandeja.
+      if (results.some((result) => result.status === 'fulfilled')) store.calendar.markReminded(event.id);
+      else console.error('Aviso de agenda:', event.id, 'ningún correo pudo enviarse');
+    }
+  };
   const maintain = () => {
     if (maintenanceWork) return;
     maintenanceWork = tenants
@@ -758,6 +810,7 @@ export async function startPlatform(options: Options) {
         (gym) => realtime?.publish(gym, ['access', 'alerts']),
       )
       .then(() => tenants.withHeavyOperation(() => tenants.automaticPlatformBackup(store.raw)))
+      .then(() => sendCalendarReminders())
       .catch((error) => console.error('Respaldo de plataforma:', error.message))
       .finally(() => {
         maintenanceWork = null;
@@ -771,6 +824,11 @@ export async function startPlatform(options: Options) {
     store,
     tenants,
     url,
+    /** Fuerza una vuelta de mantenimiento y espera a que termine. La usan las pruebas. */
+    async maintain() {
+      maintain();
+      await maintenanceWork;
+    },
     async close() {
       clearInterval(timer);
       realtime?.close();

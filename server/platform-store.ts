@@ -7,6 +7,7 @@ import { ApiError } from '../lib/service.ts';
 import { passwordHash, verifyPassword, sessionSeconds } from './auth.ts';
 import { initializeAccessSounds } from './access-sounds.ts';
 import { initializeBilling, PlatformBilling, recordBillingActivity } from './platform-billing.ts';
+import { PlatformCalendar, initializeCalendar } from './platform-calendar.ts';
 
 export type PlatformUser = {
   id: string;
@@ -147,6 +148,7 @@ export class PlatformStore {
   readonly root: string;
   readonly raw: DatabaseSync;
   readonly billing: PlatformBilling;
+  readonly calendar: PlatformCalendar;
 
   constructor(rootDirectory: string) {
     this.root = resolve(rootDirectory);
@@ -183,6 +185,7 @@ export class PlatformStore {
     ])
       if (!gymColumns.has(column)) this.raw.exec(`ALTER TABLE gyms ADD COLUMN ${column} ${definition}`);
     initializeBilling(this.raw);
+    initializeCalendar(this.raw);
     initializeAccessSounds(this.raw);
     if (!(this.raw.prepare('PRAGMA table_info(platform_sessions)').all() as Row[]).some(c => c.name === 'kiosk_gym_id'))
       this.raw.exec('ALTER TABLE platform_sessions ADD COLUMN kiosk_gym_id TEXT REFERENCES gyms(id)');
@@ -193,6 +196,7 @@ export class PlatformStore {
     if (!(this.raw.prepare('PRAGMA table_info(platform_users)').all() as Row[]).some(c => c.name === 'appearance'))
       this.raw.exec('ALTER TABLE platform_users ADD COLUMN appearance TEXT');
     this.billing = new PlatformBilling(this);
+    this.calendar = new PlatformCalendar(this);
   }
 
   appearance(userId: string): Partial<GymAppearance> | null {
@@ -701,6 +705,7 @@ export class PlatformStore {
         'DELETE FROM invitations WHERE gym_id=?',
         'DELETE FROM support_sessions WHERE gym_id=?',
         'DELETE FROM connection_authorizations WHERE gym_id=?',
+        'DELETE FROM platform_events WHERE gym_id=?',
         'DELETE FROM platform_audit WHERE gym_id=?',
       ])
         this.raw.prepare(statement).run(gymId);
@@ -1624,6 +1629,15 @@ export class PlatformStore {
       pending_invitations: one('SELECT COUNT(*) n FROM invitations WHERE consumed_at IS NULL AND expires_at>?', at),
       local_locks: one('SELECT COUNT(*) n FROM gym_local_locks'),
     };
+  }
+
+  /** Los correos a los que va un recordatorio de la agenda: toda cuenta superadministradora viva. */
+  superadminEmails(): { id: string; name: string; email: string }[] {
+    return (
+      this.raw
+        .prepare("SELECT id,name,email FROM platform_users WHERE global_role='superadmin' AND active=1 ORDER BY name")
+        .all() as Row[]
+    ).map((row) => ({ id: row.id, name: row.name, email: row.email }));
   }
 
   audit(userId: string, action: string, gymId?: string, entityId?: string): void {
