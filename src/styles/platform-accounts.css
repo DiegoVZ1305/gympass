@@ -97,3 +97,79 @@
   gap: 6px;
   white-space: nowrap;
 }
+
+/* Cuánto dura una sesión: un ajuste corto que vive encima de la lista. */
+.session-policy {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+  align-items: start;
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.session-policy h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+.session-policy .helper {
+  margin: 0;
+}
+
+/* Segundo factor: el QR, la clave escrita y los códigos de recuperación. */
+.security-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.security-state.activo {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.security-state svg {
+  flex: none;
+  margin-top: 2px;
+}
+.security-qr {
+  display: flex;
+  justify-content: center;
+  margin: 12px 0;
+}
+.security-qr svg {
+  width: min(220px, 60vw);
+  height: auto;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.security-secret {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-family: ui-monospace, 'Cascadia Mono', 'Consolas', monospace;
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+.security-codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+  padding: 14px;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-family: ui-monospace, 'Cascadia Mono', 'Consolas', monospace;
+  font-size: 15px;
+  text-align: center;
+}

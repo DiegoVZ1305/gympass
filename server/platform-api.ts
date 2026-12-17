@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ApiError } from '../lib/service.ts';
 import { sessionSeconds } from './auth.ts';
-import { PlatformStore, type Gym, type GymScope } from './platform-store.ts';
+import { PlatformStore, TotpRequired, type Gym, type GymScope } from './platform-store.ts';
 import { clientAddressResolver, createLoginLimiter } from './auth-rate-limit.ts';
 import type { MailSender } from './mailer.ts';
 import { z } from 'zod';
@@ -172,10 +172,25 @@ export function createPlatformApi(
             throw new ApiError(400, 'Gimnasio inválido.');
           send(res, await limitedLogin(req, res, credentials.email, () => store.mobileLogin({ ...credentials, gymId: input.gym_id })));
         } else {
-          const login = await limitedLogin(req, res, credentials.email, () => store.login(credentials));
-          res.setHeader('Set-Cookie', cookie(req, login.token, credentials.remember));
-          send(res, { user: login.session.user, gyms: store.listGyms(login.session.user) });
+          try {
+            const login = await limitedLogin(req, res, credentials.email, () => store.login(credentials));
+            res.setHeader('Set-Cookie', cookie(req, login.token, credentials.remember));
+            send(res, { user: login.session.user, gyms: store.listGyms(login.session.user) });
+          } catch (cause) {
+            // La contraseña era correcta: falta el código. No es un fallo de credenciales.
+            if (!(cause instanceof TotpRequired)) throw cause;
+            send(res, { totp_required: true, challenge: cause.challenge, name: cause.name }, 401);
+          }
         }
+        return true;
+      }
+      // Segundo paso del acceso con código. El desafío caduca a los cinco minutos y aguanta
+      // cinco intentos: pasado eso hay que volver a escribir la contraseña.
+      if (method === 'POST' && path === '/api/platform/login/verify') {
+        const input = await body(req);
+        const login = await store.verifyLogin(input.challenge, input.code);
+        res.setHeader('Set-Cookie', cookie(req, login.token, Boolean(input.remember)));
+        send(res, { user: login.session.user, gyms: store.listGyms(login.session.user) });
         return true;
       }
       // Cambiar el modo de conexión de una computadora o de un teléfono exige al superadministrador.
@@ -358,6 +373,24 @@ export function createPlatformApi(
         send(res, { announcement }, 201);
         options.announced?.(store.announcementGymIds(announcement.id));
       } else {
+        const securityRoute = /^\/api\/platform\/account\/totp(?:\/(confirm|recovery|disable))?$/.exec(path);
+        if (securityRoute) {
+          const step = securityRoute[1];
+          if (method === 'GET' && !step) send(res, store.totpStatus(actor));
+          else if (method === 'POST' && !step) send(res, store.startTotp(actor));
+          else if (method === 'POST' && step === 'confirm') send(res, store.confirmTotp(actor, input.code));
+          else if (method === 'POST' && step === 'recovery') send(res, store.renewRecoveryCodes(actor));
+          else if (method === 'POST' && step === 'disable') send(res, await store.disableTotp(actor, input.password));
+          else throw new ApiError(404, 'Ruta de seguridad no encontrada.');
+          return true;
+        }
+        if (path === '/api/platform/session-policy') {
+          if (method === 'GET') send(res, store.sessionPolicy());
+          else if (method === 'PATCH')
+            send(res, store.setSessionPolicy(actor, { hours: input.hours, remember_days: input.remember_days }));
+          else throw new ApiError(405, 'Método no permitido.');
+          return true;
+        }
         const calendarRoute = /^\/api\/platform\/calendar(?:\/(feed|[a-f\d-]{36}))?$/.exec(path);
         if (calendarRoute) {
           const target = calendarRoute[1];

@@ -212,6 +212,7 @@ function platformFixture(t: test.TestContext, initial: any, memberCounts: Record
     './BrandLogo': { default: 'BrandLogo' },
     './PhoneField': { default: 'PhoneField' },
     './PlatformCalendar': { default: 'PlatformCalendar' },
+    './PlatformSecurity': { default: 'PlatformSecurity' },
     './HoldButton': { default: 'HoldButton' },
     './PlatformMembers': { default: 'PlatformMembers' },
     './PlatformAnnouncements': { default: 'PlatformAnnouncements' },

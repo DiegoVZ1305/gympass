@@ -32,7 +32,7 @@ import AppDownloads from './AppDownloads';
 import ConnectionStatus from './ConnectionStatus';
 import ThemeToggle from './ThemeToggle';
 import PhoneField from './PhoneField';
-import { api } from './api';
+import { api, HttpError } from './api';
 import { Empty, Field, Form, Modal, Skeleton } from './ui';
 import { setPlatformContext } from './platform-context';
 import './styles/platform.css';
@@ -48,6 +48,7 @@ const PlatformTerms = lazy(() => import('./PlatformTerms'));
 const PlatformMemberCharts = lazy(() => import('./PlatformMemberCharts'));
 const PlatformInstallers = lazy(() => import('./PlatformInstallers'));
 const PlatformCalendar = lazy(() => import('./PlatformCalendar'));
+const PlatformSecurity = lazy(() => import('./PlatformSecurity'));
 const PlatformSounds = lazy(() => import('./PlatformSounds'));
 const PlatformOverview = lazy(() => import('./PlatformOverview'));
 const PlatformAccounts = lazy(() => import('./PlatformAccounts'));
@@ -112,7 +113,7 @@ type Status = {
 };
 type Selection = { gym: Gym; supportToken?: string; expiresAt?: number };
 type Editor =
-  | { kind: 'create' | 'backup' | 'password' }
+  | { kind: 'create' | 'backup' | 'password' | 'security' }
   | { kind: 'edit' | 'members' | 'support' | 'gym-backups' | 'terms' | 'purge'; gym: Gym }
   | { kind: 'billing'; gym: { id: string; name: string } };
 const statuses = { active: 'Activo', suspended: 'Suspendido', provisioning: 'En preparación' };
@@ -149,6 +150,8 @@ export default function Platform() {
   const [busy, setBusy] = useState(false);
   const [linkToken, setLinkToken] = useState(tokenFromHash);
   const [existingAccount, setExistingAccount] = useState(false);
+  /** Contraseña aceptada y código pendiente: el acceso se completa en dos pasos. */
+  const [totpStep, setTotpStep] = useState<{ challenge: string; name: string; remember: boolean } | null>(null);
   const [forgot, setForgot] = useState(false);
   const [scope, setScope] = useState<'active' | 'archived' | 'deleted'>('active');
   const [busyGym, setBusyGym] = useState('');
@@ -305,11 +308,22 @@ export default function Platform() {
   };
 
   const login = async (form: FormData) => {
-    await api('platform/login', 'POST', {
-      email: form.get('email'),
-      password: form.get('password'),
-      remember: form.has('remember'),
-    });
+    const remember = form.has('remember');
+    try {
+      await api('platform/login', 'POST', {
+        email: form.get('email'),
+        password: form.get('password'),
+        remember,
+      });
+    } catch (cause) {
+      // La contraseña estaba bien y la cuenta tiene segundo factor: falta el código.
+      if (cause instanceof HttpError && cause.data?.totp_required) {
+        setTotpStep({ challenge: cause.data.challenge, name: cause.data.name ?? '', remember });
+        setError('');
+        return;
+      }
+      throw cause;
+    }
     await refresh(true);
     setNotice('');
   };
@@ -388,7 +402,9 @@ export default function Platform() {
               <ShieldCheck size={24} aria-hidden="true" />
             </span>
             <h2>
-              {linkToken?.kind === 'recover'
+              {totpStep
+                ? 'Código de seguridad'
+                : linkToken?.kind === 'recover'
                 ? 'Restablecer contraseña'
                 : linkToken
                   ? 'Aceptar invitación'
@@ -511,6 +527,46 @@ export default function Platform() {
                   Volver a iniciar sesión
                 </button>
               </>
+            ) : totpStep ? (
+              <>
+                <p>
+                  {totpStep.name ? 'Hola, ' + totpStep.name + '. ' : ''}Abre tu aplicación de códigos y escribe el de
+                  seis cifras. Si perdiste el teléfono, usa uno de tus códigos de recuperación.
+                </p>
+                <Form
+                  label="Entrar"
+                  onSubmit={async (form) => {
+                    await api('platform/login/verify', 'POST', {
+                      challenge: totpStep.challenge,
+                      code: form.get('code'),
+                      remember: totpStep.remember,
+                    });
+                    setTotpStep(null);
+                    await refresh(true);
+                    setNotice('');
+                  }}
+                >
+                  <Field label="Código" hint="Seis cifras, o un código de recuperación como 1234-5678.">
+                    <input
+                      name="code"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      required
+                      maxLength={12}
+                      autoFocus
+                    />
+                  </Field>
+                </Form>
+                <button
+                  className="text-btn"
+                  onClick={() => {
+                    setTotpStep(null);
+                    setError('');
+                  }}
+                >
+                  Volver a empezar
+                </button>
+              </>
             ) : (
               <>
                 {linkToken && <p>Inicia sesión con el correo al que se envió la invitación.</p>}
@@ -616,6 +672,10 @@ export default function Platform() {
           <button className="btn secondary" onClick={() => setEditor({ kind: 'password' })}>
             <KeyRound size={16} aria-hidden="true" />
             <span>Cambiar contraseña</span>
+          </button>
+          <button className="btn secondary" onClick={() => setEditor({ kind: 'security' })}>
+            <ShieldCheck size={16} aria-hidden="true" />
+            <span>Seguridad</span>
           </button>
           <button className="btn secondary" disabled={busy} onClick={() => void logout()}>
             <LogOut size={16} aria-hidden="true" />
@@ -1089,6 +1149,9 @@ export default function Platform() {
             }}
           />
         </Modal>
+      )}
+      {editor?.kind === 'security' && (
+        <PlatformSecurity email={status.user.email} onClose={() => setEditor(null)} />
       )}
       {editor?.kind === 'purge' && (
         <Modal title={'Eliminar para siempre ' + editor.gym.name} onClose={() => setEditor(null)}>

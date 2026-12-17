@@ -810,6 +810,10 @@ export async function startPlatform(options: Options) {
         (gym) => realtime?.publish(gym, ['access', 'alerts']),
       )
       .then(() => tenants.withHeavyOperation(() => tenants.automaticPlatformBackup(store.raw)))
+      .then(() => {
+        // Lo que vencio deja de figurar como abierto, y lo cerrado hace un mes se va del registro.
+        store.closeStaleSessions();
+      })
       .then(() => sendCalendarReminders())
       .catch((error) => console.error('Respaldo de plataforma:', error.message))
       .finally(() => {

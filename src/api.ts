@@ -9,9 +9,12 @@ export class NetworkError extends Error {
 }
 export class HttpError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** El cuerpo de la respuesta, para los errores que traen algo más que un mensaje. */
+  data: any;
+  constructor(status: number, message: string, data?: unknown) {
     super(message);
     this.status = status;
+    this.data = data;
   }
 }
 let sessionRevision = 0;
@@ -54,10 +57,12 @@ export async function api<T = any>(path: string, method = 'GET', body?: unknown,
     if (
       response.status === 401 &&
       !path.startsWith('auth/') &&
-      !['platform/login', 'platform/recovery/accept', 'platform/invitations/accept'].includes(path)
+      !['platform/login', 'platform/login/verify', 'platform/recovery/accept', 'platform/invitations/accept'].includes(
+        path,
+      )
     )
       expireSession(revision);
-    throw new HttpError(response.status, data?.error || 'No se pudo completar la solicitud.');
+    throw new HttpError(response.status, data?.error || 'No se pudo completar la solicitud.', data);
   }
   if (data === null) throw new NetworkError('El servidor devolvió una respuesta ilegible.');
   if (

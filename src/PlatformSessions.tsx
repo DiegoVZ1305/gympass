@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
-import { Empty, Field } from './ui';
+import { Empty, Field, Form } from './ui';
 import HoldButton from './HoldButton';
 import { DoorOpen, Monitor, RefreshCw, ShieldCheck, Smartphone } from './icons';
 import './styles/platform-accounts.css';
 
+type Policy = { hours: number; rememberDays: number };
 type Session = {
   id: string;
   user_name: string;
@@ -41,10 +42,15 @@ export default function PlatformSessions() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState('');
   const [filter, setFilter] = useState<'all' | Session['kind']>('all');
+  const [policy, setPolicy] = useState<Policy | null>(null);
 
   const refresh = async () => {
-    const result = await api<{ sessions: Session[] }>('platform/sessions');
+    const [result, current] = await Promise.all([
+      api<{ sessions: Session[] }>('platform/sessions'),
+      api<Policy>('platform/session-policy'),
+    ]);
     setSessions(result.sessions);
+    setPolicy(current);
   };
 
   useEffect(() => {
@@ -89,6 +95,44 @@ export default function PlatformSessions() {
 
       {error && <p role="alert" className="error-message">{error}</p>}
       {notice && <p role="status" className="platform-notice">{notice}</p>}
+
+      {policy && (
+        <section className="session-policy">
+          <div>
+            <h3>Cuánto dura una sesión</h3>
+            <p className="helper">
+              Pasado ese tiempo hay que volver a entrar. Lo que vence se cierra solo en el mantenimiento, así que
+              deja de figurar aquí sin que nadie lo cierre a mano. Afecta a las sesiones nuevas, no a las abiertas.
+            </p>
+          </div>
+          <Form
+            label="Guardar"
+            onSubmit={async (form) => {
+              setNotice('');
+              const next = await api<Policy>('platform/session-policy', 'PATCH', {
+                hours: Number(form.get('hours')),
+                remember_days: Number(form.get('remember_days')),
+              });
+              setPolicy(next);
+              setNotice('Las sesiones nuevas durarán lo que acabas de indicar.');
+            }}
+          >
+            <Field label="Sesión normal (horas)" hint="Entre 1 y 720.">
+              <input name="hours" type="number" min={1} max={720} required defaultValue={policy.hours} />
+            </Field>
+            <Field label="Con «mantener sesión» (días)" hint="Entre 1 y 365.">
+              <input
+                name="remember_days"
+                type="number"
+                min={1}
+                max={365}
+                required
+                defaultValue={policy.rememberDays}
+              />
+            </Field>
+          </Form>
+        </section>
+      )}
 
       <div className="platform-billing-filters">
         <Field label="Mostrar">

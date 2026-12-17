@@ -236,6 +236,7 @@ test('the platform account dialog cannot unmount a pending payment', async (t) =
     './PlatformGymBackups': { default: 'PlatformGymBackups' },
     './PlatformMemberCharts': { default: 'PlatformMemberCharts' },
     './PlatformCalendar': { default: 'PlatformCalendar' },
+    './PlatformSecurity': { default: 'PlatformSecurity' },
     './PlatformTerms': { default: 'PlatformTerms' },
     './PlatformMembers': { default: 'Members' },
     './PlatformBilling': { default: 'PlatformBilling', PlatformBillingSummary: 'Summary' },

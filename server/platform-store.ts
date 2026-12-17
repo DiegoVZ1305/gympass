@@ -8,6 +8,18 @@ import { passwordHash, verifyPassword, sessionSeconds } from './auth.ts';
 import { initializeAccessSounds } from './access-sounds.ts';
 import { initializeBilling, PlatformBilling, recordBillingActivity } from './platform-billing.ts';
 import { PlatformCalendar, initializeCalendar } from './platform-calendar.ts';
+import { otpauthUri, recoveryCodes, totpSecret, verifyTotp } from './platform-totp.ts';
+
+/** La contraseña fue correcta, pero falta el código del segundo factor. */
+export class TotpRequired extends ApiError {
+  readonly challenge: string;
+  readonly name: string;
+  constructor(challenge: string, name: string) {
+    super(401, 'Escribe el código de tu aplicación de códigos.');
+    this.challenge = challenge;
+    this.name = name;
+  }
+}
 
 export type PlatformUser = {
   id: string;
@@ -186,6 +198,10 @@ export class PlatformStore {
       if (!gymColumns.has(column)) this.raw.exec(`ALTER TABLE gyms ADD COLUMN ${column} ${definition}`);
     initializeBilling(this.raw);
     initializeCalendar(this.raw);
+    this.raw.exec(`CREATE TABLE IF NOT EXISTS platform_user_totp(user_id TEXT PRIMARY KEY REFERENCES platform_users(id),secret TEXT NOT NULL,confirmed_at INTEGER,created_at INTEGER NOT NULL,last_code TEXT);
+      CREATE TABLE IF NOT EXISTS platform_totp_recovery(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES platform_users(id),code_hash TEXT NOT NULL UNIQUE,used_at INTEGER);
+      CREATE INDEX IF NOT EXISTS platform_totp_recovery_user ON platform_totp_recovery(user_id);
+      CREATE TABLE IF NOT EXISTS platform_login_challenges(id TEXT PRIMARY KEY,token_hash TEXT NOT NULL UNIQUE,user_id TEXT NOT NULL REFERENCES platform_users(id),remember INTEGER NOT NULL DEFAULT 0,attempts INTEGER NOT NULL DEFAULT 0,expires_at INTEGER NOT NULL);`);
     initializeAccessSounds(this.raw);
     if (!(this.raw.prepare('PRAGMA table_info(platform_sessions)').all() as Row[]).some(c => c.name === 'kiosk_gym_id'))
       this.raw.exec('ALTER TABLE platform_sessions ADD COLUMN kiosk_gym_id TEXT REFERENCES gyms(id)');
@@ -197,6 +213,58 @@ export class PlatformStore {
       this.raw.exec('ALTER TABLE platform_users ADD COLUMN appearance TEXT');
     this.billing = new PlatformBilling(this);
     this.calendar = new PlatformCalendar(this);
+  }
+
+  /**
+   * Cuanto dura una sesion del panel. Se guarda en los ajustes de la plataforma para poder
+   * acortarla sin tocar el codigo; fuera de rango vale lo de siempre.
+   */
+  sessionPolicy(): { hours: number; rememberDays: number } {
+    const read = (key: string, fallback: number, min: number, max: number) => {
+      const row = this.raw.prepare('SELECT value FROM platform_settings WHERE key=?').get(key) as Row | undefined;
+      const value = Number(row?.value);
+      return Number.isFinite(value) && value >= min && value <= max ? value : fallback;
+    };
+    return { hours: read('session_hours', 12, 1, 720), rememberDays: read('session_remember_days', 30, 1, 365) };
+  }
+
+  setSessionPolicy(user: PlatformUser, input: { hours?: unknown; remember_days?: unknown }) {
+    const actor = this.superadmin(user);
+    const hours = Number(input.hours),
+      rememberDays = Number(input.remember_days);
+    if (!Number.isInteger(hours) || hours < 1 || hours > 720)
+      throw new ApiError(400, 'La sesión debe durar entre 1 y 720 horas.');
+    if (!Number.isInteger(rememberDays) || rememberDays < 1 || rememberDays > 365)
+      throw new ApiError(400, 'El recuérdame debe durar entre 1 y 365 días.');
+    const now = Date.now();
+    for (const [key, value] of [
+      ['session_hours', hours],
+      ['session_remember_days', rememberDays],
+    ] as const)
+      this.raw
+        .prepare(
+          'INSERT INTO platform_settings(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',
+        )
+        .run(key, String(value), now);
+    this.audit(actor.id, 'session.policy_changed', undefined, hours + 'h');
+    return this.sessionPolicy();
+  }
+
+  /**
+   * Cierra lo que ya vencio y se lleva del registro lo cerrado hace mas de treinta dias. Corre
+   * en el mantenimiento: antes una sesion caducada seguia figurando como abierta en el panel
+   * hasta que alguien la cerraba a mano.
+   */
+  closeStaleSessions(at = Date.now()) {
+    const closed = this.raw
+      .prepare('UPDATE platform_sessions SET revoked_at=? WHERE revoked_at IS NULL AND expires_at<=?')
+      .run(at, at);
+    this.raw
+      .prepare('UPDATE support_sessions SET revoked_at=? WHERE revoked_at IS NULL AND expires_at<=?')
+      .run(at, at);
+    this.raw.prepare('DELETE FROM platform_sessions WHERE revoked_at IS NOT NULL AND revoked_at<?').run(at - 30 * day);
+    this.raw.prepare('DELETE FROM platform_login_challenges WHERE expires_at<?').run(at);
+    return Number(closed.changes ?? 0);
   }
 
   appearance(userId: string): Partial<GymAppearance> | null {
@@ -289,6 +357,13 @@ export class PlatformStore {
   private newSession(user: PlatformUser, remember = false, gymId?: string) {
     const value = (gymId ? 'm_' : '') + token(),
       id = randomUUID();
+    const policy = this.sessionPolicy();
+    // El telefono guarda su sesion como siempre; la del panel sigue la politica configurada.
+    const seconds = gymId
+      ? sessionSeconds(remember)
+      : remember
+        ? policy.rememberDays * 86400
+        : policy.hours * 3600;
     this.raw
       .prepare('INSERT INTO platform_sessions(id,token_hash,user_id,kind,gym_id,expires_at,created_at) VALUES(?,?,?,?,?,?,?)')
       .run(
@@ -297,15 +372,155 @@ export class PlatformStore {
         user.id,
         gymId ? 'mobile' : 'web',
         gymId ?? null,
-        Date.now() + sessionSeconds(remember) * 1000,
+        Date.now() + seconds * 1000,
         Date.now(),
       );
     this.audit(user.id, gymId ? 'session.mobile_login' : 'session.login', gymId);
     return { token: value, session: { id, user, ...(gymId ? { mobileGymId: gymId } : {}) } as PlatformSession };
   }
 
+  /** Si la cuenta tiene segundo factor confirmado, el usuario y la contraseña no bastan. */
+  private totpOf(userId: string): Row | undefined {
+    return this.raw.prepare('SELECT * FROM platform_user_totp WHERE user_id=?').get(userId) as Row | undefined;
+  }
+
+  /**
+   * Con segundo factor, la contraseña abre solo la puerta de en medio: se devuelve un desafío
+   * de cinco minutos y la sesión nace en `verifyLogin`. Se avisa con una excepción para que el
+   * resto del programa siga recibiendo de `login` lo mismo de siempre.
+   */
   async login(input: LoginInput) {
-    return this.newSession(await this.credentials(input), Boolean(input.remember));
+    const user = await this.credentials(input);
+    const totp = this.totpOf(user.id);
+    if (!totp?.confirmed_at) return this.newSession(user, Boolean(input.remember));
+    const value = token(),
+      id = randomUUID();
+    this.raw.prepare('DELETE FROM platform_login_challenges WHERE user_id=? OR expires_at<?').run(user.id, Date.now());
+    this.raw
+      .prepare('INSERT INTO platform_login_challenges(id,token_hash,user_id,remember,expires_at) VALUES(?,?,?,?,?)')
+      .run(id, secretHash(value), user.id, input.remember ? 1 : 0, Date.now() + 5 * 60_000);
+    throw new TotpRequired(value, user.name);
+  }
+
+  /**
+   * Segundo paso del acceso: el código de seis cifras de la aplicación, o uno de los códigos de
+   * recuperación. Cinco intentos y el desafío se quema: hay que volver a poner la contraseña.
+   */
+  async verifyLogin(challenge: unknown, code: unknown) {
+    const given = typeof challenge === 'string' ? challenge : '';
+    const row = this.raw
+      .prepare('SELECT * FROM platform_login_challenges WHERE token_hash=? AND expires_at>?')
+      .get(secretHash(given), Date.now()) as Row | undefined;
+    if (!row) throw new ApiError(401, 'El acceso caducó. Vuelve a escribir tu correo y tu contraseña.');
+    if (row.attempts >= 5) {
+      this.raw.prepare('DELETE FROM platform_login_challenges WHERE id=?').run(row.id);
+      throw new ApiError(429, 'Demasiados códigos fallidos. Vuelve a empezar.');
+    }
+    const totp = this.totpOf(String(row.user_id));
+    const current = this.raw
+      .prepare('SELECT * FROM platform_users WHERE id=? AND active=1')
+      .get(row.user_id) as Row | undefined;
+    if (!totp?.confirmed_at || !current) {
+      this.raw.prepare('DELETE FROM platform_login_challenges WHERE id=?').run(row.id);
+      throw new ApiError(401, 'Inicia sesión de nuevo.');
+    }
+    const normalized = String(code ?? '').trim();
+    const recovery = this.raw
+      .prepare('SELECT id FROM platform_totp_recovery WHERE user_id=? AND code_hash=? AND used_at IS NULL')
+      .get(row.user_id, secretHash(normalized.toUpperCase())) as Row | undefined;
+    // Un código ya usado no vale aunque siga dentro de su ventana: así no se puede repetir.
+    const repeated = totp.last_code === normalized;
+    if (!recovery && (repeated || !verifyTotp(String(totp.secret), normalized))) {
+      this.raw.prepare('UPDATE platform_login_challenges SET attempts=attempts+1 WHERE id=?').run(row.id);
+      throw new ApiError(401, 'Ese código no es válido.');
+    }
+    return this.transaction(() => {
+      if (recovery)
+        this.raw.prepare('UPDATE platform_totp_recovery SET used_at=? WHERE id=?').run(Date.now(), recovery.id);
+      else this.raw.prepare('UPDATE platform_user_totp SET last_code=? WHERE user_id=?').run(normalized, row.user_id);
+      this.raw.prepare('DELETE FROM platform_login_challenges WHERE id=?').run(row.id);
+      const login = this.newSession(publicUser(current), Boolean(row.remember));
+      if (recovery) this.audit(String(row.user_id), 'account.totp_recovery_used');
+      return login;
+    });
+  }
+
+  /** Cómo está el segundo factor de una cuenta, para su propia pantalla y para la lista. */
+  totpStatus(user: PlatformUser) {
+    const totp = this.totpOf(user.id);
+    const recovery = this.raw
+      .prepare('SELECT COUNT(*) n FROM platform_totp_recovery WHERE user_id=? AND used_at IS NULL')
+      .get(user.id) as Row;
+    return {
+      enabled: Boolean(totp?.confirmed_at),
+      pending: Boolean(totp && !totp.confirmed_at),
+      recovery_left: Number(recovery?.n ?? 0),
+    };
+  }
+
+  /** Primer paso del alta: un secreto sin confirmar y el enlace que lee el teléfono. */
+  startTotp(user: PlatformUser) {
+    const current = this.currentUser(user);
+    if (this.totpOf(current.id)?.confirmed_at)
+      throw new ApiError(409, 'Esta cuenta ya tiene segundo factor. Quítalo antes de volver a darlo de alta.');
+    const secret = totpSecret();
+    this.raw
+      .prepare(
+        'INSERT INTO platform_user_totp(user_id,secret,created_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET secret=excluded.secret,created_at=excluded.created_at,confirmed_at=NULL,last_code=NULL',
+      )
+      .run(current.id, secret, Date.now());
+    return { secret, uri: otpauthUri(secret, current.email) };
+  }
+
+  /** Segundo paso: el código confirma que la aplicación quedó bien configurada. */
+  confirmTotp(user: PlatformUser, code: unknown) {
+    const current = this.currentUser(user);
+    const totp = this.totpOf(current.id);
+    if (!totp) throw new ApiError(409, 'Empieza el alta del segundo factor antes de confirmarlo.');
+    if (totp.confirmed_at) throw new ApiError(409, 'El segundo factor ya estaba activo.');
+    if (!verifyTotp(String(totp.secret), code)) throw new ApiError(400, 'Ese código no es válido. Prueba con el siguiente.');
+    const codes = recoveryCodes();
+    return this.transaction(() => {
+      this.raw.prepare('UPDATE platform_user_totp SET confirmed_at=?,last_code=? WHERE user_id=?')
+        .run(Date.now(), String(code ?? '').trim(), current.id);
+      this.raw.prepare('DELETE FROM platform_totp_recovery WHERE user_id=?').run(current.id);
+      for (const value of codes)
+        this.raw
+          .prepare('INSERT INTO platform_totp_recovery(id,user_id,code_hash) VALUES(?,?,?)')
+          .run(randomUUID(), current.id, secretHash(value));
+      this.audit(current.id, 'account.totp_enabled');
+      return { codes, ...this.totpStatus(current) };
+    });
+  }
+
+  /** Quitarlo exige la contraseña: con la sesión robada no basta para desarmar el segundo factor. */
+  async disableTotp(user: PlatformUser, password: unknown) {
+    const current = this.currentUser(user);
+    const row = this.raw.prepare('SELECT password_hash FROM platform_users WHERE id=?').get(current.id) as Row;
+    if (typeof password !== 'string' || !(await verifyPassword(password, String(row.password_hash))))
+      throw new ApiError(403, 'Confirma tu contraseña.');
+    return this.transaction(() => {
+      this.raw.prepare('DELETE FROM platform_totp_recovery WHERE user_id=?').run(current.id);
+      this.raw.prepare('DELETE FROM platform_user_totp WHERE user_id=?').run(current.id);
+      this.audit(current.id, 'account.totp_disabled');
+      return this.totpStatus(current);
+    });
+  }
+
+  /** Códigos de recuperación nuevos: los viejos dejan de servir. */
+  renewRecoveryCodes(user: PlatformUser) {
+    const current = this.currentUser(user);
+    if (!this.totpOf(current.id)?.confirmed_at) throw new ApiError(409, 'Esta cuenta no tiene segundo factor.');
+    const codes = recoveryCodes();
+    return this.transaction(() => {
+      this.raw.prepare('DELETE FROM platform_totp_recovery WHERE user_id=?').run(current.id);
+      for (const value of codes)
+        this.raw
+          .prepare('INSERT INTO platform_totp_recovery(id,user_id,code_hash) VALUES(?,?,?)')
+          .run(randomUUID(), current.id, secretHash(value));
+      this.audit(current.id, 'account.totp_recovery_renewed');
+      return { codes, ...this.totpStatus(current) };
+    });
   }
 
   async mobileLogin(input: LoginInput & { gymId?: string }) {
