@@ -663,3 +663,51 @@ body.has-app-shell .platform-operational.platform-member {
     display: inline;
   }
 }
+
+/* ---- Consola del superadministrador: una sola lectura, sin deslizar en horizontal ----
+   Las pantallas del panel central vivian en tablas de muchas columnas que se salian por la
+   derecha; aqui las celdas envuelven y el contenido se reparte el ancho que hay. */
+.platform-console table {
+  white-space: normal;
+}
+.platform-console th,
+.platform-console td {
+  overflow-wrap: anywhere;
+}
+.platform-console .table-scroll {
+  max-width: 100%;
+}
+/* La tarjeta de un gimnasio se lee como una ficha: identidad a la izquierda, acciones a la
+   derecha y un borde que responde al puntero para que se note que es una pieza entera. */
+.platform-console .platform-gym {
+  border-radius: 12px;
+  transition: border-color 0.15s ease;
+}
+.platform-console .platform-gym:hover {
+  border-color: var(--border-strong);
+}
+.platform-console .platform-gym .platform-actions {
+  justify-content: flex-end;
+}
+/* El estado del gimnasio se distingue por color, no solo por la palabra. */
+.platform-console .platform-state {
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-weight: 600;
+  background: var(--surface-2);
+}
+.platform-console .platform-state-active {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.platform-console .platform-state-suspended {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.platform-console .platform-state-provisioning {
+  background: var(--info-bg);
+  border-color: var(--info);
+  color: var(--info);
+}

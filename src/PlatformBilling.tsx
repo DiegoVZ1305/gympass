@@ -18,10 +18,10 @@ const money = (cents: number) =>
 const localDate = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(Date.now());
 const states: Record<string, string> = {
   pending: 'Pendiente',
-  partial: 'Parcial',
+  partial: 'Pago parcial',
   paid: 'Pagado',
   overdue: 'Vencido',
-  no_charge: 'Sin cargo',
+  no_charge: 'Sin cargo este mes',
 };
 const methods: Record<string, string> = { cash: 'Efectivo', transfer: 'Transferencia / QR', card: 'Tarjeta' };
 const plans: Record<BillingPlan, string> = {
@@ -35,21 +35,22 @@ const planPeriods: Record<BillingPlan, string> = {
   annual: 'al año',
   one_time: 'una sola vez',
 };
+/** Una fecha larga se lee de un vistazo; el año solo estorba cuando es el corriente. */
 const longDate = (value: number | string) =>
   new Date(typeof value === 'number' ? value : value + 'T12:00:00').toLocaleDateString('es-BO', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
   });
+const monthName = (value: string) =>
+  new Date(value + '-01T12:00:00').toLocaleDateString('es-BO', { month: 'long', year: 'numeric' });
 /** Enlace de WhatsApp con el recordatorio ya escrito, o null si ese número no abre chat. */
 function reminderLink(phone: string, gymName: string, dueOn: string | null, balanceCents: number) {
   const digits = whatsappDigits(phone);
   if (!digits) return null;
   const text =
     `Hola ${gymName}, te escribimos de GymPASS. ` +
-    (balanceCents > 0
-      ? `Tienes un saldo pendiente de ${money(balanceCents)}`
-      : 'Tu cuenta está al día') +
+    (balanceCents > 0 ? `Tienes un saldo pendiente de ${money(balanceCents)}` : 'Tu cuenta está al día') +
     (dueOn ? ` y tu próximo cobro vence el ${longDate(dueOn)}.` : '.');
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
@@ -60,6 +61,46 @@ function cents(value: FormDataEntryValue | null) {
   const amount = Number(whole) * 100 + Number(decimal.padEnd(2, '0'));
   if (!Number.isSafeInteger(amount) || amount <= 0) throw Error('El importe debe ser positivo.');
   return amount;
+}
+
+/** Cifra con su etiqueta encima: lo primero que se mira al abrir una cuenta. */
+function Tile({
+  label,
+  value,
+  note,
+  tone,
+}: {
+  label: string;
+  value: string;
+  note?: string;
+  tone?: 'deuda' | 'ok';
+}) {
+  return (
+    <div className={'billing-tile' + (tone ? ' ' + tone : '')}>
+      <p className="billing-tile-label">{label}</p>
+      <p className="billing-tile-value">{value}</p>
+      {note && <p className="billing-tile-note">{note}</p>}
+    </div>
+  );
+}
+
+/** Estado de un cargo con el color de su significado: pagado, parcial, pendiente o vencido. */
+function StatusPill({ status }: { status: string }) {
+  return <span className={'badge billing-pill billing-pill-' + status}>{states[status] ?? status}</span>;
+}
+
+/** Las cifras de un cargo o de un gimnasio, en pares etiqueta/valor que se reparten solos. */
+function Figures({ items }: { items: [string, string][] }) {
+  return (
+    <dl className="billing-figures">
+      {items.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 function recoverPayment(storageKey: string): BillingPaymentInput | null {
@@ -141,70 +182,26 @@ export default function PlatformBilling({
     ) : (
       <Skeleton rows={3} label="Consultando mensualidades" />
     );
+  const config = account.config;
   const reminder = reminderLink(account.gym.contact_phone, gymName, account.next_due_on, account.balance_cents);
   return (
     <div className="platform-billing">
-      <div className="platform-billing-heading">
+      <header className="billing-head">
         <div>
           <h3>Cuenta de {gymName}</h3>
-          <p>
-            Saldo total: <strong>{money(account.balance_cents)}</strong>
+          <p className="helper">
+            La deuda no suspende el servicio: suspender o reactivar se hace desde la ficha del gimnasio.
           </p>
         </div>
         <div className="platform-actions">
           <button className="btn secondary" onClick={() => void refresh()}>
-            Actualizar cuenta
+            Actualizar
           </button>
-          <button className="btn secondary" onClick={() => setConfigure(true)}>
-            {account.config ? 'Editar plan' : 'Configurar plan'}
+          <button className="btn primary" onClick={() => setConfigure(true)}>
+            {config ? 'Editar plan' : 'Configurar plan'}
           </button>
-          {account.gym.editable && (
-            <button className="btn secondary" onClick={() => setContact(true)}>
-              Editar contacto
-            </button>
-          )}
         </div>
-      </div>
-      <p className="helper">
-        La deuda no suspende el servicio. La suspensión y reactivación se administran desde la ficha del gimnasio.
-      </p>
-      {account.config ? (
-        <p>
-          <strong>{plans[account.config.plan]}</strong>: {money(account.config.monthly_fee_cents)}{' '}
-          {planPeriods[account.config.plan]} · Inicio: {account.config.start_month} · Vence el día{' '}
-          {account.config.due_day}.
-        </p>
-      ) : (
-        <p className="platform-notice">Sin configurar. Elige el plan acordado para generar cargos.</p>
-      )}
-      <p>
-        Cuenta creada el <strong>{longDate(account.gym.created_at)}</strong>.{' '}
-        {account.next_due_on ? (
-          <>
-            Próximo cobro: <strong>{longDate(account.next_due_on)}</strong>.
-          </>
-        ) : account.config?.plan === 'one_time' ? (
-          'Pago único cubierto: no se renueva ni vuelve a vencer.'
-        ) : (
-          'Sin próximo cobro mientras no haya plan configurado.'
-        )}
-      </p>
-      <p>
-        Contacto de cobros: <strong>{account.gym.contact_name || 'sin nombre'}</strong> ·{' '}
-        {account.gym.contact_phone ? (
-          <strong>{account.gym.contact_phone}</strong>
-        ) : (
-          'sin teléfono para recordarle'
-        )}
-        {reminder && (
-          <>
-            {' '}
-            <a className="btn small whatsapp" href={reminder} target="_blank" rel="noreferrer">
-              Recordar por WhatsApp
-            </a>
-          </>
-        )}
-      </p>
+      </header>
       {notice && (
         <p role="status" className="platform-notice">
           {notice}
@@ -215,76 +212,121 @@ export default function PlatformBilling({
           {error}
         </p>
       )}
+      <div className="billing-tiles">
+        <Tile
+          label="Saldo total"
+          value={money(account.balance_cents)}
+          note={account.balance_cents > 0 ? 'Pendiente de cobro' : 'Sin deuda'}
+          tone={account.balance_cents > 0 ? 'deuda' : 'ok'}
+        />
+        <Tile
+          label="Plan"
+          value={config ? plans[config.plan] : 'Sin plan'}
+          note={
+            config
+              ? money(config.monthly_fee_cents) + ' ' + planPeriods[config.plan]
+              : 'Elige el plan acordado para generar cargos'
+          }
+        />
+        <Tile
+          label="Próximo cobro"
+          value={
+            account.next_due_on
+              ? longDate(account.next_due_on)
+              : config?.plan === 'one_time'
+                ? 'Sin renovación'
+                : '—'
+          }
+          note={config ? 'Vence el día ' + config.due_day + ' de cada período' : 'Sin plan configurado'}
+        />
+        <Tile
+          label="Alta de la cuenta"
+          value={longDate(account.gym.created_at)}
+          note={config ? 'Se cobra desde ' + monthName(config.start_month) : 'Aún no se le cobra'}
+        />
+      </div>
+      <section className="billing-contact">
+        <div>
+          <p className="billing-tile-label">Contacto de cobros</p>
+          <p className="billing-contact-name">{account.gym.contact_name || 'Sin nombre'}</p>
+          <p className="billing-contact-phone">{account.gym.contact_phone || 'Sin teléfono para recordarle'}</p>
+        </div>
+        <div className="platform-actions">
+          {reminder && (
+            <a className="btn whatsapp" href={reminder} target="_blank" rel="noreferrer">
+              Recordar por WhatsApp
+            </a>
+          )}
+          {account.gym.editable && (
+            <button className="btn secondary" onClick={() => setContact(true)}>
+              Editar contacto
+            </button>
+          )}
+        </div>
+      </section>
+      <h4 className="billing-section-title">Cargos</h4>
       {!account.charges.length ? (
         <Empty
           title="Sin mensualidades"
-          text="Los cargos aparecen desde el mes de inicio configurado durante los períodos de servicio activo."
+          text="Los cargos aparecen desde el mes de inicio configurado, mientras el servicio esté activo."
         />
       ) : (
-        <div className="table-scroll">
-          <table>
-            <caption>Mensualidades de GymPASS</caption>
-            <thead>
-              <tr>
-                <th>Mes</th>
-                <th>Vence</th>
-                <th>Cargo</th>
-                <th>Pagado</th>
-                <th>Saldo</th>
-                <th>Estado</th>
-                <th>Acción</th>
-              </tr>
-            </thead>
-            <tbody>
-              {account.charges.map((charge) => (
-                <tr key={charge.id}>
-                  <th scope="row">{charge.month}</th>
-                  <td>{charge.due_on}</td>
-                  <td>{money(charge.amount_cents)}</td>
-                  <td>{money(charge.paid_cents)}</td>
-                  <td>{money(charge.balance_cents)}</td>
-                  <td>{states[charge.status]}</td>
-                  <td>
-                    {charge.balance_cents > 0 && (
-                      <button className="btn secondary" onClick={() => setPayment(charge)}>
-                        Registrar pago <span className="sr-only">de {charge.month}</span>
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="billing-charge-list">
+          {account.charges.map((charge) => (
+            <li key={charge.id} className="billing-charge">
+              <div className="billing-charge-head">
+                <strong>{monthName(charge.month)}</strong>
+                <StatusPill status={charge.status} />
+              </div>
+              <Figures
+                items={[
+                  ['Cargo', money(charge.amount_cents)],
+                  ['Pagado', money(charge.paid_cents)],
+                  ['Saldo', money(charge.balance_cents)],
+                  ['Vence', longDate(charge.due_on)],
+                ]}
+              />
+              {charge.balance_cents > 0 && (
+                <button className="btn secondary" onClick={() => setPayment(charge)}>
+                  Registrar pago <span className="sr-only">de {monthName(charge.month)}</span>
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
-      <h3>Historial de pagos</h3>
+      <h4 className="billing-section-title">Historial de pagos</h4>
       {!account.payments.length ? (
         <Empty text="Los pagos registrados y sus anulaciones aparecerán aquí." />
       ) : (
         <div className="platform-payment-list">
-          {account.payments.map((entry) => (
-            <article key={entry.id} className="platform-payment">
-              <div>
-                <strong>
-                  {money(entry.amount_cents)} · {account.charges.find((c) => c.id === entry.charge_id)?.month}
-                </strong>
-                <p>
-                  {entry.paid_on} · {methods[entry.method]} · {entry.actor_name}
-                </p>
-                {entry.reference && <p>Referencia: {entry.reference}</p>}
-                {entry.voided_at && (
+          {account.payments.map((entry) => {
+            const charge = account.charges.find((c) => c.id === entry.charge_id);
+            return (
+              <article key={entry.id} className={'platform-payment' + (entry.voided_at ? ' anulado' : '')}>
+                <div>
+                  <strong>
+                    {money(entry.amount_cents)}
+                    {charge ? ' · ' + monthName(charge.month) : ''}
+                  </strong>
                   <p>
-                    Anulado: {entry.void_reason} · {new Date(entry.voided_at).toLocaleString('es-BO')}
+                    {longDate(entry.paid_on)} · {methods[entry.method]} · {entry.actor_name}
                   </p>
+                  {entry.reference && <p>Referencia: {entry.reference}</p>}
+                  {entry.voided_at && (
+                    <p>
+                      Anulado: {entry.void_reason} · {new Date(entry.voided_at).toLocaleString('es-BO')}
+                    </p>
+                  )}
+                </div>
+                {!entry.voided_at && (
+                  <button className="btn secondary" onClick={() => setVoiding(entry)}>
+                    Anular pago
+                  </button>
                 )}
-              </div>
-              {!entry.voided_at && (
-                <button className="btn secondary" onClick={() => setVoiding(entry)}>
-                  Anular pago
-                </button>
-              )}
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
       {configure && (
@@ -305,7 +347,7 @@ export default function PlatformBilling({
             }}
           >
             <Field label="Plan que maneja" hint="El pago único genera un solo cargo y no se renueva.">
-              <select name="plan" defaultValue={account.config?.plan ?? 'monthly'}>
+              <select name="plan" defaultValue={config?.plan ?? 'monthly'}>
                 <option value="monthly">Plan mensual</option>
                 <option value="annual">Plan anual</option>
                 <option value="one_time">Pago único</option>
@@ -316,7 +358,7 @@ export default function PlatformBilling({
                 name="fee"
                 inputMode="decimal"
                 required
-                defaultValue={account.config ? (account.config.monthly_fee_cents / 100).toFixed(2) : ''}
+                defaultValue={config ? (config.monthly_fee_cents / 100).toFixed(2) : ''}
               />
             </Field>
             <Field label="Mes de inicio">
@@ -326,24 +368,45 @@ export default function PlatformBilling({
                 min="2000-01"
                 max="2199-12"
                 required
-                defaultValue={account.config?.start_month ?? localDate().slice(0, 7)}
+                defaultValue={config?.start_month ?? localDate().slice(0, 7)}
               />
             </Field>
             <Field label="Día de vencimiento">
-              <input
-                name="due_day"
-                type="number"
-                min={1}
-                max={28}
-                required
-                defaultValue={account.config?.due_day ?? 1}
-              />
+              <input name="due_day" type="number" min={1} max={28} required defaultValue={config?.due_day ?? 1} />
             </Field>
             <p className="helper">
               El primer período se cobra completo. El plan mensual genera un cargo cada mes, el anual uno por
               aniversario del mes de inicio y el pago único solo el del mes de inicio. Suspender o archivar conserva
               el cargo del período actual y detiene los siguientes.
             </p>
+          </Form>
+        </Modal>
+      )}
+      {contact && (
+        <Modal title="Contacto de cobros" onClose={() => setContact(false)}>
+          <p>Con el nombre y el teléfono basta para recordarle el pago a {gymName}.</p>
+          <Form
+            label="Guardar contacto"
+            onCancel={() => setContact(false)}
+            onSubmit={async (form) => {
+              await api('platform/gyms/' + encodeURIComponent(gymId), 'PATCH', {
+                contact_name: form.get('contact_name'),
+                contact_phone: form.get('contact_phone'),
+              });
+              setContact(false);
+              setNotice('Contacto guardado.');
+              await refresh();
+            }}
+          >
+            <Field label="Nombre de contacto">
+              <input name="contact_name" maxLength={120} defaultValue={account.gym.contact_name} />
+            </Field>
+            <PhoneField
+              label="Teléfono de contacto"
+              name="contact_phone"
+              defaultValue={account.gym.contact_phone}
+              hint="Elige el país y escribe el número sin el código. Con él se abre el recordatorio por WhatsApp."
+            />
           </Form>
         </Modal>
       )}
@@ -362,40 +425,6 @@ export default function PlatformBilling({
             await refresh();
           }}
         />
-      )}
-      {contact && (
-        <Modal title="Contacto de cobros" onClose={() => setContact(false)}>
-          <p>
-            Con estos datos se le recuerda el pago a {gymName}. El teléfono es el mismo de la ficha del gimnasio.
-          </p>
-          <Form
-            label="Guardar contacto"
-            onCancel={() => setContact(false)}
-            onSubmit={async (form) => {
-              await api('platform/gyms/' + encodeURIComponent(gymId), 'PATCH', {
-                contact_name: form.get('contact_name'),
-                contact_email: form.get('contact_email'),
-                contact_phone: form.get('contact_phone'),
-              });
-              setContact(false);
-              setNotice('Contacto guardado.');
-              await refresh();
-            }}
-          >
-            <Field label="Nombre de contacto">
-              <input name="contact_name" maxLength={120} defaultValue={account.gym.contact_name} />
-            </Field>
-            <Field label="Correo de contacto">
-              <input name="contact_email" type="email" maxLength={254} defaultValue={account.gym.contact_email} />
-            </Field>
-            <PhoneField
-              label="Teléfono de contacto"
-              name="contact_phone"
-              defaultValue={account.gym.contact_phone}
-              hint="Elige el país y escribe el número sin el código. Con él se abre el recordatorio por WhatsApp."
-            />
-          </Form>
-        </Modal>
       )}
       {voiding && (
         <Modal title="Anular pago" onClose={() => setVoiding(null)}>
@@ -568,26 +597,27 @@ function PaymentForm({
   );
 }
 
+type SummaryRow = {
+  gym_id: string;
+  name: string;
+  archived: boolean;
+  configured: boolean;
+  plan: BillingPlan | null;
+  created_at: number;
+  contact_phone: string;
+  next_due_on: string | null;
+  amount_cents: number;
+  paid_cents: number;
+  balance_cents: number;
+  total_balance_cents: number;
+  status: string;
+};
 type Summary = {
   month: string;
   amount_cents: number;
   paid_cents: number;
   balance_cents: number;
-  rows: {
-    gym_id: string;
-    name: string;
-    archived: boolean;
-    configured: boolean;
-    plan: BillingPlan | null;
-    created_at: number;
-    contact_phone: string;
-    next_due_on: string | null;
-    amount_cents: number;
-    paid_cents: number;
-    balance_cents: number;
-    total_balance_cents: number;
-    status: string;
-  }[];
+  rows: SummaryRow[];
 };
 export function PlatformBillingSummary({ onOpen }: { onOpen: (gym: { id: string; name: string }) => void }) {
   const [month, setMonth] = useState(() => localDate().slice(0, 7));
@@ -611,14 +641,18 @@ export function PlatformBillingSummary({ onOpen }: { onOpen: (gym: { id: string;
     };
   }, [month, refreshKey]);
   const rows = summary?.rows.filter((row) => row.name.toLocaleLowerCase().includes(filter.toLocaleLowerCase())) ?? [];
+  const debtors = rows.filter((row) => row.total_balance_cents > 0).length;
   return (
     <section className="panel platform-billing-summary" aria-label="Resumen de mensualidades">
-      <div className="platform-billing-heading">
-        <h2>Mensualidades de GymPASS</h2>
+      <header className="billing-head">
+        <div>
+          <h2>Mensualidades de GymPASS</h2>
+          <p className="helper">Lo que cada gimnasio paga por usar GymPASS, su plan y cuándo toca cobrarle.</p>
+        </div>
         <button className="btn secondary" onClick={() => setRefreshKey((value) => value + 1)}>
-          Actualizar resumen
+          Actualizar
         </button>
-      </div>
+      </header>
       <div className="platform-billing-filters">
         <Field label="Mes">
           <input
@@ -644,83 +678,77 @@ export function PlatformBillingSummary({ onOpen }: { onOpen: (gym: { id: string;
         <Skeleton rows={2} label="Consultando resumen mensual" />
       ) : (
         <>
-          <p>
-            Cargos: <strong>{money(summary.amount_cents)}</strong> · Pagado:{' '}
-            <strong>{money(summary.paid_cents)}</strong> · Saldo del mes:{' '}
-            <strong>{money(summary.balance_cents)}</strong>
-          </p>
+          <div className="billing-tiles">
+            <Tile label="Cargos del mes" value={money(summary.amount_cents)} note={monthName(summary.month)} />
+            <Tile label="Cobrado" value={money(summary.paid_cents)} note="Pagos registrados del mes" />
+            <Tile
+              label="Saldo del mes"
+              value={money(summary.balance_cents)}
+              note={summary.balance_cents > 0 ? 'Falta cobrar' : 'Mes al día'}
+              tone={summary.balance_cents > 0 ? 'deuda' : 'ok'}
+            />
+            <Tile
+              label="Gimnasios"
+              value={String(rows.length)}
+              note={debtors ? debtors + ' con deuda pendiente' : 'Todos al día'}
+            />
+          </div>
           {!rows.length ? (
             <Empty text="No hay gimnasios que coincidan con la búsqueda." />
           ) : (
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Gimnasio</th>
-                    <th>Plan</th>
-                    <th>Alta de la cuenta</th>
-                    <th>Próximo cobro</th>
-                    <th>Teléfono</th>
-                    <th>Cargo del mes</th>
-                    <th>Pagado</th>
-                    <th>Saldo del mes</th>
-                    <th>Estado</th>
-                    <th>Deuda total</th>
-                    <th>Acción</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.gym_id}>
-                      <th scope="row">
-                        {row.name}
-                        {row.archived ? ' (archivado)' : ''}
-                      </th>
-                      <td>{row.plan ? plans[row.plan] : 'Sin plan'}</td>
-                      <td>{longDate(row.created_at)}</td>
-                      <td>
+            <ul className="billing-gym-list">
+              {rows.map((row) => {
+                const reminder = reminderLink(row.contact_phone, row.name, row.next_due_on, row.total_balance_cents);
+                return (
+                  <li key={row.gym_id} className="billing-gym">
+                    <div className="billing-gym-head">
+                      <div>
+                        <h3>{row.name}</h3>
+                        <p>
+                          {row.plan ? plans[row.plan] : 'Sin plan'} · Alta {longDate(row.created_at)}
+                          {row.archived ? ' · Archivado' : ''}
+                        </p>
+                      </div>
+                      {row.configured ? (
+                        <StatusPill status={row.status} />
+                      ) : (
+                        <span className="badge billing-pill billing-pill-sin_plan">Sin plan</span>
+                      )}
+                    </div>
+                    <Figures
+                      items={[
+                        ['Cargo del mes', money(row.amount_cents)],
+                        ['Pagado', money(row.paid_cents)],
+                        ['Saldo del mes', money(row.balance_cents)],
+                        ['Deuda total', money(row.total_balance_cents)],
+                      ]}
+                    />
+                    <p className="billing-gym-next">
+                      Próximo cobro:{' '}
+                      <strong>
                         {row.next_due_on
                           ? longDate(row.next_due_on)
                           : row.plan === 'one_time'
-                            ? 'Pago único cubierto'
-                            : '—'}
-                      </td>
-                      <td>
-                        {row.contact_phone ? (
-                          (() => {
-                            const link = reminderLink(
-                              row.contact_phone,
-                              row.name,
-                              row.next_due_on,
-                              row.total_balance_cents,
-                            );
-                            return link ? (
-                              <a className="btn small whatsapp" href={link} target="_blank" rel="noreferrer">
-                                {row.contact_phone}
-                              </a>
-                            ) : (
-                              row.contact_phone
-                            );
-                          })()
-                        ) : (
-                          'Sin teléfono'
-                        )}
-                      </td>
-                      <td>{money(row.amount_cents)}</td>
-                      <td>{money(row.paid_cents)}</td>
-                      <td>{money(row.balance_cents)}</td>
-                      <td>{row.configured ? states[row.status] : 'Sin configurar'}</td>
-                      <td>{money(row.total_balance_cents)}</td>
-                      <td>
-                        <button className="btn secondary" onClick={() => onOpen({ id: row.gym_id, name: row.name })}>
-                          Ver cuenta
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                            ? 'pago único cubierto'
+                            : 'sin plan'}
+                      </strong>
+                      <br />
+                      Teléfono: <strong>{row.contact_phone || 'sin registrar'}</strong>
+                    </p>
+                    <div className="billing-gym-actions">
+                      {reminder && (
+                        <a className="btn whatsapp" href={reminder} target="_blank" rel="noreferrer">
+                          Recordar
+                        </a>
+                      )}
+                      <button className="btn secondary" onClick={() => onOpen({ id: row.gym_id, name: row.name })}>
+                        Ver cuenta
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </>
       )}

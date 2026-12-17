@@ -1,21 +1,26 @@
+/* Mensualidades: todo se lee en tarjetas que se reparten solas. La tabla ancha que había
+   obligaba a deslizar en horizontal y las cifras del mes quedaban fuera de la pantalla. */
 .platform-billing-summary {
-  padding: 20px;
+  padding: 24px;
   margin-bottom: 24px;
   min-width: 0;
 }
-.platform-billing-heading {
+.billing-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: 4px;
 }
-.platform-billing-heading h2,
-.platform-billing-heading h3 {
+.billing-head h2,
+.billing-head h3 {
+  margin: 0 0 4px;
+  font-size: 19px;
+}
+.billing-head .helper {
   margin: 0;
-}
-.platform-billing-heading p {
-  margin-bottom: 0;
+  max-inline-size: 60ch;
 }
 .platform-billing-filters {
   display: grid;
@@ -23,23 +28,209 @@
   gap: 16px;
   margin: 20px 0;
 }
-.platform-billing .table-scroll,
-.platform-billing-summary .table-scroll {
-  max-width: 100%;
+
+/* Cifras de cabecera: saldo, plan, próximo cobro y alta. */
+.billing-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+  margin: 20px 0;
 }
-.platform-billing table,
-.platform-billing-summary table {
-  white-space: nowrap;
+.billing-tile {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
 }
-.platform-billing .table-scroll .btn,
-.platform-billing-summary .table-scroll .btn {
-  white-space: nowrap;
-  min-width: max-content;
+.billing-tile.deuda {
+  border-color: var(--danger);
+  background: var(--danger-bg);
 }
-.platform-billing caption {
-  text-align: left;
-  padding: 12px 0;
+.billing-tile.ok {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+.billing-tile-label {
+  margin: 0;
+  font-size: 12px;
   font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.billing-tile-value {
+  margin: 6px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.billing-tile-note {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* Estado de un cargo con el color de su significado. */
+.billing-pill {
+  border: 1px solid transparent;
+}
+.billing-pill-paid {
+  background: var(--ok-bg);
+  color: var(--ok);
+  border-color: var(--ok);
+}
+.billing-pill-pending {
+  background: var(--info-bg);
+  color: var(--info);
+  border-color: var(--info);
+}
+.billing-pill-partial {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.billing-pill-overdue {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.billing-pill-no_charge,
+.billing-pill-sin_plan {
+  background: var(--surface-2);
+  color: var(--muted);
+  border-color: var(--border);
+}
+
+/* Pares etiqueta/cifra. Se reparten en columnas y nunca empujan la tarjeta a lo ancho. */
+.billing-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: 10px 16px;
+  margin: 0;
+}
+.billing-figures div {
+  min-width: 0;
+}
+.billing-figures dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.billing-figures dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Un gimnasio por tarjeta: nombre y estado arriba, cifras en medio, contacto y acción abajo. */
+.billing-gym-list,
+.billing-charge-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.billing-gym-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+}
+.billing-gym,
+.billing-charge {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+/* Sin envolver: el nombre ocupa lo que haya y el estado se queda a su derecha. Con
+   «wrap» el navegador bajaba la etiqueta de estado antes de encoger el nombre. */
+.billing-gym-head,
+.billing-charge-head {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.billing-gym-head > div:first-child,
+.billing-charge-head > strong {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.billing-gym-head > .badge,
+.billing-charge-head > .badge {
+  flex: 0 0 auto;
+}
+.billing-gym-head h3 {
+  margin: 0;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.billing-gym-head p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.billing-gym-next {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.billing-gym-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+.billing-gym-actions .btn {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+/* Solo la inicial del mes sube: «capitalize» escribía «Noviembre De 2026». */
+.billing-charge-head strong::first-letter {
+  text-transform: uppercase;
+}
+.billing-charge .btn {
+  align-self: flex-start;
+}
+.billing-section-title {
+  margin: 28px 0 12px;
+  font-size: 16px;
+}
+
+/* Cuenta de un gimnasio: contacto de cobros y pagos registrados. */
+.billing-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.billing-contact > div:first-child {
+  min-width: 0;
+}
+.billing-contact-name {
+  margin: 6px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.billing-contact-phone {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
 }
 .platform-payment-list {
   display: grid;
@@ -53,7 +244,11 @@
   gap: 12px;
   padding: 16px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
+}
+.platform-payment.anulado {
+  background: var(--surface-2);
+  color: var(--muted);
 }
 .platform-payment p {
   margin: 6px 0 0;
@@ -67,11 +262,12 @@
   .platform-billing-summary {
     padding: 16px;
   }
-  .platform-billing-heading .platform-actions,
-  .platform-billing-heading > button {
+  .billing-head .platform-actions,
+  .billing-head > button {
     width: 100%;
   }
-  .platform-billing-heading .platform-actions > button {
+  .billing-head .platform-actions > .btn {
     flex: 1;
+    justify-content: center;
   }
 }
