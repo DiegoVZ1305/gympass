@@ -6,6 +6,8 @@ import { join, relative, sep } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { startPlatform } from '../server/platform.ts';
 import { platformCopies } from '../server/platform-backup-export.ts';
+import { platformBackupsKept } from '../server/tenant-manager.ts';
+import { directoryBytes } from '../server/platform-overview.ts';
 
 function cleanup(root: string) {
   const child = relative(tmpdir(), root);
@@ -144,4 +146,35 @@ test('una copia de plataforma se puede borrar y las demás conservan sus archivo
     app.store.raw.prepare("SELECT COUNT(*) n FROM platform_audit WHERE action='platform.backup_deleted'").get()!.n,
     1,
   );
+});
+
+test('la limpieza de copias corre aunque ese dia ya hubiera una copia manual', async (t) => {
+  const { root, app } = await fixture(t);
+  // Dieciséis copias seguidas, como las que deja un botón de «Copia de plataforma» usado a diario.
+  for (let vuelta = 0; vuelta < 16; vuelta++) {
+    await app.tenants.snapshotPlatform(app.store.raw);
+    await setTimeout(2);
+  }
+  assert.ok(platformCopies(root).length > platformBackupsKept);
+  // La copia automática de hoy no toca, y aun así la limpieza deja el tope.
+  await app.tenants.automaticPlatformBackup(app.store.raw);
+  const left = platformCopies(root);
+  assert.equal(left.length, platformBackupsKept);
+  // Se van las más viejas: las que quedan son las últimas por fecha.
+  assert.deepEqual(
+    [...left].sort((a, b) => b.created_at - a.created_at)[0].id,
+    left[0].id,
+  );
+});
+
+test('el tamaño de las copias cuenta también las fotos que hay dentro', async (t) => {
+  const { root, app, gym } = await fixture(t);
+  const photos = join(root, 'tenants', gym.id, 'photos');
+  mkdirSync(photos, { recursive: true });
+  // Una foto reconocible, cuatro niveles adentro de la copia.
+  writeFileSync(join(photos, 'socio.webp'), 'x'.repeat(50000));
+  await app.tenants.snapshotPlatform(app.store.raw);
+  const full = (await directoryBytes(join(root, 'platform-backups'), Infinity)) ?? 0;
+  const shallow = (await directoryBytes(join(root, 'platform-backups'))) ?? 0;
+  assert.ok(full >= shallow + 50000, `completo ${full} contra tres niveles ${shallow}`);
 });

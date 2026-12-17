@@ -28,6 +28,8 @@ export type TenantContext = {
   touched: number;
 };
 const migrations = fileURLToPath(new URL('./migrations', import.meta.url));
+/** Copias de plataforma que se conservan: dos semanas de copias diarias. */
+export const platformBackupsKept = 14;
 export class TenantManager {
   root: string;
   private contexts = new Map<string, TenantContext>();
@@ -285,9 +287,9 @@ export class TenantManager {
     }
   }
 
-  async automaticPlatformBackup(raw: DatabaseSync) {
-    const directory = safeBackupDirectory(join(this.root, 'platform-backups'), true);
-    const copies = readdirSync(directory)
+  /** Las copias guardadas, de la mas nueva a la mas vieja. */
+  private platformCopyList(directory: string) {
+    return readdirSync(directory)
       .filter((id) => /^platform-\d{13}-[a-f\d-]{36}$/.test(id))
       .flatMap((id) => {
         try {
@@ -298,12 +300,32 @@ export class TenantManager {
         }
       })
       .sort((a, b) => b.created_at - a.created_at);
-    if (Date.now() - (copies[0]?.created_at || 0) < 24 * 3600000) return;
-    await this.snapshotPlatform(raw);
-    for (const copy of copies.slice(13)) {
+  }
+
+  /**
+   * Deja en disco las `keep` copias mas nuevas. Es una cuenta por numero, no por dia: antes la
+   * poda viajaba dentro de la copia automatica, asi que una copia manual al dia bastaba para
+   * que la automatica no corriera y no se borrara nunca nada.
+   */
+  prunePlatformBackups(keep = platformBackupsKept) {
+    const directory = safeBackupDirectory(join(this.root, 'platform-backups'), true);
+    const removed: string[] = [];
+    for (const copy of this.platformCopyList(directory).slice(keep)) {
       const path = safeBackupDirectory(join(directory, copy.id));
-      if (resolve(path).startsWith(resolve(directory) + sep)) rmSync(path, { recursive: true, force: true });
+      if (resolve(path).startsWith(resolve(directory) + sep)) {
+        rmSync(path, { recursive: true, force: true });
+        removed.push(copy.id);
+      }
     }
+    return removed;
+  }
+
+  async automaticPlatformBackup(raw: DatabaseSync) {
+    const directory = safeBackupDirectory(join(this.root, 'platform-backups'), true);
+    const latest = this.platformCopyList(directory)[0]?.created_at || 0;
+    // La copia es diaria; la limpieza, de cada vuelta, haya tocado copia o no.
+    if (Date.now() - latest >= 24 * 3600000) await this.snapshotPlatform(raw);
+    this.prunePlatformBackups();
   }
 
   async close() {

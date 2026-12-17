@@ -18,6 +18,7 @@ type Health = {
     downloads_bytes: number | null;
     sounds_bytes: number | null;
     platform_backups_bytes: number | null;
+    platform_backups_count: number;
   };
   databases: { id: string; name: string; bytes: number | null }[];
 };
@@ -136,7 +137,17 @@ export default function PlatformHealth() {
             <strong>{size(storage.platform_db_bytes)}</strong>
           </li>
           <li>
-            <span>Copias de la plataforma</span>
+            <span>
+              Copias de la plataforma
+              {storage.platform_backups_count > 0 && (
+                <small>
+                  {storage.platform_backups_count === 1
+                    ? 'Una copia guardada'
+                    : storage.platform_backups_count + ' copias guardadas, sumadas'}
+                  . Se conservan las catorce más nuevas; las demás se pueden borrar desde Respaldos.
+                </small>
+              )}
+            </span>
             <strong>{size(storage.platform_backups_bytes, 'Ninguna guardada')}</strong>
           </li>
           <li>

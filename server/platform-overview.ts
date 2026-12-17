@@ -19,6 +19,11 @@ export const quietDays = 14;
 const month = (at: number) => new Date(at).toISOString().slice(0, 7);
 
 /** Suma recursiva del tamano de un directorio, o `null` si todavia no existe. */
+/**
+ * Lo que ocupa una carpeta. `depth` limita cuanto se baja; con `Infinity` se recorre entera,
+ * que es lo que necesitan las copias, donde las fotos viven cuatro niveles adentro y antes no
+ * se contaban: el panel decia menos de lo que habia en disco.
+ */
 export async function directoryBytes(directory: string, depth = 3): Promise<number | null> {
   let entries;
   try {
@@ -121,8 +126,8 @@ export async function platformHealth(
   const [downloads, sounds, tenants, platformBackups] = await Promise.all([
     directoryBytes(directories.downloads, 1),
     directoryBytes(directories.sounds, 1),
-    directoryBytes(join(store.root, 'tenants')),
-    directoryBytes(join(store.root, 'platform-backups')),
+    directoryBytes(join(store.root, 'tenants'), Infinity),
+    directoryBytes(join(store.root, 'platform-backups'), Infinity),
   ]);
   const memory = process.memoryUsage();
   return {
@@ -144,6 +149,7 @@ export async function platformHealth(
       downloads_bytes: downloads,
       sounds_bytes: sounds,
       platform_backups_bytes: platformBackups,
+      platform_backups_count: platformCopies(store.root).length,
     },
     // De mayor a menor: la base que mas crece es la primera que hay que mirar.
     databases: gyms
