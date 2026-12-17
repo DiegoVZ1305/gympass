@@ -129,7 +129,8 @@ export default function PlatformCalendar({ gyms }: { gyms: { id: string; name: s
           <h2>Agenda del superadministrador</h2>
           <p className="helper">
             Instalaciones, reuniones, visitas y cobros. El recordatorio llega al correo de todas las cuentas
-            superadministradoras, y la agenda se puede seguir desde Google Calendar.
+            superadministradoras, y la agenda se puede seguir desde Google Calendar. Los vencimientos de las
+            mensualidades sin pagar aparecen solos, desde la cuenta de cada gimnasio.
           </p>
         </div>
         <div className="platform-actions">
@@ -221,7 +222,12 @@ export default function PlatformCalendar({ gyms }: { gyms: { id: string; name: s
               <h3 className="calendar-day">{dayLabel(items[0].starts_at)}</h3>
               <ul className="calendar-list">
                 {items.map((event) => (
-                  <li key={event.id} className={'calendar-event' + (event.done_at ? ' hecho' : '')}>
+                  <li
+                    key={event.id}
+                    className={
+                      'calendar-event' + (event.done_at ? ' hecho' : '') + (event.readonly ? ' automatico' : '')
+                    }
+                  >
                     <div className="calendar-when">
                       <strong>{timeLabel(event.starts_at)}</strong>
                       <span>{timeLabel(event.ends_at)}</span>
@@ -247,22 +253,33 @@ export default function PlatformCalendar({ gyms }: { gyms: { id: string; name: s
                       {event.notes && <p className="calendar-notes">{event.notes}</p>}
                     </div>
                     <div className="calendar-actions">
-                      <button className="btn secondary" onClick={() => void toggleDone(event)}>
-                        {event.done_at ? 'Reabrir' : 'Hecho'}
-                      </button>
-                      <a className="btn secondary" href={googleLink(event)} target="_blank" rel="noreferrer">
-                        Google
-                      </a>
-                      <button className="btn secondary" onClick={() => setEditing(event)}>
-                        Editar
-                      </button>
-                      <button
-                        className="btn secondary danger"
-                        aria-label={'Borrar ' + event.title}
-                        onClick={() => setRemoving(event)}
-                      >
-                        <Trash2 size={16} aria-hidden="true" />
-                      </button>
+                      {event.readonly ? (
+                        <>
+                          <span className="calendar-auto">De la cuenta del gimnasio</span>
+                          <a className="btn secondary" href={googleLink(event)} target="_blank" rel="noreferrer">
+                            Google
+                          </a>
+                        </>
+                      ) : (
+                        <>
+                          <button className="btn secondary" onClick={() => void toggleDone(event)}>
+                            {event.done_at ? 'Reabrir' : 'Hecho'}
+                          </button>
+                          <a className="btn secondary" href={googleLink(event)} target="_blank" rel="noreferrer">
+                            Google
+                          </a>
+                          <button className="btn secondary" onClick={() => setEditing(event)}>
+                            Editar
+                          </button>
+                          <button
+                            className="btn secondary danger"
+                            aria-label={'Borrar ' + event.title}
+                            onClick={() => setRemoving(event)}
+                          >
+                            <Trash2 size={16} aria-hidden="true" />
+                          </button>
+                        </>
+                      )}
                     </div>
                   </li>
                 ))}

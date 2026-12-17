@@ -194,3 +194,37 @@ test('el enlace de agenda publica un .ics válido y deja de servir al rehacerlo'
   assert.equal((await fetch(app.url + '/api/platform/calendar.ics?token=' + second)).status, 404);
   assert.equal((await fetch(app.url + '/api/platform/calendar.ics')).status, 404);
 });
+
+test('los vencimientos de las mensualidades salen solos en la agenda y no se editan', async (t) => {
+  const { app, owner, gym, request } = await fixture(t);
+  app.store.updateGym(owner, gym.id, { status: 'active' });
+  const month = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz', year: 'numeric', month: '2-digit' })
+    .format(Date.now());
+  app.store.billing.configure(owner, gym.id, {
+    monthly_fee_cents: 19000,
+    start_month: month,
+    due_day: 28,
+    plan: 'monthly',
+  });
+  const events = (await (await request('/calendar')).json()).events as any[];
+  const cobro = events.find((event) => event.id.startsWith('cobro:'));
+  assert.ok(cobro, 'el vencimiento tiene que aparecer sin agendarlo');
+  assert.equal(cobro.readonly, true);
+  assert.equal(cobro.kind, 'payment');
+  assert.equal(cobro.gym_name, 'Centro');
+  assert.match(cobro.title, /190\.00 BOB a Centro/);
+  // Nace de la cuenta, asi que no se puede tocar desde la agenda.
+  assert.equal((await request('/calendar/' + cobro.id, 'DELETE')).status, 404);
+
+  // Pagado el cargo, el vencimiento desaparece de la agenda sin tocar nada mas.
+  const charge = app.store.billing.account(owner, gym.id).charges[0];
+  app.store.billing.pay(owner, gym.id, {
+    request_id: 'saldar',
+    charge_id: charge.id,
+    amount_cents: charge.balance_cents,
+    paid_on: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(Date.now()),
+    method: 'cash',
+  });
+  const left = (await (await request('/calendar')).json()).events as any[];
+  assert.equal(left.some((event) => event.id.startsWith('cobro:')), false);
+});

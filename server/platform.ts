@@ -606,6 +606,9 @@ export async function startPlatform(options: Options) {
           req.headers['x-gympass-support'] || (imageGet ? cookieValue(req, 'gympass_support') : '') || '',
         );
         const auth = await store.authorize(token, gymId, support, operationalWrite, kioskRoute);
+        // La copia de escritorio y la del teléfono dicen qué versión traen en cada llamada.
+        const clientKind = String(req.headers['x-gympass-client'] || '').toLowerCase();
+        if (clientKind) store.noteGymClient(gymId, clientKind, req.headers['x-gympass-version']);
         if (method === 'GET' && path[0] === 'backups' && path[2] === 'export') {
           const authorizeBackup = () => {
             const current = store.authorizeSync(token, gymId, support);

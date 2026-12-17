@@ -102,6 +102,7 @@ type Gym = {
   member_count?: number | null;
   /** Un dispositivo en «Local independiente» tiene el gimnasio en uso exclusivo. */
   local_lock?: { device_kind: 'desktop' | 'mobile'; device_name: string; claimed_at: number } | null;
+  clients?: { kind: 'web' | 'desktop' | 'mobile'; version: string; last_seen_at: number }[];
 };
 type Status = {
   mode: 'platform' | 'local';
@@ -851,6 +852,24 @@ export default function Platform() {
                               ? 'Cajero'
                               : 'Consulta'}
                       </p>
+                      {superadmin && !!gym.clients?.length && (
+                        <p className="platform-member-count">
+                          <Download size={15} aria-hidden="true" />
+                          <span>
+                            {gym.clients
+                              .map(
+                                (client) =>
+                                  ({ desktop: 'Windows', mobile: 'Android', web: 'Web' })[client.kind] +
+                                  ' ' +
+                                  client.version,
+                              )
+                              .join(' · ')}{' '}
+                            <small>
+                              visto {new Date(Math.max(...gym.clients.map((c) => c.last_seen_at))).toLocaleDateString('es-BO')}
+                            </small>
+                          </span>
+                        </p>
+                      )}
                       {superadmin && !!gym.created_at && (
                         <p className="platform-member-count">
                           <CalendarClock size={15} aria-hidden="true" />

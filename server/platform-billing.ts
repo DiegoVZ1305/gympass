@@ -379,6 +379,25 @@ export class PlatformBilling {
     });
   }
 
+  /**
+   * Vencimientos sin saldar entre dos fechas, de los gimnasios en servicio. La agenda los
+   * muestra sola: son fechas que ya existen y nadie tiene que escribirlas a mano.
+   */
+  dueDates(from: string, to: string) {
+    return this.raw
+      .prepare(
+        `SELECT c.gym_id,g.name AS gym_name,c.month,c.due_on,
+                c.amount_cents-COALESCE(SUM(CASE WHEN p.voided_at IS NULL THEN p.amount_cents ELSE 0 END),0) AS balance_cents
+           FROM platform_billing_charges c
+           JOIN gyms g ON g.id=c.gym_id
+           LEFT JOIN platform_billing_payments p ON p.charge_id=c.id
+          WHERE g.deleted_at IS NULL AND g.archived_at IS NULL AND c.due_on BETWEEN ? AND ?
+          GROUP BY c.id HAVING balance_cents>0
+          ORDER BY c.due_on,g.name`,
+      )
+      .all(from, to) as { gym_id: string; gym_name: string; month: string; due_on: string; balance_cents: number }[];
+  }
+
   summary(user: PlatformUser, selectedMonth: string) {
     this.authorize(user);
     const selected = month(selectedMonth);

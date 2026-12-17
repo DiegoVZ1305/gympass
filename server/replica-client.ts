@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, resolve, dirname, sep } from "node:path";
 import type { SqliteDatabase } from "./database.ts";
-import { Backups } from "./backups.ts";
+import { applicationVersion, Backups } from "./backups.ts";
 import { ApiError, hash } from "../lib/service.ts";
 import {
   upgradeManagementSnapshot,
@@ -214,6 +214,9 @@ export class ReplicaClient {
         headers: {
           "Content-Type": "application/json",
           "X-Requested-With": "GymPASS",
+          // Para que el panel central sepa qué versión corre cada gimnasio sin preguntar.
+          "X-GymPASS-Client": "desktop",
+          "X-GymPASS-Version": applicationVersion,
           "X-GymPASS-Product-Costs": "1",
           'X-GymPASS-Session-Plans': '1',
           'X-GymPASS-Renewal-Contacts': '1',

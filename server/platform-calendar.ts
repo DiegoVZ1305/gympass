@@ -24,6 +24,8 @@ export type CalendarEvent = {
   author: string;
   created_at: number;
   updated_at: number;
+  /** Un vencimiento de cobro: lo pone la cuenta del gimnasio, no se edita desde la agenda. */
+  readonly?: boolean;
 };
 export type CalendarEventInput = {
   title: string;
@@ -168,13 +170,46 @@ export class PlatformCalendar {
     }));
   }
 
+  /**
+   * Los cobros pendientes como eventos de la agenda. No se guardan: salen de la cuenta de cada
+   * gimnasio, así que cambian solos cuando alguien paga o cuando se mueve el plan.
+   */
+  private billingEvents(from: number, to: number): CalendarEvent[] {
+    const date = (value: number) =>
+      new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(value);
+    return this.store.billing.dueDates(date(from), date(to)).map((due) => {
+      // A las nueve de la mañana en Bolivia: una hora a la que se puede llamar.
+      const starts = Date.parse(due.due_on + 'T09:00:00-04:00');
+      return {
+        id: 'cobro:' + due.gym_id + ':' + due.month,
+        title: `Cobrar ${(due.balance_cents / 100).toFixed(2)} BOB a ${due.gym_name}`,
+        kind: 'payment' as const,
+        starts_at: starts,
+        ends_at: starts + hour / 2,
+        location: '',
+        notes: `Mensualidad de ${due.month} sin saldar.`,
+        gym_id: due.gym_id,
+        gym_name: due.gym_name,
+        remind_minutes: null,
+        reminded_at: null,
+        done_at: null,
+        created_by: '',
+        author: 'GymPASS',
+        created_at: starts,
+        updated_at: starts,
+        readonly: true,
+      };
+    });
+  }
+
   /** Lo que hay entre dos momentos. Sin rango, desde hace una semana y hasta dentro de un año. */
   list(user: PlatformUser, from?: unknown, to?: unknown): CalendarEvent[] {
     this.authorize(user);
     const start = from === undefined || from === null || from === '' ? Date.now() - 7 * 24 * hour : moment(Number(from), 'La fecha inicial');
     const end = to === undefined || to === null || to === '' ? Date.now() + 365 * 24 * hour : moment(Number(to), 'La fecha final');
     if (end < start) throw new ApiError(400, 'El rango de fechas está al revés.');
-    return this.select('WHERE e.starts_at<=? AND e.ends_at>=?', [end, start]);
+    return [...this.select('WHERE e.starts_at<=? AND e.ends_at>=?', [end, start]), ...this.billingEvents(start, end)]
+      .sort((left, right) => left.starts_at - right.starts_at);
   }
 
   private normalize(input: CalendarEventInput) {
@@ -311,7 +346,9 @@ export class PlatformCalendar {
       .get(createHash('sha256').update(token).digest('hex'), 'superadmin') as Row | undefined;
     if (!row) return null;
     // Un año hacia atrás basta para el historial del calendario suscrito.
-    return this.select('WHERE e.ends_at>=?', [Date.now() - 365 * 24 * hour]);
+    const from = Date.now() - 365 * 24 * hour;
+    return [...this.select('WHERE e.ends_at>=?', [from]), ...this.billingEvents(from, Date.now() + 365 * 24 * hour)]
+      .sort((left, right) => left.starts_at - right.starts_at);
   }
 
   /** Eventos cuyo aviso ya toca y que todavía no se han avisado. */

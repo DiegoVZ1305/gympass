@@ -50,7 +50,11 @@ export type Gym = {
   role?: 'admin' | 'operator' | 'viewer';
   /** Presente mientras un dispositivo tenga el gimnasio en uso exclusivo. */
   local_lock?: GymLocalLock | null;
+  /** Qué versión de GymPASS usa cada clase de equipo de este gimnasio. */
+  clients?: GymClient[];
 };
+/** Lo último que se supo de un equipo de un gimnasio: qué es, qué versión trae y cuándo habló. */
+export type GymClient = { kind: 'web' | 'desktop' | 'mobile'; version: string; last_seen_at: number };
 /**
  * Uso exclusivo de un gimnasio. Lo toma el dispositivo que pasa a «Local independiente», en el
  * único momento en que ese cambio habla con el servidor, y mientras exista nadie más entra a ese
@@ -162,6 +166,8 @@ export class PlatformStore {
   readonly raw: DatabaseSync;
   readonly billing: PlatformBilling;
   readonly calendar: PlatformCalendar;
+  /** Última versión anotada de cada equipo, para no escribirla en cada sincronización. */
+  private clientsSeen = new Map<string, { version: string; at: number }>();
 
   constructor(rootDirectory: string) {
     this.root = resolve(rootDirectory);
@@ -200,6 +206,9 @@ export class PlatformStore {
     initializeBilling(this.raw);
     initializeCalendar(this.raw);
     initializeAlerts(this.raw);
+    this.raw.exec(
+      "CREATE TABLE IF NOT EXISTS gym_clients(gym_id TEXT NOT NULL REFERENCES gyms(id),kind TEXT NOT NULL CHECK(kind IN ('web','desktop','mobile')),version TEXT NOT NULL,last_seen_at INTEGER NOT NULL,PRIMARY KEY(gym_id,kind));",
+    );
     this.raw.exec(`CREATE TABLE IF NOT EXISTS platform_user_totp(user_id TEXT PRIMARY KEY REFERENCES platform_users(id),secret TEXT NOT NULL,confirmed_at INTEGER,created_at INTEGER NOT NULL,last_code TEXT);
       CREATE TABLE IF NOT EXISTS platform_totp_recovery(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES platform_users(id),code_hash TEXT NOT NULL UNIQUE,used_at INTEGER);
       CREATE INDEX IF NOT EXISTS platform_totp_recovery_user ON platform_totp_recovery(user_id);
@@ -299,6 +308,25 @@ export class PlatformStore {
       Row | undefined;
     if (!row) throw new ApiError(401, 'Inicia sesión de nuevo.');
     return publicUser(row);
+  }
+
+  /**
+   * Anota qué versión trae el equipo que acaba de hablar. Se guarda una fila por gimnasio y
+   * clase de equipo: lo que importa es qué versión corre cada uno, no cuántas veces llamó.
+   */
+  noteGymClient(gymId: string, kind: string, version: unknown) {
+    const value = String(version ?? '').trim();
+    if (!['web', 'desktop', 'mobile'].includes(kind) || !/^\d{1,3}(?:\.\d{1,4}){0,3}$/.test(value)) return;
+    // Una copia sincroniza muchas veces por minuto y la versión no cambia entre llamadas:
+    // escribir en cada una solo añadiría peleas por la base. Basta con una cada cinco minutos.
+    const seen = this.clientsSeen.get(gymId + ':' + kind);
+    if (seen?.version === value && Date.now() - seen.at < 5 * 60_000) return;
+    this.clientsSeen.set(gymId + ':' + kind, { version: value, at: Date.now() });
+    this.raw
+      .prepare(
+        'INSERT INTO gym_clients(gym_id,kind,version,last_seen_at) VALUES(?,?,?,?) ON CONFLICT(gym_id,kind) DO UPDATE SET version=excluded.version,last_seen_at=excluded.last_seen_at',
+      )
+      .run(gymId, kind, value, Date.now());
   }
 
   /** Comprueba que quien actúa sigue siendo superadministrador. Lo usan los módulos vecinos. */
@@ -828,8 +856,21 @@ export class PlatformStore {
         { gym_id: row.gym_id, device_kind: row.device_kind, device_name: row.device_name, claimed_at: row.claimed_at } as GymLocalLock,
       ]),
     );
+    // Qué versión corre cada equipo del gimnasio: es lo primero que se pregunta al dar soporte.
+    const clients = new Map<string, GymClient[]>();
+    for (const row of this.raw
+      .prepare('SELECT gym_id,kind,version,last_seen_at FROM gym_clients ORDER BY last_seen_at DESC')
+      .all() as Row[])
+      clients.set(row.gym_id, [
+        ...(clients.get(row.gym_id) ?? []),
+        { kind: row.kind, version: row.version, last_seen_at: row.last_seen_at },
+      ]);
     return (rows as Row[])
-      .map((row) => ({ ...publicGym(row), local_lock: locks.get(row.id as string) ?? null }))
+      .map((row) => ({
+        ...publicGym(row),
+        local_lock: locks.get(row.id as string) ?? null,
+        clients: clients.get(row.id as string) ?? [],
+      }))
       .filter((gym) => {
         if (scope === 'deleted') return superadmin && gym.deleted;
         if (gym.deleted) return false;
@@ -927,6 +968,7 @@ export class PlatformStore {
         'DELETE FROM invitations WHERE gym_id=?',
         'DELETE FROM support_sessions WHERE gym_id=?',
         'DELETE FROM connection_authorizations WHERE gym_id=?',
+        'DELETE FROM gym_clients WHERE gym_id=?',
         'DELETE FROM platform_events WHERE gym_id=?',
         'DELETE FROM platform_audit WHERE gym_id=?',
       ])

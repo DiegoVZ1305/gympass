@@ -181,3 +181,14 @@
     justify-content: center;
   }
 }
+
+/* Un cobro pendiente lo pone la cuenta del gimnasio: se distingue y no se edita aquí. */
+.calendar-event.automatico {
+  border-left-style: dashed;
+  border-left-color: var(--ok);
+}
+.calendar-auto {
+  align-self: center;
+  font-size: 12px;
+  color: var(--muted);
+}
