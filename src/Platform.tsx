@@ -3,6 +3,7 @@ import { Fragment, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Building2,
+  CalendarClock,
   Community,
   Download,
   FileCheck2,
@@ -30,6 +31,7 @@ import BrandLogo from './BrandLogo';
 import AppDownloads from './AppDownloads';
 import ConnectionStatus from './ConnectionStatus';
 import ThemeToggle from './ThemeToggle';
+import PhoneField from './PhoneField';
 import { api } from './api';
 import { Empty, Field, Form, Modal, Skeleton } from './ui';
 import { setPlatformContext } from './platform-context';
@@ -86,6 +88,7 @@ type Gym = {
   slug: string;
   status: 'active' | 'suspended' | 'provisioning';
   role?: string;
+  created_at: number;
   archived: boolean;
   deleted: boolean;
   contact_name: string;
@@ -783,6 +786,15 @@ export default function Platform() {
                               ? 'Cajero'
                               : 'Consulta'}
                       </p>
+                      {superadmin && !!gym.created_at && (
+                        <p className="platform-member-count">
+                          <CalendarClock size={15} aria-hidden="true" />
+                          <span>
+                            Cuenta creada el{' '}
+                            <strong>{new Date(gym.created_at).toLocaleDateString('es-BO')}</strong>
+                          </span>
+                        </p>
+                      )}
                       {superadmin && (
                         <p className={'platform-terms-chip' + (gym.terms_accepted_at ? ' aceptado' : '')}>
                           <FileCheck2 size={15} aria-hidden="true" />
@@ -1002,9 +1014,12 @@ export default function Platform() {
             <Field label="Correo de contacto">
               <input name="contact_email" type="email" maxLength={254} defaultValue={editor.gym.contact_email} />
             </Field>
-            <Field label="Teléfono de contacto">
-              <input name="contact_phone" type="tel" maxLength={120} defaultValue={editor.gym.contact_phone} />
-            </Field>
+            <PhoneField
+              label="Teléfono de contacto"
+              name="contact_phone"
+              defaultValue={editor.gym.contact_phone}
+              hint="Elige el país y escribe el número sin el código. Con él se recuerda el cobro por WhatsApp."
+            />
             {editor.gym.status !== 'provisioning' && (
               <Field label="Estado" hint="Suspender bloquea el acceso del gimnasio y conserva sus datos.">
                 <select name="status" defaultValue={editor.gym.status}>

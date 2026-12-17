@@ -2,7 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, HttpError, NetworkError } from './api';
 import { newRequestId } from './browser';
 import { Empty, Field, Form, Modal, Skeleton } from './ui';
-import type { BillingAccount, BillingCharge, BillingPayment, BillingPaymentInput } from '../server/platform-billing';
+import PhoneField from './PhoneField';
+import { whatsappDigits } from '../lib/phone-codes';
+import type {
+  BillingAccount,
+  BillingCharge,
+  BillingPayment,
+  BillingPaymentInput,
+  BillingPlan,
+} from '../server/platform-billing';
 import './styles/platform-billing.css';
 
 const money = (cents: number) =>
@@ -16,6 +24,35 @@ const states: Record<string, string> = {
   no_charge: 'Sin cargo',
 };
 const methods: Record<string, string> = { cash: 'Efectivo', transfer: 'Transferencia / QR', card: 'Tarjeta' };
+const plans: Record<BillingPlan, string> = {
+  monthly: 'Plan mensual',
+  annual: 'Plan anual',
+  one_time: 'Pago único',
+};
+/** Cómo se lee el importe de cada plan junto a la cifra. */
+const planPeriods: Record<BillingPlan, string> = {
+  monthly: 'al mes',
+  annual: 'al año',
+  one_time: 'una sola vez',
+};
+const longDate = (value: number | string) =>
+  new Date(typeof value === 'number' ? value : value + 'T12:00:00').toLocaleDateString('es-BO', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+/** Enlace de WhatsApp con el recordatorio ya escrito, o null si ese número no abre chat. */
+function reminderLink(phone: string, gymName: string, dueOn: string | null, balanceCents: number) {
+  const digits = whatsappDigits(phone);
+  if (!digits) return null;
+  const text =
+    `Hola ${gymName}, te escribimos de GymPASS. ` +
+    (balanceCents > 0
+      ? `Tienes un saldo pendiente de ${money(balanceCents)}`
+      : 'Tu cuenta está al día') +
+    (dueOn ? ` y tu próximo cobro vence el ${longDate(dueOn)}.` : '.');
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}
 function cents(value: FormDataEntryValue | null) {
   const normalized = String(value ?? '').replace(',', '.');
   if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) throw Error('Introduce un importe válido con hasta dos decimales.');
@@ -71,6 +108,7 @@ export default function PlatformBilling({
   const [configure, setConfigure] = useState(false);
   const [payment, setPayment] = useState<BillingCharge | null>(null);
   const [voiding, setVoiding] = useState<BillingPayment | null>(null);
+  const [contact, setContact] = useState(false);
   const path = 'platform/gyms/' + encodeURIComponent(gymId) + '/billing';
   const refresh = useCallback(async () => {
     try {
@@ -103,6 +141,7 @@ export default function PlatformBilling({
     ) : (
       <Skeleton rows={3} label="Consultando mensualidades" />
     );
+  const reminder = reminderLink(account.gym.contact_phone, gymName, account.next_due_on, account.balance_cents);
   return (
     <div className="platform-billing">
       <div className="platform-billing-heading">
@@ -117,8 +156,13 @@ export default function PlatformBilling({
             Actualizar cuenta
           </button>
           <button className="btn secondary" onClick={() => setConfigure(true)}>
-            {account.config ? 'Editar cuota' : 'Configurar cuota'}
+            {account.config ? 'Editar plan' : 'Configurar plan'}
           </button>
+          {account.gym.editable && (
+            <button className="btn secondary" onClick={() => setContact(true)}>
+              Editar contacto
+            </button>
+          )}
         </div>
       </div>
       <p className="helper">
@@ -126,12 +170,41 @@ export default function PlatformBilling({
       </p>
       {account.config ? (
         <p>
-          Cuota: {money(account.config.monthly_fee_cents)} al mes · Inicio: {account.config.start_month} · Vence el día{' '}
+          <strong>{plans[account.config.plan]}</strong>: {money(account.config.monthly_fee_cents)}{' '}
+          {planPeriods[account.config.plan]} · Inicio: {account.config.start_month} · Vence el día{' '}
           {account.config.due_day}.
         </p>
       ) : (
-        <p className="platform-notice">Sin configurar. Indica la cuota acordada para generar cargos.</p>
+        <p className="platform-notice">Sin configurar. Elige el plan acordado para generar cargos.</p>
       )}
+      <p>
+        Cuenta creada el <strong>{longDate(account.gym.created_at)}</strong>.{' '}
+        {account.next_due_on ? (
+          <>
+            Próximo cobro: <strong>{longDate(account.next_due_on)}</strong>.
+          </>
+        ) : account.config?.plan === 'one_time' ? (
+          'Pago único cubierto: no se renueva ni vuelve a vencer.'
+        ) : (
+          'Sin próximo cobro mientras no haya plan configurado.'
+        )}
+      </p>
+      <p>
+        Contacto de cobros: <strong>{account.gym.contact_name || 'sin nombre'}</strong> ·{' '}
+        {account.gym.contact_phone ? (
+          <strong>{account.gym.contact_phone}</strong>
+        ) : (
+          'sin teléfono para recordarle'
+        )}
+        {reminder && (
+          <>
+            {' '}
+            <a className="btn small whatsapp" href={reminder} target="_blank" rel="noreferrer">
+              Recordar por WhatsApp
+            </a>
+          </>
+        )}
+      </p>
       {notice && (
         <p role="status" className="platform-notice">
           {notice}
@@ -215,22 +288,30 @@ export default function PlatformBilling({
         </div>
       )}
       {configure && (
-        <Modal title="Configurar mensualidad" onClose={() => setConfigure(false)}>
+        <Modal title="Configurar plan" onClose={() => setConfigure(false)}>
           <Form
-            label="Guardar cuota"
+            label="Guardar plan"
             onCancel={() => setConfigure(false)}
             onSubmit={async (form) => {
               const next = await api<BillingAccount>(path, 'PATCH', {
                 monthly_fee_cents: cents(form.get('fee')),
                 start_month: form.get('start_month'),
                 due_day: Number(form.get('due_day')),
+                plan: form.get('plan'),
               });
               setAccount(next);
               setConfigure(false);
-              setNotice('Cuota guardada. Los cargos existentes conservan su importe.');
+              setNotice('Plan guardado. Los cargos existentes conservan su importe.');
             }}
           >
-            <Field label="Cuota mensual (BOB)">
+            <Field label="Plan que maneja" hint="El pago único genera un solo cargo y no se renueva.">
+              <select name="plan" defaultValue={account.config?.plan ?? 'monthly'}>
+                <option value="monthly">Plan mensual</option>
+                <option value="annual">Plan anual</option>
+                <option value="one_time">Pago único</option>
+              </select>
+            </Field>
+            <Field label="Importe del plan (BOB)">
               <input
                 name="fee"
                 inputMode="decimal"
@@ -259,8 +340,9 @@ export default function PlatformBilling({
               />
             </Field>
             <p className="helper">
-              El primer mes se cobra completo. Suspender o archivar conserva el cargo del mes actual y detiene los
-              siguientes.
+              El primer período se cobra completo. El plan mensual genera un cargo cada mes, el anual uno por
+              aniversario del mes de inicio y el pago único solo el del mes de inicio. Suspender o archivar conserva
+              el cargo del período actual y detiene los siguientes.
             </p>
           </Form>
         </Modal>
@@ -280,6 +362,40 @@ export default function PlatformBilling({
             await refresh();
           }}
         />
+      )}
+      {contact && (
+        <Modal title="Contacto de cobros" onClose={() => setContact(false)}>
+          <p>
+            Con estos datos se le recuerda el pago a {gymName}. El teléfono es el mismo de la ficha del gimnasio.
+          </p>
+          <Form
+            label="Guardar contacto"
+            onCancel={() => setContact(false)}
+            onSubmit={async (form) => {
+              await api('platform/gyms/' + encodeURIComponent(gymId), 'PATCH', {
+                contact_name: form.get('contact_name'),
+                contact_email: form.get('contact_email'),
+                contact_phone: form.get('contact_phone'),
+              });
+              setContact(false);
+              setNotice('Contacto guardado.');
+              await refresh();
+            }}
+          >
+            <Field label="Nombre de contacto">
+              <input name="contact_name" maxLength={120} defaultValue={account.gym.contact_name} />
+            </Field>
+            <Field label="Correo de contacto">
+              <input name="contact_email" type="email" maxLength={254} defaultValue={account.gym.contact_email} />
+            </Field>
+            <PhoneField
+              label="Teléfono de contacto"
+              name="contact_phone"
+              defaultValue={account.gym.contact_phone}
+              hint="Elige el país y escribe el número sin el código. Con él se abre el recordatorio por WhatsApp."
+            />
+          </Form>
+        </Modal>
       )}
       {voiding && (
         <Modal title="Anular pago" onClose={() => setVoiding(null)}>
@@ -462,6 +578,10 @@ type Summary = {
     name: string;
     archived: boolean;
     configured: boolean;
+    plan: BillingPlan | null;
+    created_at: number;
+    contact_phone: string;
+    next_due_on: string | null;
     amount_cents: number;
     paid_cents: number;
     balance_cents: number;
@@ -537,6 +657,10 @@ export function PlatformBillingSummary({ onOpen }: { onOpen: (gym: { id: string;
                 <thead>
                   <tr>
                     <th>Gimnasio</th>
+                    <th>Plan</th>
+                    <th>Alta de la cuenta</th>
+                    <th>Próximo cobro</th>
+                    <th>Teléfono</th>
                     <th>Cargo del mes</th>
                     <th>Pagado</th>
                     <th>Saldo del mes</th>
@@ -552,6 +676,36 @@ export function PlatformBillingSummary({ onOpen }: { onOpen: (gym: { id: string;
                         {row.name}
                         {row.archived ? ' (archivado)' : ''}
                       </th>
+                      <td>{row.plan ? plans[row.plan] : 'Sin plan'}</td>
+                      <td>{longDate(row.created_at)}</td>
+                      <td>
+                        {row.next_due_on
+                          ? longDate(row.next_due_on)
+                          : row.plan === 'one_time'
+                            ? 'Pago único cubierto'
+                            : '—'}
+                      </td>
+                      <td>
+                        {row.contact_phone ? (
+                          (() => {
+                            const link = reminderLink(
+                              row.contact_phone,
+                              row.name,
+                              row.next_due_on,
+                              row.total_balance_cents,
+                            );
+                            return link ? (
+                              <a className="btn small whatsapp" href={link} target="_blank" rel="noreferrer">
+                                {row.contact_phone}
+                              </a>
+                            ) : (
+                              row.contact_phone
+                            );
+                          })()
+                        ) : (
+                          'Sin teléfono'
+                        )}
+                      </td>
                       <td>{money(row.amount_cents)}</td>
                       <td>{money(row.paid_cents)}</td>
                       <td>{money(row.balance_cents)}</td>

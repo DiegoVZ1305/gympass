@@ -20,6 +20,8 @@ export type Gym = {
   name: string;
   slug: string;
   status: 'provisioning' | 'active' | 'suspended';
+  /** Cuándo se dio de alta la cuenta: de aquí sale el recordatorio de cobro de cada gimnasio. */
+  created_at: number;
   archived: boolean;
   archived_at: number | null;
   /** Baja lógica: el gimnasio desaparece del panel y nadie puede operarlo, pero sus datos siguen. */
@@ -127,6 +129,7 @@ function publicGym(row: Row): Gym {
     name: row.name,
     slug: row.slug,
     status: row.status,
+    created_at: row.created_at,
     archived: row.archived_at !== null,
     archived_at: row.archived_at,
     deleted: row.deleted_at !== null,

@@ -4,7 +4,14 @@ import { ApiError } from '../lib/service.ts';
 import type { PlatformStore, PlatformUser } from './platform-store.ts';
 
 type Row = Record<string, any>;
-export type BillingConfig = { monthly_fee_cents: number; start_month: string; due_day: number };
+/** Plan acordado con el gimnasio: mensual, anual o un único pago que no se renueva. */
+export type BillingPlan = 'monthly' | 'annual' | 'one_time';
+export type BillingConfig = {
+  monthly_fee_cents: number;
+  start_month: string;
+  due_day: number;
+  plan: BillingPlan;
+};
 export type BillingPaymentInput = {
   request_id: string;
   charge_id: string;
@@ -30,14 +37,26 @@ export type BillingPayment = BillingPaymentInput & {
   void_reason: string | null;
   actor_name: string;
 };
+/** Datos del gimnasio que hacen falta para cobrarle y para recordarle el cobro. */
+export type BillingGym = {
+  name: string;
+  created_at: number;
+  contact_name: string;
+  contact_email: string;
+  contact_phone: string;
+  /** Un gimnasio dado de baja conserva su cuenta, pero no admite cambios de contacto. */
+  editable: boolean;
+};
 export type BillingAccount = {
   currency: 'BOB';
   config: BillingConfig | null;
+  gym: BillingGym;
+  /** Próximo vencimiento a cobrar. Nulo en el pago único ya cubierto: no se renueva. */
+  next_due_on: string | null;
   charges: BillingCharge[];
   payments: BillingPayment[];
   balance_cents: number;
 };
-
 const dateFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/La_Paz',
   year: 'numeric',
@@ -57,6 +76,17 @@ function money(value: unknown): number {
     throw new ApiError(400, 'El importe debe ser positivo y estar expresado en centavos enteros.');
   return Number(value);
 }
+function plan(value: unknown): BillingPlan {
+  if (value !== 'monthly' && value !== 'annual' && value !== 'one_time')
+    throw new ApiError(400, 'Plan inválido; elige plan mensual, plan anual o pago único.');
+  return value;
+}
+/** Desplaza un mes YYYY-MM tantos meses como pida el plan. */
+function shiftMonth(value: string, count: number): string {
+  const [year, mon] = value.split('-').map(Number);
+  const index = year * 12 + (mon - 1) + count;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+}
 function text(value: unknown, label: string, max: number, min = 1): string {
   if (typeof value !== 'string' || value.trim().length < min || value.trim().length > max)
     throw new ApiError(400, `${label} inválido.`);
@@ -64,13 +94,16 @@ function text(value: unknown, label: string, max: number, min = 1): string {
 }
 
 export function initializeBilling(raw: DatabaseSync) {
-  raw.exec(`CREATE TABLE IF NOT EXISTS platform_billing_config(gym_id TEXT PRIMARY KEY REFERENCES gyms(id),monthly_fee_cents INTEGER NOT NULL CHECK(monthly_fee_cents>0),start_month TEXT NOT NULL,due_day INTEGER NOT NULL CHECK(due_day BETWEEN 1 AND 28));
+  raw.exec(`CREATE TABLE IF NOT EXISTS platform_billing_config(gym_id TEXT PRIMARY KEY REFERENCES gyms(id),monthly_fee_cents INTEGER NOT NULL CHECK(monthly_fee_cents>0),start_month TEXT NOT NULL,due_day INTEGER NOT NULL CHECK(due_day BETWEEN 1 AND 28),plan TEXT NOT NULL DEFAULT 'monthly' CHECK(plan IN ('monthly','annual','one_time')));
     CREATE TABLE IF NOT EXISTS platform_billing_intervals(id TEXT PRIMARY KEY,gym_id TEXT NOT NULL REFERENCES gyms(id),start_month TEXT NOT NULL,end_month TEXT);
     CREATE INDEX IF NOT EXISTS platform_billing_intervals_gym ON platform_billing_intervals(gym_id);
     CREATE UNIQUE INDEX IF NOT EXISTS platform_billing_intervals_open ON platform_billing_intervals(gym_id) WHERE end_month IS NULL;
     CREATE TABLE IF NOT EXISTS platform_billing_charges(id TEXT PRIMARY KEY,gym_id TEXT NOT NULL REFERENCES gyms(id),month TEXT NOT NULL,amount_cents INTEGER NOT NULL CHECK(amount_cents>0),due_on TEXT NOT NULL,created_at INTEGER NOT NULL,UNIQUE(gym_id,month));
     CREATE TABLE IF NOT EXISTS platform_billing_payments(id TEXT PRIMARY KEY,gym_id TEXT NOT NULL REFERENCES gyms(id),charge_id TEXT NOT NULL REFERENCES platform_billing_charges(id),request_id TEXT NOT NULL,payload TEXT NOT NULL,amount_cents INTEGER NOT NULL CHECK(amount_cents>0),paid_on TEXT NOT NULL,method TEXT NOT NULL CHECK(method IN ('cash','transfer','card')),reference TEXT NOT NULL,created_by TEXT NOT NULL REFERENCES platform_users(id),created_at INTEGER NOT NULL,voided_at INTEGER,voided_by TEXT REFERENCES platform_users(id),void_reason TEXT,UNIQUE(gym_id,request_id));
     CREATE INDEX IF NOT EXISTS platform_billing_payments_charge ON platform_billing_payments(charge_id);`);
+  // Las cuentas creadas antes de los planes seguían cobrando mes a mes: ese es su plan.
+  if (!(raw.prepare('PRAGMA table_info(platform_billing_config)').all() as Row[]).some((c) => c.name === 'plan'))
+    raw.exec("ALTER TABLE platform_billing_config ADD COLUMN plan TEXT NOT NULL DEFAULT 'monthly'");
   // The first interval covers the configured start; later resumptions begin in their actual month.
   raw
     .prepare(
@@ -132,8 +165,20 @@ export class PlatformBilling {
   }
   private config(gymId: string) {
     return this.raw
-      .prepare('SELECT monthly_fee_cents,start_month,due_day FROM platform_billing_config WHERE gym_id=?')
+      .prepare('SELECT monthly_fee_cents,start_month,due_day,plan FROM platform_billing_config WHERE gym_id=?')
       .get(gymId) as BillingConfig | undefined;
+  }
+
+  /**
+   * Meses que cobra el plan hasta el mes dado: todos en el mensual, uno por aniversario en el
+   * anual y solo el de inicio en el pago unico.
+   */
+  private periods(config: BillingConfig, until: string): string[] {
+    if (config.plan === 'one_time') return config.start_month <= until ? [config.start_month] : [];
+    const step = config.plan === 'annual' ? 12 : 1;
+    const months: string[] = [];
+    for (let cursor = config.start_month; cursor <= until; cursor = shiftMonth(cursor, step)) months.push(cursor);
+    return months;
   }
 
   private generate(gymId: string) {
@@ -142,25 +187,43 @@ export class PlatformBilling {
     const intervals = this.raw
       .prepare('SELECT start_month,end_month FROM platform_billing_intervals WHERE gym_id=?')
       .all(gymId) as Row[];
-    const current = today().slice(0, 7);
-    for (let cursor = config.start_month; cursor <= current;) {
-      if (intervals.some((i) => cursor >= i.start_month && (!i.end_month || cursor <= i.end_month))) {
-        this.raw
-          .prepare(
-            'INSERT OR IGNORE INTO platform_billing_charges(id,gym_id,month,amount_cents,due_on,created_at) VALUES(?,?,?,?,?,?)',
-          )
-          .run(
-            randomUUID(),
-            gymId,
-            cursor,
-            config.monthly_fee_cents,
-            cursor + '-' + String(config.due_day).padStart(2, '0'),
-            Date.now(),
-          );
-      }
-      const [year, mon] = cursor.split('-').map(Number);
-      cursor = mon === 12 ? `${year + 1}-01` : `${year}-${String(mon + 1).padStart(2, '0')}`;
+    for (const period of this.periods(config, today().slice(0, 7))) {
+      // El pago unico es lo acordado al abrir la cuenta: se cobra aunque el servicio arrancara
+      // mas tarde. Las cuotas que se renuevan solo cubren periodos con servicio activo.
+      if (
+        config.plan !== 'one_time' &&
+        !intervals.some((i) => period >= i.start_month && (!i.end_month || period <= i.end_month))
+      )
+        continue;
+      this.raw
+        .prepare(
+          'INSERT OR IGNORE INTO platform_billing_charges(id,gym_id,month,amount_cents,due_on,created_at) VALUES(?,?,?,?,?,?)',
+        )
+        .run(
+          randomUUID(),
+          gymId,
+          period,
+          config.monthly_fee_cents,
+          period + '-' + String(config.due_day).padStart(2, '0'),
+          Date.now(),
+        );
     }
+  }
+
+  /**
+   * Cuando toca cobrar: el vencimiento mas antiguo sin saldar y, si no debe nada, el del
+   * siguiente periodo. Un pago unico saldado no vuelve a vencer.
+   */
+  private nextDue(config: BillingConfig | undefined, charges: BillingCharge[]): string | null {
+    if (!config) return null;
+    const pending = [...charges].reverse().find((charge) => charge.balance_cents > 0);
+    if (pending) return pending.due_on;
+    if (config.plan === 'one_time') return null;
+    const periods = this.periods(config, today().slice(0, 7));
+    const next = periods.length
+      ? shiftMonth(periods[periods.length - 1], config.plan === 'annual' ? 12 : 1)
+      : config.start_month;
+    return next + '-' + String(config.due_day).padStart(2, '0');
   }
 
   account(user: PlatformUser, gymId: string): BillingAccount {
@@ -189,9 +252,20 @@ export class PlatformBilling {
         'SELECT p.id,p.request_id,p.charge_id,p.amount_cents,p.paid_on,p.method,p.reference,p.created_by,p.created_at,p.voided_at,p.void_reason,u.name AS actor_name FROM platform_billing_payments p JOIN platform_users u ON u.id=p.created_by WHERE p.gym_id=? ORDER BY p.created_at DESC,p.id',
       )
       .all(gymId) as BillingPayment[];
+    const config = this.config(gymId);
+    const gym = this.store.getGym(gymId)!;
     return {
       currency: 'BOB',
-      config: this.config(gymId) ?? null,
+      config: config ?? null,
+      gym: {
+        name: gym.name,
+        created_at: gym.created_at,
+        contact_name: gym.contact_name,
+        contact_email: gym.contact_email,
+        contact_phone: gym.contact_phone,
+        editable: !gym.deleted,
+      },
+      next_due_on: this.nextDue(config, charges),
       charges,
       payments,
       balance_cents: charges.reduce((sum, c) => sum + c.balance_cents, 0),
@@ -201,16 +275,17 @@ export class PlatformBilling {
   configure(user: PlatformUser, gymId: string, input: BillingConfig) {
     this.authorize(user, gymId);
     const amount = money(input.monthly_fee_cents),
-      start = month(input.start_month);
+      start = month(input.start_month),
+      chosen = plan(input.plan);
     if (!Number.isInteger(input.due_day) || input.due_day < 1 || input.due_day > 28)
       throw new ApiError(400, 'El vencimiento debe ser un día entre 1 y 28.');
     return this.transaction(() => {
       this.generate(gymId);
       this.raw
         .prepare(
-          'INSERT INTO platform_billing_config(gym_id,monthly_fee_cents,start_month,due_day) VALUES(?,?,?,?) ON CONFLICT(gym_id) DO UPDATE SET monthly_fee_cents=excluded.monthly_fee_cents,start_month=excluded.start_month,due_day=excluded.due_day',
+          'INSERT INTO platform_billing_config(gym_id,monthly_fee_cents,start_month,due_day,plan) VALUES(?,?,?,?,?) ON CONFLICT(gym_id) DO UPDATE SET monthly_fee_cents=excluded.monthly_fee_cents,start_month=excluded.start_month,due_day=excluded.due_day,plan=excluded.plan',
         )
-        .run(gymId, amount, start, input.due_day);
+        .run(gymId, amount, start, input.due_day, chosen);
       this.generate(gymId);
       this.store.audit(user.id, 'billing.configured', gymId);
       return this.readAccount(gymId);
@@ -295,7 +370,8 @@ export class PlatformBilling {
     this.authorize(user);
     const selected = month(selectedMonth);
     return this.transaction(() => {
-      const gyms = this.store.listAllGyms();
+      // Un gimnasio dado de baja conserva su cuenta, pero ya no se le cobra: sale del resumen.
+      const gyms = this.store.listAllGyms().filter((gym) => !gym.deleted);
       const rows = gyms.map((gym) => {
         this.generate(gym.id);
         const account = this.readAccount(gym.id),
@@ -305,6 +381,10 @@ export class PlatformBilling {
           name: gym.name,
           archived: gym.archived,
           configured: Boolean(account.config),
+          plan: account.config?.plan ?? null,
+          created_at: gym.created_at,
+          contact_phone: gym.contact_phone,
+          next_due_on: account.next_due_on,
           amount_cents: charge?.amount_cents ?? 0,
           paid_cents: charge?.paid_cents ?? 0,
           balance_cents: charge?.balance_cents ?? 0,

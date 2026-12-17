@@ -369,6 +369,7 @@ export function createPlatformApi(
                 monthly_fee_cents: input.monthly_fee_cents,
                 start_month: input.start_month,
                 due_day: input.due_day,
+                plan: input.plan,
               }),
             );
           else if (method === 'POST' && resource === 'payments' && !paymentId)
