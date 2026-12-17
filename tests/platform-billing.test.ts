@@ -271,3 +271,55 @@ test('the summary reports plan, alta, phone and next charge of every gym', async
   assert.equal(row.created_at, store.getGym(gym.id)?.created_at);
   assert.equal(row.next_due_on, '2026-03-28');
 });
+
+test('cada pago lleva un comprobante correlativo por año', async (t) => {
+  const { store, owner, gym } = await fixture(t);
+  const other = store.createGym(owner, { name: 'Otro', slug: 'otro' });
+  store.markGymProvisioned(other.id);
+  // Sin administrador activo un gimnasio no se activa, y sin activarse no genera cargos.
+  await store.createMember(owner, other.id, {
+    name: 'Luis',
+    email: 'luis@test.com',
+    password: '123456',
+    role: 'admin',
+  });
+  store.updateGym(owner, other.id, { status: 'active' });
+  t.mock.method(Date, 'now', () => Date.parse('2026-03-15T15:00:00Z'));
+  for (const target of [gym, other])
+    store.billing.configure(owner, target.id, {
+      monthly_fee_cents: 10000,
+      start_month: '2026-03',
+      due_day: 28,
+      plan: 'monthly',
+    });
+  const pay = (target: { id: string }, request: string, paidOn: string) =>
+    store.billing.pay(owner, target.id, {
+      request_id: request,
+      charge_id: store.billing.account(owner, target.id).charges[0].id,
+      amount_cents: 1000,
+      paid_on: paidOn,
+      method: 'cash',
+    });
+  assert.equal(pay(gym, 'uno', '2026-03-10').receipt, '2026-0001');
+  // El correlativo es de toda la plataforma, no de cada gimnasio.
+  assert.equal(pay(other, 'dos', '2026-03-11').receipt, '2026-0002');
+  assert.equal(pay(gym, 'tres', '2026-03-12').receipt, '2026-0003');
+  // Repetir la misma operación devuelve el pago de antes, con su mismo número.
+  assert.equal(
+    store.billing.pay(owner, gym.id, {
+      request_id: 'tres',
+      charge_id: store.billing.account(owner, gym.id).charges[0].id,
+      amount_cents: 1000,
+      paid_on: '2026-03-12',
+      method: 'cash',
+    }).receipt,
+    '2026-0003',
+  );
+  // El año nuevo empieza de uno.
+  t.mock.method(Date, 'now', () => Date.parse('2027-02-15T15:00:00Z'));
+  assert.equal(pay(gym, 'cuatro', '2027-01-05').receipt, '2027-0001');
+  // Anular conserva el número en el historial: el comprobante emitido no se reutiliza.
+  const voided = store.billing.account(owner, gym.id).payments.find((entry) => entry.receipt === '2027-0001')!;
+  store.billing.voidPayment(owner, gym.id, voided.id, 'Error de caja');
+  assert.equal(pay(gym, 'cinco', '2027-01-06').receipt, '2027-0002');
+});

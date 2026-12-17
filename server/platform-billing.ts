@@ -31,6 +31,8 @@ export type BillingCharge = {
 };
 export type BillingPayment = BillingPaymentInput & {
   id: string;
+  /** Número de comprobante, correlativo dentro del año: «2026-0007». */
+  receipt: string;
   created_by: string;
   created_at: number;
   voided_at: number | null;
@@ -101,6 +103,10 @@ export function initializeBilling(raw: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS platform_billing_charges(id TEXT PRIMARY KEY,gym_id TEXT NOT NULL REFERENCES gyms(id),month TEXT NOT NULL,amount_cents INTEGER NOT NULL CHECK(amount_cents>0),due_on TEXT NOT NULL,created_at INTEGER NOT NULL,UNIQUE(gym_id,month));
     CREATE TABLE IF NOT EXISTS platform_billing_payments(id TEXT PRIMARY KEY,gym_id TEXT NOT NULL REFERENCES gyms(id),charge_id TEXT NOT NULL REFERENCES platform_billing_charges(id),request_id TEXT NOT NULL,payload TEXT NOT NULL,amount_cents INTEGER NOT NULL CHECK(amount_cents>0),paid_on TEXT NOT NULL,method TEXT NOT NULL CHECK(method IN ('cash','transfer','card')),reference TEXT NOT NULL,created_by TEXT NOT NULL REFERENCES platform_users(id),created_at INTEGER NOT NULL,voided_at INTEGER,voided_by TEXT REFERENCES platform_users(id),void_reason TEXT,UNIQUE(gym_id,request_id));
     CREATE INDEX IF NOT EXISTS platform_billing_payments_charge ON platform_billing_payments(charge_id);`);
+  // Los pagos anteriores al comprobante numerado se quedan sin número: el correlativo empieza
+  // en el primero que se cobre desde ahora, y el histórico no se reescribe.
+  if (!(raw.prepare('PRAGMA table_info(platform_billing_payments)').all() as Row[]).some((c) => c.name === 'receipt'))
+    raw.exec("ALTER TABLE platform_billing_payments ADD COLUMN receipt TEXT NOT NULL DEFAULT ''");
   // Las cuentas creadas antes de los planes seguían cobrando mes a mes: ese es su plan.
   if (!(raw.prepare('PRAGMA table_info(platform_billing_config)').all() as Row[]).some((c) => c.name === 'plan'))
     raw.exec("ALTER TABLE platform_billing_config ADD COLUMN plan TEXT NOT NULL DEFAULT 'monthly'");
@@ -249,7 +255,7 @@ export class PlatformBilling {
     });
     const payments = this.raw
       .prepare(
-        'SELECT p.id,p.request_id,p.charge_id,p.amount_cents,p.paid_on,p.method,p.reference,p.created_by,p.created_at,p.voided_at,p.void_reason,u.name AS actor_name FROM platform_billing_payments p JOIN platform_users u ON u.id=p.created_by WHERE p.gym_id=? ORDER BY p.created_at DESC,p.id',
+        'SELECT p.id,p.receipt,p.request_id,p.charge_id,p.amount_cents,p.paid_on,p.method,p.reference,p.created_by,p.created_at,p.voided_at,p.void_reason,u.name AS actor_name FROM platform_billing_payments p JOIN platform_users u ON u.id=p.created_by WHERE p.gym_id=? ORDER BY p.created_at DESC,p.id',
       )
       .all(gymId) as BillingPayment[];
     const config = this.config(gymId);
@@ -326,9 +332,15 @@ export class PlatformBilling {
       if (normalized.amount_cents > charge.balance_cents)
         throw new ApiError(409, 'El importe supera el saldo del cargo.');
       const id = randomUUID();
+      // Correlativo por año sobre todos los gimnasios: es la numeración que pide la contabilidad.
+      const year = normalized.paid_on.slice(0, 4);
+      const last = this.raw
+        .prepare("SELECT receipt FROM platform_billing_payments WHERE receipt LIKE ? ORDER BY receipt DESC LIMIT 1")
+        .get(year + '-%') as Row | undefined;
+      const receipt = year + '-' + String(Number(String(last?.receipt ?? '').slice(5) || 0) + 1).padStart(4, '0');
       this.raw
         .prepare(
-          'INSERT INTO platform_billing_payments(id,gym_id,charge_id,request_id,payload,amount_cents,paid_on,method,reference,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+          'INSERT INTO platform_billing_payments(id,gym_id,charge_id,request_id,payload,amount_cents,paid_on,method,reference,created_by,created_at,receipt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
         )
         .run(
           id,
@@ -342,6 +354,7 @@ export class PlatformBilling {
           normalized.reference,
           user.id,
           Date.now(),
+          receipt,
         );
       this.store.audit(user.id, 'billing.payment_created', gymId, id);
       return this.readAccount(gymId).payments.find((p) => p.id === id)!;

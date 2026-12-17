@@ -103,6 +103,84 @@ function Figures({ items }: { items: [string, string][] }) {
   );
 }
 
+/** Una celda de CSV: comillas dobladas y el campo entero entrecomillado si lleva separadores. */
+function csvCell(value: string | number) {
+  const text = String(value ?? '');
+  return /[";\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+}
+/** Descarga un archivo hecho en el navegador, sin pasar por el servidor. */
+function downloadText(name: string, type: string, content: string) {
+  const url = URL.createObjectURL(new Blob(['\ufeff' + content], { type: type + ';charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+/**
+ * Imprime el comprobante en un marco aparte. Abrir una ventana la bloquea el navegador cuando
+ * no viene de un clic directo, y un modal se llevaría por delante el resto de la página.
+ */
+function printReceipt(html: string) {
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+  document.body.append(frame);
+  const target = frame.contentWindow;
+  if (!target) {
+    frame.remove();
+    throw Error('Este navegador no pudo preparar el comprobante.');
+  }
+  target.document.open();
+  target.document.write(html);
+  target.document.close();
+  const clean = () => setTimeout(() => frame.remove(), 1000);
+  target.addEventListener('afterprint', clean);
+  setTimeout(() => {
+    target.focus();
+    target.print();
+    // Si el navegador no avisa de que terminó, el marco se va igual.
+    setTimeout(clean, 60000);
+  }, 120);
+}
+function receiptHtml(entry: BillingPayment, gymName: string, month: string | undefined) {
+  const escape = (value: string) =>
+    value.replace(/[&<>]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[character] ?? character);
+  const rows: [string, string][] = [
+    ['Comprobante', entry.receipt || 'sin número'],
+    ['Gimnasio', gymName],
+    ['Concepto', 'Mensualidad GymPASS' + (month ? ' · ' + month : '')],
+    ['Fecha de pago', longDate(entry.paid_on)],
+    ['Método', methods[entry.method] ?? entry.method],
+    ...((entry.reference ? [['Referencia', entry.reference]] : []) as [string, string][]),
+    ['Recibido por', entry.actor_name],
+  ];
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Comprobante ${escape(
+    entry.receipt || '',
+  )}</title><style>
+    body{font:14px system-ui,'Segoe UI',sans-serif;color:#1b2733;margin:32px;}
+    h1{font-size:20px;margin:0 0 4px;}
+    .marca{color:#636b2f;font-weight:700;letter-spacing:.04em;}
+    table{border-collapse:collapse;margin:20px 0;width:100%;max-width:520px;}
+    th{text-align:left;padding:7px 12px 7px 0;color:#566473;font-weight:600;vertical-align:top;}
+    td{padding:7px 0;}
+    .total{margin:16px 0;font-size:26px;font-weight:700;}
+    footer{margin-top:28px;color:#566473;font-size:12px;max-width:520px;}
+  </style></head><body>
+    <p class="marca">GymPASS</p>
+    <h1>Comprobante de pago</h1>
+    <p class="total">${escape(money(entry.amount_cents))}</p>
+    <table><tbody>${rows
+      .map(([label, value]) => `<tr><th>${escape(label)}</th><td>${escape(value)}</td></tr>`)
+      .join('')}</tbody></table>
+    <footer>Documento generado por GymPASS el ${escape(
+      new Date().toLocaleString('es-BO'),
+    )}. Conserva este comprobante como respaldo del pago de la mensualidad del servicio.</footer>
+  </body></html>`;
+}
+
 function recoverPayment(storageKey: string): BillingPaymentInput | null {
   try {
     const stored = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
@@ -320,9 +398,23 @@ export default function PlatformBilling({
                   )}
                 </div>
                 {!entry.voided_at && (
-                  <button className="btn secondary" onClick={() => setVoiding(entry)}>
-                    Anular pago
-                  </button>
+                  <div className="platform-actions">
+                    <button
+                      className="btn secondary"
+                      onClick={() => {
+                        try {
+                          printReceipt(receiptHtml(entry, gymName, charge && monthName(charge.month)));
+                        } catch (cause) {
+                          setError((cause as Error).message);
+                        }
+                      }}
+                    >
+                      Comprobante{entry.receipt ? ' ' + entry.receipt : ''}
+                    </button>
+                    <button className="btn secondary" onClick={() => setVoiding(entry)}>
+                      Anular pago
+                    </button>
+                  </div>
                 )}
               </article>
             );
@@ -640,8 +732,41 @@ export function PlatformBillingSummary({ onOpen }: { onOpen: (gym: { id: string;
       cancelled = true;
     };
   }, [month, refreshKey]);
+  const [reminding, setReminding] = useState(false);
+  const [sent, setSent] = useState<string[]>([]);
   const rows = summary?.rows.filter((row) => row.name.toLocaleLowerCase().includes(filter.toLocaleLowerCase())) ?? [];
-  const debtors = rows.filter((row) => row.total_balance_cents > 0).length;
+  const owing = rows.filter((row) => row.total_balance_cents > 0);
+  const debtors = owing.length;
+  const exportCsv = () => {
+    if (!summary) return;
+    const head = [
+      'Gimnasio',
+      'Plan',
+      'Alta de la cuenta',
+      'Próximo cobro',
+      'Teléfono',
+      'Cargo del mes',
+      'Pagado',
+      'Saldo del mes',
+      'Estado',
+      'Deuda total',
+    ];
+    const body = rows.map((row) => [
+      row.name,
+      row.plan ? plans[row.plan] : 'Sin plan',
+      new Date(row.created_at).toLocaleDateString('es-BO'),
+      row.next_due_on ?? '',
+      row.contact_phone,
+      (row.amount_cents / 100).toFixed(2),
+      (row.paid_cents / 100).toFixed(2),
+      (row.balance_cents / 100).toFixed(2),
+      row.configured ? (states[row.status] ?? row.status) : 'Sin plan',
+      (row.total_balance_cents / 100).toFixed(2),
+    ]);
+    // Punto y coma y coma decimal: es lo que abre Excel en español sin pedir nada.
+    const csv = [head, ...body].map((line) => line.map(csvCell).join(';')).join('\r\n');
+    downloadText(`mensualidades-${summary.month}.csv`, 'text/csv', csv.replace(/(\d)\.(\d{2})(?=;|$)/gm, '$1,$2'));
+  };
   return (
     <section className="panel platform-billing-summary" aria-label="Resumen de mensualidades">
       <header className="billing-head">
@@ -649,9 +774,17 @@ export function PlatformBillingSummary({ onOpen }: { onOpen: (gym: { id: string;
           <h2>Mensualidades de GymPASS</h2>
           <p className="helper">Lo que cada gimnasio paga por usar GymPASS, su plan y cuándo toca cobrarle.</p>
         </div>
-        <button className="btn secondary" onClick={() => setRefreshKey((value) => value + 1)}>
-          Actualizar
-        </button>
+        <div className="platform-actions">
+          <button className="btn secondary" onClick={() => setRefreshKey((value) => value + 1)}>
+            Actualizar
+          </button>
+          <button className="btn secondary" disabled={!summary} onClick={exportCsv}>
+            Exportar CSV
+          </button>
+          <button className="btn secondary" disabled={!debtors} onClick={() => setReminding(true)}>
+            Recordar a los que deben{debtors ? ' (' + debtors + ')' : ''}
+          </button>
+        </div>
       </header>
       <div className="platform-billing-filters">
         <Field label="Mes">
@@ -751,6 +884,46 @@ export function PlatformBillingSummary({ onOpen }: { onOpen: (gym: { id: string;
             </ul>
           )}
         </>
+      )}
+      {reminding && (
+        <Modal title="Recordar a los que deben" onClose={() => setReminding(false)}>
+          <p>
+            {owing.length} {owing.length === 1 ? 'gimnasio debe' : 'gimnasios deben'} algo. El navegador no deja abrir
+            tantos chats de golpe, así que van de uno en uno: cada botón abre su conversación con el mensaje escrito.
+          </p>
+          <ul className="billing-reminder-list">
+            {owing.map((row) => {
+              const link = reminderLink(row.contact_phone, row.name, row.next_due_on, row.total_balance_cents);
+              return (
+                <li key={row.gym_id}>
+                  <div>
+                    <strong>{row.name}</strong>
+                    <p>
+                      Debe {money(row.total_balance_cents)} ·{' '}
+                      {row.contact_phone || 'sin teléfono para recordarle'}
+                    </p>
+                  </div>
+                  {link ? (
+                    <a
+                      className={'btn ' + (sent.includes(row.gym_id) ? 'secondary' : 'whatsapp')}
+                      href={link}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => setSent((current) => [...new Set([...current, row.gym_id])])}
+                    >
+                      {sent.includes(row.gym_id) ? 'Abierto' : 'Recordar'}
+                    </a>
+                  ) : (
+                    <span className="helper">Sin WhatsApp</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="helper">
+            «Abierto» solo dice que se abrió el chat desde aquí; el mensaje lo envías tú en WhatsApp.
+          </p>
+        </Modal>
       )}
     </section>
   );

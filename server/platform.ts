@@ -879,8 +879,13 @@ export async function startPlatform(options: Options) {
     store,
     tenants,
     url,
-    /** Fuerza una vuelta de mantenimiento y espera a que termine. La usan las pruebas. */
+    /**
+     * Fuerza una vuelta entera de mantenimiento y espera a que termine. La usan las pruebas:
+     * si hubiera una vuelta en marcha, primero la deja acabar, porque esa pudo empezar antes
+     * de lo que se quiere comprobar.
+     */
     async maintain() {
+      await maintenanceWork;
       maintain();
       await maintenanceWork;
     },
