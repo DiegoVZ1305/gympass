@@ -215,13 +215,13 @@ export default function PlatformActivity({ gyms }: { gyms: Gym[] }) {
                 const detail = activityDetail(entry);
                 return (
                   <tr key={entry.id}>
-                    <td>{entry.actor_name || entry.actor_email || entry.actor || '—'}</td>
-                    <td>
+                    <td data-label="Usuario">{entry.actor_name || entry.actor_email || entry.actor || '—'}</td>
+                    <td data-label="Qué pasó">
                       {platformActionLabel(entry.action)}
                       {detail && <small className="activity-detail">{detail}</small>}
                     </td>
-                    <td>{gymName(entry.gym_id)}</td>
-                    <td>{new Date(entry.created_at).toLocaleString('es-BO')}</td>
+                    <td data-label="Gimnasio">{gymName(entry.gym_id)}</td>
+                    <td data-label="Fecha">{new Date(entry.created_at).toLocaleString('es-BO')}</td>
                   </tr>
                 );
               })}

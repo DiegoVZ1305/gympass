@@ -157,12 +157,12 @@ export default function PlatformBackups({
               <tbody>
                 {data.copies.map((copy) => (
                   <tr key={copy.id}>
-                    <td>
+                    <td data-label="Fecha">
                       {new Date(copy.created_at).toLocaleString()}
                       {!global && <small>{copy.id}</small>}
                     </td>
-                    <td>{size(copy.bytes)}</td>
-                    {!global && <td>{copy.version}</td>}
+                    <td data-label="Tamaño">{size(copy.bytes)}</td>
+                    {!global && <td data-label="Versión">{copy.version}</td>}
                     <td>
                       <div className="platform-actions">
                         <button

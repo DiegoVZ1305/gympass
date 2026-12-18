@@ -199,14 +199,14 @@ export default function PlatformGymBackups({ gyms }: { gyms: Gym[] }) {
                   <tbody>
                     {rows.map((row) => (
                       <tr key={row.gym.id + '/' + row.id}>
-                        <td>
+                        <td data-label="Fecha">
                           {new Date(row.created_at).toLocaleString('es-BO')}
                           <small className="activity-detail">{row.id}</small>
                         </td>
-                        <td>{row.gym.name}</td>
-                        <td>{kinds[row.kind] ?? row.kind}</td>
-                        <td>{size(row.bytes)}</td>
-                        <td>{row.version}</td>
+                        <td data-label="Gimnasio">{row.gym.name}</td>
+                        <td data-label="Tipo">{kinds[row.kind] ?? row.kind}</td>
+                        <td data-label="Tamaño">{size(row.bytes)}</td>
+                        <td data-label="Versión">{row.version}</td>
                         <td>
                           <div className="platform-actions">
                             <button

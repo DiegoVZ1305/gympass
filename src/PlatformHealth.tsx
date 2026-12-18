@@ -246,8 +246,8 @@ export default function PlatformHealth() {
               <tbody>
                 {health.databases.map((database) => (
                   <tr key={database.id}>
-                    <td>{database.name}</td>
-                    <td>{size(database.bytes)}</td>
+                    <td data-label="Gimnasio">{database.name}</td>
+                    <td data-label="Tamaño">{size(database.bytes)}</td>
                   </tr>
                 ))}
               </tbody>

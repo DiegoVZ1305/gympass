@@ -153,14 +153,14 @@ export default function PlatformInstallers() {
                 const actual = publicados.get(installer.platform)?.name === installer.name;
                 return (
                   <tr key={installer.name}>
-                    <td>
+                    <td data-label="Archivo">
                       {installer.name}
                       {actual && <span className="installer-actual">En la página</span>}
                     </td>
-                    <td>{sistemas[installer.platform].label}</td>
-                    <td>{installer.version}</td>
-                    <td>{megabytes(installer.bytes)}</td>
-                    <td>{new Date(installer.modified).toLocaleDateString()}</td>
+                    <td data-label="Sistema">{sistemas[installer.platform].label}</td>
+                    <td data-label="Versión">{installer.version}</td>
+                    <td data-label="Tamaño">{megabytes(installer.bytes)}</td>
+                    <td data-label="Subido">{new Date(installer.modified).toLocaleDateString()}</td>
                     <td>
                       <button
                         className="btn secondary"

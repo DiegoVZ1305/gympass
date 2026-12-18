@@ -155,6 +155,8 @@ export default function Platform() {
   const [totpStep, setTotpStep] = useState<{ challenge: string; name: string; remember: boolean } | null>(null);
   const [forgot, setForgot] = useState(false);
   const [scope, setScope] = useState<'active' | 'archived' | 'deleted'>('active');
+  /** En el teléfono las secciones viven detrás de un botón: trece pestañas se comían la pantalla. */
+  const [navOpen, setNavOpen] = useState(false);
   const [busyGym, setBusyGym] = useState('');
   // La lista de gimnasios sigue siendo la portada: es a lo que se entra a trabajar. El resumen
   // queda primero en la barra, a un clic, y no cuesta una lectura de todas las bases al entrar.
@@ -686,7 +688,22 @@ export default function Platform() {
       </header>
       <div className="console-body">
         {superadmin && (
-          <nav className="console-nav" aria-label="Secciones de la plataforma">
+          <>
+          <button
+            type="button"
+            className="console-nav-toggle"
+            aria-expanded={navOpen}
+            aria-controls="console-nav"
+            onClick={() => setNavOpen((open) => !open)}
+          >
+            <Group size={18} aria-hidden="true" />
+            <span>Secciones · {seccion.label}</span>
+          </button>
+          <nav
+            className={'console-nav' + (navOpen ? ' abierta' : '')}
+            id="console-nav"
+            aria-label="Secciones de la plataforma"
+          >
             {sections.map(({ id, group, label, icon: Icon }, index) => (
               <Fragment key={id}>
                 {/* El titulo del grupo solo encabeza la primera seccion que lo estrena. */}
@@ -695,7 +712,10 @@ export default function Platform() {
                   type="button"
                   className={'console-nav-item' + (section === id ? ' activa' : '')}
                   aria-current={section === id ? 'page' : undefined}
-                  onClick={() => openSection(id)}
+                  onClick={() => {
+                    setNavOpen(false);
+                    openSection(id);
+                  }}
                 >
                   <Icon size={18} aria-hidden="true" />
                   <span>{label}</span>
@@ -703,6 +723,7 @@ export default function Platform() {
               </Fragment>
             ))}
           </nav>
+          </>
         )}
       <main className="platform-main" id="main-content">
         <header className="platform-heading">

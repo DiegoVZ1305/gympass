@@ -173,22 +173,22 @@ export default function PlatformSessions() {
                 const Icon = kind.icon;
                 return (
                   <tr key={session.id}>
-                    <td>
+                    <td data-label="Cuenta">
                       <strong>{session.user_name}</strong>
                       {session.global_role === 'superadmin' && <span className="account-chip superadmin">Central</span>}
                       <br />
                       <span className="helper">{session.user_email}</span>
                     </td>
-                    <td title={kind.hint}>
+                    <td data-label="Tipo" title={kind.hint}>
                       <span className="session-kind">
                         <Icon size={16} aria-hidden="true" /> {kind.label}
                       </span>
                       {session.support_reason && <br />}
                       {session.support_reason && <span className="helper">{session.support_reason}</span>}
                     </td>
-                    <td>{session.gym_name || <span className="helper">Panel central</span>}</td>
-                    <td>{session.created_at ? relative(session.created_at) : <span className="helper">No registrado</span>}</td>
-                    <td>{new Date(session.expires_at).toLocaleString('es-BO')}</td>
+                    <td data-label="Gimnasio">{session.gym_name || <span className="helper">Panel central</span>}</td>
+                    <td data-label="Desde">{session.created_at ? relative(session.created_at) : <span className="helper">No registrado</span>}</td>
+                    <td data-label="Vence">{new Date(session.expires_at).toLocaleString('es-BO')}</td>
                     <td>
                       {session.current ? (
                         <span className="helper">Esta sesión</span>
