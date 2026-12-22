@@ -187,6 +187,10 @@ details{border-bottom:1px solid var(--borde)}summary{cursor:pointer;font-weight:
   .paso-foto img,.pasos li:nth-child(2) .paso-foto img{position:absolute;transform:none;inset:0 0 0 24px;width:calc(100% - 24px);height:100%;margin:0;object-fit:cover;object-position:left top;border-radius:14px 0 0 0}
   .pasos li:nth-child(2) .paso-foto img{inset:0 0 20px;width:100%;height:calc(100% - 20px);object-fit:contain;object-position:center;box-shadow:none;border-radius:0}
 }
+@media (max-width:860px) and (hover:none) and (prefers-reduced-motion:no-preference){
+  /* El giro de la credencial existe en computadora con cursor; en táctil responde al toque. */
+  .credencial:active img{--y:-10px;--e:1.04;box-shadow:0 50px 80px -28px #000}
+}
 @media (max-width:860px){
   .noche h2{font-size:2rem}
   .mosaico{grid-template-columns:1fr 1fr;gap:0 16px}

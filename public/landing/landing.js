@@ -1,5 +1,6 @@
 // Animaciones ligadas al desplazamiento. Sin JS o con movimiento reducido todo queda visible.
-const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const movimiento = matchMedia('(prefers-reduced-motion: reduce)');
+const quieto = () => movimiento.matches;
 const cabecera = document.querySelector('#cabecera');
 const portada = document.querySelector('.portada');
 const palabras = [...document.querySelectorAll('.palabras li')];
@@ -53,7 +54,7 @@ let pendiente = false;
 const pintar = () => {
   pendiente = false;
   cabecera.classList.toggle('solida', scrollY > 24);
-  if (quieto) return;
+  if (quieto()) return;
   const p = avance(portada);
   const sale = limitar(p / 0.14);
   portada.style.setProperty('--zoom', limitar(p / 0.5));
@@ -76,21 +77,24 @@ addEventListener('scroll', pedir, { passive: true });
 addEventListener('resize', pedir);
 pintar();
 
-if (!quieto && 'IntersectionObserver' in window) {
-  const ver = new IntersectionObserver(lista => lista.forEach(e => {
+let ver;
+const activarEntradas = () => {
+  if (quieto() || ver || !('IntersectionObserver' in window)) return;
+  ver = new IntersectionObserver(lista => lista.forEach(e => {
     if (e.isIntersecting) { e.target.classList.add('visto'); ver.unobserve(e.target); }
   }), { threshold: 0.15 });
   document.querySelectorAll('.bloque h2, .telefono, .plan, blockquote, .panel').forEach(e => {
     e.classList.add('entra');
     ver.observe(e);
   });
-}
+};
+activarEntradas();
 
 // Preguntas frecuentes: una sola abierta a la vez, con altura animada.
 const preguntas = [...document.querySelectorAll('#faq details')];
 const animaciones = new Map();
 const mover = (caja, abrir) => {
-  if (quieto || !caja.animate) {
+  if (quieto() || !caja.animate) {
     caja.open = abrir;
     return;
   }
@@ -116,7 +120,7 @@ preguntas.forEach(caja => caja.querySelector('summary').addEventListener('click'
 
 // La credencial se inclina siguiendo el cursor.
 const credencial = document.querySelector('.credencial');
-if (!quieto && matchMedia('(hover: hover)').matches) {
+if (!quieto() && matchMedia('(hover: hover)').matches) {
   credencial.addEventListener('pointermove', e => {
     const r = credencial.getBoundingClientRect();
     credencial.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - 0.5) * 18}deg`);
@@ -124,6 +128,27 @@ if (!quieto && matchMedia('(hover: hover)').matches) {
   });
   credencial.addEventListener('pointerleave', () => credencial.removeAttribute('style'));
 }
+
+// En móviles, las barras del navegador cambian el viewport sin disparar siempre un
+// resize de window. Repintar también con visualViewport evita que una escena quede
+// una fracción atrasada al terminar el gesto de desplazamiento.
+if (window.visualViewport) window.visualViewport.addEventListener('resize', pedir);
+addEventListener('pageshow', pedir);
+addEventListener('load', pedir, { once: true });
+movimiento.addEventListener('change', () => {
+  if (quieto()) {
+    ver?.disconnect();
+    ver = undefined;
+    titular.style.visibility = '';
+    portada.style.removeProperty('--zoom');
+    portada.style.removeProperty('--sale');
+    palabras.forEach(li => {
+      li.style.removeProperty('opacity');
+      li.style.removeProperty('transform');
+    });
+  } else activarEntradas();
+  pedir();
+});
 
 // Descargas: la landing pregunta al servidor que instaladores hay publicados. No lleva ninguna
 // version escrita, asi que publicar una entrega nueva desde el superadministrador cambia estos
