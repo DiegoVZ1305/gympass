@@ -1,5 +1,9 @@
 // Animaciones ligadas al desplazamiento. Sin JS o con movimiento reducido todo queda visible.
 const movimiento = matchMedia('(prefers-reduced-motion: reduce)');
+const alCambiarMovimiento = callback => {
+  if (typeof movimiento.addEventListener === 'function') movimiento.addEventListener('change', callback);
+  else if (typeof movimiento.addListener === 'function') movimiento.addListener(callback);
+};
 const quieto = () => movimiento.matches;
 const cabecera = document.querySelector('#cabecera');
 const portada = document.querySelector('.portada');
@@ -135,7 +139,7 @@ if (!quieto() && matchMedia('(hover: hover)').matches) {
 if (window.visualViewport) window.visualViewport.addEventListener('resize', pedir);
 addEventListener('pageshow', pedir);
 addEventListener('load', pedir, { once: true });
-movimiento.addEventListener('change', () => {
+alCambiarMovimiento(() => {
   if (quieto()) {
     ver?.disconnect();
     ver = undefined;
