@@ -58,6 +58,20 @@ export async function gymBackupApi(req: IncomingMessage, res: ServerResponse, pa
         return send(copy, 201);
       });
     }
+    /**
+     * Cuantas copias conserva este gimnasio. El valor existia desde siempre en
+     * `backup-settings.json` pero no habia por donde cambiarlo: para bajar de catorce habia que
+     * borrar copias una por una. Al reducirlo, la poda de la siguiente copia aplica el nuevo
+     * numero; no borra nada en el acto.
+     */
+    if (method === 'PUT' && id === 'settings' && !action) {
+      if (!Number.isInteger(body.keep) || Number(body.keep) < 3 || Number(body.keep) > 60)
+        throw new ApiError(400, 'Guarda entre 3 y 60 copias de cada gimnasio.');
+      const settings = ctx.backups.configure({ keep: Number(body.keep) });
+      reauthorize();
+      store.audit(user.id, 'backup.retention', ctx.id, String(settings.keep));
+      return send({ keep: settings.keep });
+    }
     // Borrar una copia suelta: el disco del servidor es finito y las viejas solo ocupan sitio.
     if (method === 'DELETE' && id && !action) {
       const removed = ctx.backups.remove(id);

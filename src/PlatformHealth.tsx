@@ -19,6 +19,7 @@ type Health = {
     sounds_bytes: number | null;
     platform_backups_bytes: number | null;
     platform_backups_count: number;
+    backup_check: { at: number; id: string; error: string } | null;
   };
   databases: { id: string; name: string; bytes: number | null }[];
 };
@@ -163,6 +164,26 @@ export default function PlatformHealth() {
               )}
             </span>
             <strong>{size(storage.platform_backups_bytes, 'Ninguna guardada')}</strong>
+          </li>
+          {/* El servidor rehashea una copia al dia: aqui se ve si la ultima aguanto la revision. */}
+          <li>
+            <span>
+              Comprobación de copias
+              {storage.backup_check && (
+                <small>
+                  {storage.backup_check.error
+                    ? 'La copia ' + storage.backup_check.id + ' está dañada: ' + storage.backup_check.error
+                    : 'Se revisó la copia ' + storage.backup_check.id + ' archivo por archivo y coincidía entera.'}
+                </small>
+              )}
+            </span>
+            <strong>
+              {!storage.backup_check
+                ? 'Todavía ninguna'
+                : storage.backup_check.error
+                  ? 'Dañada'
+                  : 'Sana el ' + new Date(storage.backup_check.at).toLocaleDateString('es-BO')}
+            </strong>
           </li>
           <li>
             <span>Instaladores publicados</span>

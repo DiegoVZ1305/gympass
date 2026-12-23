@@ -294,7 +294,7 @@ export class TenantManager {
       .flatMap((id) => {
         try {
           const manifest = JSON.parse(readFileSync(join(directory, id, 'complete.json'), 'utf8'));
-          return [{ id, created_at: Number(manifest.created_at) || 0 }];
+          return [{ id, created_at: Number(manifest.created_at) || 0, imported: Number.isFinite(Number(manifest.imported_at)) && !!manifest.imported_at }];
         } catch {
           return [];
         }
@@ -310,7 +310,10 @@ export class TenantManager {
   prunePlatformBackups(keep = platformBackupsKept) {
     const directory = safeBackupDirectory(join(this.root, 'platform-backups'), true);
     const removed: string[] = [];
-    for (const copy of this.platformCopyList(directory).slice(keep)) {
+    // Una copia subida a mano no entra en la cuenta ni se borra sola: se subio porque hacia
+    // falta, y casi siempre es vieja, justo lo que la poda se llevaria primero.
+    const candidates = this.platformCopyList(directory).filter((copy) => !copy.imported);
+    for (const copy of candidates.slice(keep)) {
       const path = safeBackupDirectory(join(directory, copy.id));
       if (resolve(path).startsWith(resolve(directory) + sep)) {
         rmSync(path, { recursive: true, force: true });

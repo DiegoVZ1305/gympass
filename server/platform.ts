@@ -17,13 +17,14 @@ import { createMailer, type MailSender } from './mailer.ts';
 import { staticAsset, staticBytes, streamThreshold } from './static-files.ts';
 import { authorizedDatabase } from './authorized-database.ts';
 import { createRealtime, changeTopics } from './realtime.ts';
-import { platformCopies, exportPlatformCopy, deletePlatformCopy } from './platform-backup-export.ts';
+import { platformCopies, exportPlatformCopy, deletePlatformCopy, checkNewestCopy, copyCheck } from './platform-backup-export.ts';
 import { calendarIcs } from './platform-calendar.ts';
 import { alertSettings, alertsMessage, collectAlerts, markAlertsSent, pendingAlerts } from './platform-alerts.ts';
 import { statfs } from 'node:fs/promises';
 import { replicationApi } from './replication-api.ts';
 import { applicationVersion } from './backups.ts';
 import { withBackupUpload } from './backup-transfer.ts';
+import { backupJob } from './backup-jobs.ts';
 import { serveCredentialShare } from './credential-shares.ts';
 import {
   listInstallers,
@@ -426,6 +427,40 @@ export async function startPlatform(options: Options) {
           }
           throw new ApiError(405, 'Método no permitido.');
         }
+        /**
+         * Las copias de todos los gimnasios en una sola peticion. El panel las pedia gimnasio
+         * por gimnasio: con decenas de gimnasios eso era una llamada por cada uno en cada
+         * refresco. Cada gimnasio se abre por turno y el que falle solo se lleva su propia fila.
+         */
+        if (url.pathname === '/api/platform/gym-backups' && method === 'GET') {
+          const token = requestToken(req);
+          const session = await store.requireWebSession(token);
+          if (session.user.global_role !== 'superadmin')
+            throw new ApiError(403, 'Los respaldos los administra exclusivamente el superadministrador.');
+          const authorize = () => {
+            const current = store.authenticateSync(token);
+            if (!current || current.mobileGymId || current.kioskGymId) throw new ApiError(401, 'Inicia sesion de nuevo.');
+            if (current.user.global_role !== 'superadmin') throw new ApiError(403, 'Se requiere superadministrador.');
+          };
+          const listed = store.listAllGyms().filter(gym => !gym.deleted && gym.status !== 'provisioning');
+          const gyms = [];
+          for (const gym of listed) {
+            authorize();
+            const row = { id: gym.id, name: gym.name, status: gym.status, archived: gym.archived, deleted: gym.deleted };
+            try {
+              const result = await tenants.withTenant(gym, async ctx => {
+                authorize();
+                return { copies: ctx.backups.list(), keep: ctx.backups.settings().keep };
+              });
+              gyms.push({ gym: row, copies: result.copies, keep: result.keep });
+            } catch (cause) {
+              if (cause instanceof ApiError && cause.status === 401) throw cause;
+              gyms.push({ gym: row, copies: [], keep: null, error: (cause as Error).message });
+            }
+          }
+          authorize();
+          return json(res, { gyms });
+        }
         const platformCopyRoute = /^\/api\/platform\/backups\/([^/]+)$/.exec(url.pathname);
         if (platformCopyRoute && method === 'DELETE') {
           const session = await store.requireWebSession(requestToken(req));
@@ -450,6 +485,42 @@ export async function startPlatform(options: Options) {
             store.audit(session.user.id, 'platform.backup_download', undefined, platformBackup[1]);
             await sendStream(res, copy.chunks, { 'Content-Type': 'application/gzip', 'Content-Disposition': `attachment; filename="${copy.filename}"` }, authorize, 'archive-gzip');
           });
+        }
+        /**
+         * Subir una copia completa guardada fuera del hosting. Se desempaqueta y se revisa
+         * entera antes de aparecer en la lista; los datos vivos no se tocan. Reponerla encima
+         * del servidor sigue exigiendo pararlo: eso lo hace `scripts/platform-restore.ts`.
+         */
+        if (url.pathname === '/api/platform/backups/import' && method === 'POST') {
+          const token = requestToken(req);
+          const session = await store.requireWebSession(token);
+          const authorize = () => {
+            const current = store.authenticateSync(token);
+            if (!current || current.mobileGymId || current.kioskGymId) throw new ApiError(401, 'Inicia sesión de nuevo.');
+            if (current.user.global_role !== 'superadmin') throw new ApiError(403, 'Se requiere superadministrador.');
+          };
+          authorize();
+          allowLongUpload();
+          if (backupUploadInProgress) throw new ApiError(429, 'Ya se está subiendo un respaldo.');
+          backupUploadInProgress = true;
+          try {
+            const copy = await tenants.withHeavyOperation(() =>
+              withBackupUpload(req, tenants.root, async file => {
+                authorize();
+                const imported = await backupJob<{ id: string; created_at: number; bytes: number; gyms: number; databases: number }>(
+                  'import-platform',
+                  { root: tenants.root, file },
+                );
+                authorize();
+                return imported;
+              }),
+            );
+            if (res.destroyed) return;
+            store.audit(session.user.id, 'platform.backup_imported', undefined, copy.id);
+            return json(res, copy, 201);
+          } finally {
+            backupUploadInProgress = false;
+          }
         }
         if (url.pathname === '/api/platform/backups' && method === 'POST') {
           const requestSession = requestToken(req);
@@ -486,9 +557,10 @@ export async function startPlatform(options: Options) {
           const token = requestToken(req);
           await store.requireWebSession(token);
           const importing = method === 'POST' && gymBackup[2] === 'import';
-          // Borrar una copia vieja es limpieza, no operacion sobre los datos vivos: tambien vale
-          // en un gimnasio archivado, que es justo donde el disco se queda ocupado sin motivo.
-          const operational = method !== 'GET' && method !== 'DELETE' && !(method === 'POST' && !gymBackup[2]);
+          // Borrar una copia vieja o cambiar cuantas se guardan es limpieza, no operacion sobre
+          // los datos vivos: tambien vale en un gimnasio archivado, que es justo donde el disco
+          // se queda ocupado sin motivo. Solo importar y restaurar tocan los datos.
+          const operational = importing || gymBackup[3] === 'restore';
           const authorize = () => {
             const current = store.authenticateSync(token);
             if (!current || current.mobileGymId || current.kioskGymId) throw new ApiError(401, 'Inicia sesión de nuevo.');
@@ -772,6 +844,9 @@ export async function startPlatform(options: Options) {
   /** Lo que falló en la última copia automática, para avisarlo una vez. */
   let backupFailedAt: number | null = null;
   let alertsCheckedAt = 0;
+  /** Cuando se comprobo por ultima vez una copia completa: una al dia basta. */
+  let copyCheckedAt = 0;
+  const bootedAt = Date.now();
   /**
    * Avisos del servidor al superadministrador: disco, copia fallida, mensualidad vencida,
    * términos sin firmar y gimnasios callados. Van en un solo correo y cada aviso se manda una
@@ -796,6 +871,7 @@ export async function startPlatform(options: Options) {
       collectAlerts(store, {
         disk: disk ? { free_bytes: disk.bavail * disk.bsize, total_bytes: disk.blocks * disk.bsize } : null,
         backupFailedAt,
+        copyCheck: copyCheck(store.raw),
         lastAccess,
       }),
     );
@@ -863,6 +939,22 @@ export async function startPlatform(options: Options) {
           throw error;
         }),
       )
+      /**
+       * Una copia al dia: rehashearla entera es caro y nada la cambia entre una vuelta y otra. No
+       * toma el cerrojo de operaciones pesadas —solo lee archivos inmutables, que nadie reescribe—
+       * porque retenerlo devolvia 429 a quien estuviera trabajando en ese momento. Y no corre nada
+       * mas arrancar: el primer trafico del dia va antes que esto.
+       */
+      .then(async () => {
+        if (Date.now() - bootedAt < 5 * 60_000) return;
+        if (Date.now() - copyCheckedAt < 24 * 3600_000) return;
+        copyCheckedAt = Date.now();
+        const checked = await checkNewestCopy(tenants.root, store.raw).catch((error: unknown) => {
+          console.error('Comprobacion de copia:', (error as Error).message);
+          return null;
+        });
+        if (checked?.error) console.error('Copia danada:', checked.id, checked.error);
+      })
       .then(() => {
         // Lo que vencio deja de figurar como abierto, y lo cerrado hace un mes se va del registro.
         store.closeStaleSessions();

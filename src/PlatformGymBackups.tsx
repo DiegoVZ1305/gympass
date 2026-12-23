@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import PlatformBackups from './PlatformBackups';
 import { api, download, uploadBackup } from './api';
 import { Empty, Field, Form, Modal } from './ui';
 import HoldButton from './HoldButton';
@@ -10,7 +11,7 @@ type Gym = { id: string; name: string; status: string; archived?: boolean; delet
 type Copy = { id: string; created_at: number; version: string; kind: string; bytes?: number; people?: number; events?: number };
 /** Una copia junto al gimnasio del que salió: así se pueden mezclar todas en una sola lista. */
 type Row = Copy & { gym: Gym };
-type GymCopies = { gym: Gym; copies: Copy[]; error?: string };
+type GymCopies = { gym: Gym; copies: Copy[]; keep?: number | null; error?: string };
 
 const size = (bytes?: number) =>
   bytes === undefined
@@ -21,9 +22,12 @@ const size = (bytes?: number) =>
 const kinds: Record<string, string> = { manual: 'Manual', automatic: 'Automática', safety: 'Previa a restaurar', import: 'Importada' };
 
 /**
- * Las copias de todos los gimnasios en una sola lista, de la más reciente a la más antigua. Antes
- * había que abrir gimnasio por gimnasio para saber a quién le faltaba una copia reciente.
+ * La sección de respaldos entera: la copia única de todo GymPASS, una copia por gimnasio y, al
+ * final, todas las copias guardadas en una sola lista. Antes había que abrir gimnasio por gimnasio
+ * para saber a quién le faltaba una copia reciente.
  */
+/* `gyms` ya no decide la lista —eso lo hace el servidor, que descarta los dados de baja y los que
+   todavía se preparan— pero sí avisa de que el panel cambió de gimnasios y toca volver a pedirla. */
 export default function PlatformGymBackups({ gyms }: { gyms: Gym[] }) {
   const [data, setData] = useState<GymCopies[] | null>(null);
   const [error, setError] = useState('');
@@ -33,25 +37,25 @@ export default function PlatformGymBackups({ gyms }: { gyms: Gym[] }) {
   const [restore, setRestore] = useState<{ row: Row; preview: Copy } | null>(null);
   const [removing, setRemoving] = useState<Row | null>(null);
   const [importing, setImporting] = useState<Gym | null>(null);
+  const [retention, setRetention] = useState<GymCopies | null>(null);
+  /** Cuántos gimnasios faltan en la ronda de «una copia por gimnasio», para poder contarlo en el botón. */
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const sequence = useRef(0);
 
-  // Un gimnasio dado de baja no tiene operación que respaldar; el resto sí, incluso suspendidos.
-  const listed = gyms.filter((gym) => !gym.deleted && gym.status !== 'provisioning');
-
+  /**
+   * Una sola peticion trae las copias de todos los gimnasios. Antes salia una por gimnasio en
+   * cada refresco; el servidor los abre por turno y el que falle solo se lleva su propia fila.
+   */
   const refresh = async () => {
     const current = ++sequence.current;
-    const results = await Promise.all(
-      listed.map(async (gym) => {
-        try {
-          const result = await api<{ copies: Copy[] }>('platform/gyms/' + encodeURIComponent(gym.id) + '/backups');
-          return { gym, copies: result.copies ?? [] };
-        } catch (cause) {
-          return { gym, copies: [], error: (cause as Error).message };
-        }
-      }),
-    );
+    const result = await api<{ gyms: GymCopies[] }>('platform/gym-backups');
     if (current !== sequence.current) return;
-    setData(results);
+    setData(
+      (result.gyms ?? []).map((entry) => ({
+        ...entry,
+        copies: entry.copies ?? [],
+      })),
+    );
   };
 
   useEffect(() => {
@@ -87,16 +91,54 @@ export default function PlatformGymBackups({ gyms }: { gyms: Gym[] }) {
     .sort((left, right) => right.created_at - left.created_at);
   const sinCopia = (data ?? []).filter((entry) => !entry.copies.length && !entry.error);
   const fallidos = (data ?? []).filter((entry) => entry.error);
+  const latest = (copies: Copy[]) => copies.reduce<Copy | null>((newest, copy) => (!newest || copy.created_at > newest.created_at ? copy : newest), null);
+
+  /**
+   * Una copia por gimnasio, de a uno y en su propio archivo: así cada gimnasio se descarga y se
+   * restaura por separado. El servidor solo atiende una copia a la vez, por eso van en serie, y un
+   * gimnasio que falle no detiene a los demás.
+   */
+  const createEach = async () => {
+    if (busy) return;
+    setBusy('each');
+    setError('');
+    setNotice('');
+    const failures: string[] = [];
+    let created = 0;
+    const round = (data ?? []).map((entry) => entry.gym);
+    try {
+      for (const [index, gym] of round.entries()) {
+        setProgress({ done: index, total: round.length });
+        try {
+          await api<Copy>(endpoint(gym), 'POST');
+          created++;
+        } catch (cause) {
+          failures.push(gym.name + ': ' + (cause as Error).message);
+        }
+      }
+      await refresh();
+      setNotice(
+        created + (created === 1 ? ' copia creada' : ' copias creadas') + ', una por gimnasio. Descarga cada una desde su fila.',
+      );
+      if (failures.length) setError('Sin copia: ' + failures.join(' · '));
+    } finally {
+      setProgress(null);
+      setBusy('');
+    }
+  };
 
   return (
     <>
+      {/* Lo que cubre cada cosa, antes de cualquier botón: una copia de todo, o una por gimnasio. */}
+      <PlatformBackups gymName="la plataforma" global />
+
       <section className="panel padded platform-activity">
         <header className="activity-heading">
           <div>
-            <h2>Copias de los gimnasios</h2>
+            <h2>Copia de cada gimnasio</h2>
             <p className="helper">
-              Todas las copias guardadas en el servidor, de la más reciente a la más antigua. Crear una copia no
-              interrumpe al gimnasio; borrarla solo libera espacio.
+              Un archivo por gimnasio, que se descarga y se restaura por separado. Crear una copia no interrumpe al
+              gimnasio; borrarla solo libera espacio.
             </p>
           </div>
           <div className="platform-actions">
@@ -107,6 +149,12 @@ export default function PlatformGymBackups({ gyms }: { gyms: Gym[] }) {
               onClick={() => void run('refresh', async () => {}, 'Lista actualizada.')}
             >
               <RefreshCw size={16} aria-hidden="true" />
+            </button>
+            <button className="btn primary" disabled={!!busy || !data?.length} onClick={() => void createEach()}>
+              <HardDrive size={16} aria-hidden="true" />
+              {progress
+                ? 'Creando ' + (progress.done + 1) + ' de ' + progress.total + '…'
+                : 'Crear copia de cada gimnasio'}
             </button>
           </div>
         </header>
@@ -133,10 +181,115 @@ export default function PlatformGymBackups({ gyms }: { gyms: Gym[] }) {
               </div>
             )}
 
+            {/* Un gimnasio por fila: a quién le falta copia se ve sin abrir nada, y cada uno se
+                crea y se descarga desde su propia fila. */}
+            {!!(data ?? []).length && (
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Gimnasio</th>
+                      <th>Última copia</th>
+                      <th>Copias</th>
+                      <th>Guarda</th>
+                      <th>Espacio</th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(data ?? []).map((entry) => {
+                      const newest = latest(entry.copies);
+                      return (
+                        <tr key={entry.gym.id}>
+                          <td data-label="Gimnasio">
+                            {entry.gym.name}
+                            {!operable(entry.gym) && (
+                              <small className="activity-detail">{entry.gym.archived ? 'Archivado' : 'Suspendido'}</small>
+                            )}
+                          </td>
+                          <td data-label="Última copia">
+                            {newest ? new Date(newest.created_at).toLocaleString('es-BO') : 'Sin copia'}
+                          </td>
+                          <td data-label="Copias">{entry.copies.length}</td>
+                          {/* Cuantas conserva antes de podar las viejas: hasta ahora eran catorce fijas. */}
+                          <td data-label="Guarda">
+                            <button
+                              className="btn secondary"
+                              disabled={!!busy || !entry.keep}
+                              title={entry.keep ? 'Cambiar cuántas copias conserva' : 'No se pudo leer su configuración.'}
+                              onClick={() => setRetention(entry)}
+                            >
+                              {entry.keep ? entry.keep + ' copias' : '—'}
+                            </button>
+                          </td>
+                          {/* Lo que ocupan juntas: con esto se decide a quién hay que borrarle copias viejas. */}
+                          <td data-label="Espacio">
+                            {entry.copies.length
+                              ? size(entry.copies.reduce((total, copy) => total + (copy.bytes ?? 0), 0))
+                              : '—'}
+                          </td>
+                          <td>
+                            <div className="platform-actions">
+                              <button
+                                className="btn primary"
+                                disabled={!!busy}
+                                onClick={() =>
+                                  void run(
+                                    'create-' + entry.gym.id,
+                                    async () => {
+                                      await api<Copy>(endpoint(entry.gym), 'POST');
+                                    },
+                                    'Copia creada para ' + entry.gym.name + '.',
+                                  )
+                                }
+                              >
+                                <HardDrive size={16} aria-hidden="true" />
+                                {busy === 'create-' + entry.gym.id ? 'Creando…' : 'Crear copia'}
+                              </button>
+                              <button
+                                className="btn secondary"
+                                disabled={!!busy || !newest}
+                                title={newest ? undefined : 'Este gimnasio todavía no tiene ninguna copia.'}
+                                onClick={() =>
+                                  newest &&
+                                  void run(
+                                    'download-' + entry.gym.id,
+                                    () =>
+                                      download(
+                                        endpoint(entry.gym) + '/' + encodeURIComponent(newest.id) + '/export',
+                                        newest.id + '.gympassbackup',
+                                      ),
+                                    'Descarga iniciada.',
+                                  )
+                                }
+                              >
+                                <Download size={16} aria-hidden="true" />
+                                Descargar la última
+                              </button>
+                              <button
+                                className="btn secondary"
+                                disabled={!!busy || !operable(entry.gym)}
+                                title={operable(entry.gym) ? undefined : 'Reactiva el gimnasio para importar.'}
+                                onClick={() => setImporting(entry.gym)}
+                              >
+                                <Upload size={16} aria-hidden="true" />
+                                Importar archivo
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <h3>Todas las copias guardadas</h3>
             <div className="activity-filters">
               <Field label="Gimnasio">
                 <select value={gymFilter} onChange={(event) => setGymFilter(event.target.value)}>
-                  <option value="">Todos ({rows.length ? (data ?? []).reduce((sum, entry) => sum + entry.copies.length, 0) : 0} copias)</option>
+                  <option value="">Todos ({(data ?? []).reduce((sum, entry) => sum + entry.copies.length, 0)} copias)</option>
                   {(data ?? []).map((entry) => (
                     <option key={entry.gym.id} value={entry.gym.id}>
                       {entry.gym.name} ({entry.copies.length})
@@ -144,44 +297,12 @@ export default function PlatformGymBackups({ gyms }: { gyms: Gym[] }) {
                   ))}
                 </select>
               </Field>
-              {gymFilter && (
-                <div className="backups-gym-actions">
-                  {(() => {
-                    const gym = listed.find((item) => item.id === gymFilter);
-                    if (!gym) return null;
-                    return (
-                      <>
-                        <button
-                          className="btn primary"
-                          disabled={!!busy}
-                          onClick={() =>
-                            void run(
-                              'create',
-                              async () => {
-                                await api<Copy>(endpoint(gym), 'POST');
-                              },
-                              'Copia creada para ' + gym.name + '.',
-                            )
-                          }
-                        >
-                          <HardDrive size={16} aria-hidden="true" />
-                          {busy === 'create' ? 'Creando…' : 'Crear copia'}
-                        </button>
-                        <button className="btn secondary" disabled={!!busy || !operable(gym)} onClick={() => setImporting(gym)}>
-                          <Upload size={16} aria-hidden="true" />
-                          Importar archivo
-                        </button>
-                      </>
-                    );
-                  })()}
-                </div>
-              )}
             </div>
 
             {!rows.length ? (
               <Empty
                 title="Sin copias guardadas"
-                text={gymFilter ? 'Este gimnasio todavía no tiene ninguna copia.' : 'Elige un gimnasio y crea su primera copia.'}
+                text={gymFilter ? 'Este gimnasio todavía no tiene ninguna copia.' : 'Crea la primera copia desde la fila de cada gimnasio.'}
               />
             ) : (
               <div className="table-scroll">
@@ -265,6 +386,40 @@ export default function PlatformGymBackups({ gyms }: { gyms: Gym[] }) {
         </p>
       </section>
 
+      {retention && (
+        <Modal title={'Copias que guarda ' + retention.gym.name} onClose={() => { if (!busy) setRetention(null); }}>
+          <p>
+            El servidor conserva las copias más nuevas de este gimnasio y borra las que sobran al guardar una nueva.
+            Ahora guarda <strong>{retention.keep}</strong>.
+          </p>
+          <p className="helper">
+            Bajar el número no borra nada en el acto: la poda se aplica la próxima vez que este gimnasio guarde una
+            copia. Subirlo ocupa más disco, que se ve en Mantenimiento.
+          </p>
+          <Form
+            label="Guardar"
+            onCancel={() => { if (!busy) setRetention(null); }}
+            onSubmit={async (form) => {
+              const keep = Number(form.get('keep'));
+              if (!Number.isInteger(keep) || keep < 3 || keep > 60) throw Error('Guarda entre 3 y 60 copias.');
+              const gym = retention.gym;
+              setBusy('keep');
+              try {
+                await api(endpoint(gym) + '/settings', 'PUT', { keep });
+                setRetention(null);
+                await refresh();
+                setNotice(gym.name + ' guarda ahora ' + keep + ' copias.');
+              } finally {
+                setBusy('');
+              }
+            }}
+          >
+            <Field label="Cuántas copias conservar" hint="Entre 3 y 60.">
+              <input name="keep" type="number" min={3} max={60} step={1} required defaultValue={retention.keep ?? 14} />
+            </Field>
+          </Form>
+        </Modal>
+      )}
       {importing && (
         <Modal title={'Importar una copia a ' + importing.name} onClose={() => { if (!busy) setImporting(null); }}>
           <p>

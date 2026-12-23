@@ -130,7 +130,13 @@ export default function PlatformOverview({ onSection }: { onSection: (section: s
     },
     !installers.android && { text: 'La página no ofrece instalador de Android.', section: 'instaladores' },
     !installers.windows && { text: 'La página no ofrece instalador de Windows.', section: 'instaladores' },
-    !backups.last_copy && { text: 'Todavía no hay ninguna copia de la plataforma.', section: 'mantenimiento' },
+    !backups.last_copy && { text: 'Todavía no hay ninguna copia de todo GymPASS.', section: 'respaldos' },
+    // El servidor guarda una copia completa al día: si la última lleva más de dos, el programa diario no corrió.
+    !!backups.last_copy &&
+      Date.now() - new Date(backups.last_copy).getTime() > 2 * 86400000 && {
+        text: `La última copia de todo GymPASS es del ${new Date(backups.last_copy).toLocaleDateString('es-BO')}.`,
+        section: 'respaldos',
+      },
     central.support > 0 && { text: `${number(central.support)} sesión de soporte abierta ahora mismo.`, section: 'sesiones' },
   ].filter(Boolean) as { text: string; section: string }[];
 

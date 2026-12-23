@@ -684,3 +684,138 @@ test('URL: dropGymParam quita ?gym= y conserva el resto de la dirección y el ha
   dropGymParam();
   assert.equal(replaced.length, 1);
 });
+
+test('Respaldos: cada gimnasio tiene su copia, se crea una por gimnasio y la de todo GymPASS pide contraseña', async (t) => {
+  const calls: { path: string; method?: string; body?: any }[] = [];
+  const downloads: { path: string; filename: string }[] = [];
+  const copies: Record<string, any[]> = {
+    'gym-a': [{ id: 'copy-a', created_at: 1_700_000_000_000, version: '6.2.0', kind: 'manual', bytes: 4000 }],
+    'gym-b': [],
+  };
+  const keeps: Record<string, number> = { 'gym-a': 14, 'gym-b': 14 };
+  const h = componentHarness();
+  t.after(() => h.cleanup());
+  const { default: PlatformGymBackups } = h.load('../src/PlatformGymBackups.tsx', {
+    './icons': componentStubs,
+    './HoldButton': { default: 'HoldButton' },
+    './PlatformBackups': { default: 'PlatformBackups' },
+    './ui': { ...componentStubs, Skeleton: 'Skeleton', Empty: 'Empty', Form: 'Form', Field: 'Field', Modal: 'Modal' },
+    './styles/platform-activity.css': {},
+    './api': {
+      download: async (path: string, filename: string) => {
+        downloads.push({ path, filename });
+      },
+      uploadBackup: async () => ({}),
+      api: async (path: string, method?: string, body?: any) => {
+        calls.push({ path, method, body });
+        // Una sola peticion trae las copias de todos los gimnasios, con cuantas guarda cada uno.
+        if (path === 'platform/gym-backups')
+          return {
+            gyms: [
+              { gym: { id: 'gym-a', name: 'Gimnasio A', status: 'active' }, copies: copies['gym-a'], keep: keeps['gym-a'] },
+              { gym: { id: 'gym-b', name: 'Gimnasio B', status: 'active' }, copies: copies['gym-b'], keep: keeps['gym-b'] },
+            ],
+          };
+        const gym = /platform\/gyms\/([^/]+)\/backups/.exec(path)?.[1] ?? '';
+        if (method === 'PUT') {
+          keeps[gym] = Number(body.keep);
+          return { keep: keeps[gym] };
+        }
+        if (method === 'POST') {
+          const copy = { id: 'nueva-' + gym, created_at: 1_700_000_100_000, version: '6.2.0', kind: 'manual', bytes: 10 };
+          copies[gym] = [...(copies[gym] ?? []), copy];
+          return copy;
+        }
+        return { copies: copies[gym] ?? [] };
+      },
+    },
+  });
+  h.render(() =>
+    PlatformGymBackups({
+      gyms: [
+        { id: 'gym-a', name: 'Gimnasio A', status: 'active' },
+        { id: 'gym-b', name: 'Gimnasio B', status: 'active' },
+      ],
+    }),
+  );
+  let tree = await h.settle();
+
+  // La copia única de todo GymPASS vive en la misma sección, no detrás de un botón de la cabecera.
+  assert.equal(findElement(tree, (el) => el.type === 'PlatformBackups').props.global, true);
+
+  // Cada gimnasio tiene su fila: el que no tiene copia se ve sin abrir ni filtrar nada.
+  const row = (name: string) => findElement(tree, (el) => el.type === 'tr' && elementText(el).includes(name));
+  assert.match(elementText(row('Gimnasio B')), /Sin copia/);
+  // Sin copia no hay nada que descargar.
+  assert.equal(
+    findElement(row('Gimnasio B'), (el) => el.type === 'button' && elementText(el).includes('Descargar la última')).props.disabled,
+    true,
+  );
+
+  // Descargar la última de un gimnasio, desde su propia fila.
+  findElement(row('Gimnasio A'), (el) => el.type === 'button' && elementText(el).includes('Descargar la última')).props.onClick();
+  tree = await h.settle();
+  assert.deepEqual(downloads, [{ path: 'platform/gyms/gym-a/backups/copy-a/export', filename: 'copy-a.gympassbackup' }]);
+
+  // Una copia por gimnasio, en archivos separados: una petición por gimnasio, ninguno se queda fuera.
+  findElement(tree, (el) => el.type === 'button' && elementText(el).includes('Crear copia de cada gimnasio')).props.onClick();
+  tree = await h.settle();
+  assert.deepEqual(
+    calls.filter((call) => call.method === 'POST').map((call) => call.path),
+    ['platform/gyms/gym-a/backups', 'platform/gyms/gym-b/backups'],
+  );
+  assert.match(elementText(tree), /2 copias creadas, una por gimnasio/);
+  assert.doesNotMatch(elementText(row('Gimnasio B')), /Sin copia/);
+
+  // Cuantas copias conserva cada gimnasio se puede cambiar desde su fila: antes eran catorce fijas.
+  findElement(row('Gimnasio A'), (el) => el.type === 'button' && elementText(el).includes('14 copias')).props.onClick();
+  tree = await h.settle();
+  const keepForm = findElement(tree, (el) => el.type === 'Form' && el.props.label === 'Guardar');
+  const fuera = new FormData();
+  fuera.set('keep', '200');
+  await assert.rejects(keepForm.props.onSubmit(fuera), /entre 3 y 60/);
+  assert.equal(calls.some((call) => call.method === 'PUT'), false);
+  const dentro = new FormData();
+  dentro.set('keep', '30');
+  await keepForm.props.onSubmit(dentro);
+  tree = await h.settle();
+  const saved = calls.find((call) => call.method === 'PUT');
+  assert.equal(saved?.path, 'platform/gyms/gym-a/backups/settings');
+  assert.equal(saved?.body.keep, 30);
+  assert.match(elementText(tree), /Gimnasio A guarda ahora 30 copias/);
+});
+
+test('Respaldos: la copia de todo GymPASS se crea con la contraseña del superadministrador', async (t) => {
+  const calls: { path: string; method?: string; body?: any }[] = [];
+  const h = componentHarness();
+  t.after(() => h.cleanup());
+  const { default: PlatformBackups } = h.load('../src/PlatformBackups.tsx', {
+    './icons': componentStubs,
+    './HoldButton': { default: 'HoldButton' },
+    './ui': { ...componentStubs, Skeleton: 'Skeleton', Empty: 'Empty', Form: 'Form', Field: 'Field', Modal: 'Modal' },
+    './api': {
+      download: async () => {},
+      uploadBackup: async () => ({}),
+      api: async (path: string, method?: string, body?: any) => {
+        calls.push({ path, method, body });
+        if (method === 'POST') return { id: 'platform-1', created_at: 1_700_000_000_000, version: '6.2.0', kind: 'manual' };
+        return { copies: [] };
+      },
+    },
+  });
+  h.render(() => PlatformBackups({ gymName: 'la plataforma', global: true }));
+  let tree = await h.settle();
+  assert.equal(calls[0]?.path, 'platform/backups');
+
+  findElement(tree, (el) => el.type === 'button' && elementText(el).includes('Crear copia de todo GymPASS')).props.onClick();
+  tree = await h.settle();
+  const form = findElement(tree, (el) => el.type === 'Form');
+  const values = new FormData();
+  values.set('password', 'Seguro123');
+  await form.props.onSubmit(values);
+  tree = await h.settle();
+  const created = calls.find((call) => call.method === 'POST');
+  assert.equal(created?.path, 'platform/backups');
+  assert.equal(created?.body.password, 'Seguro123');
+  assert.match(elementText(tree), /Copia de todo GymPASS guardada en el servidor/);
+});

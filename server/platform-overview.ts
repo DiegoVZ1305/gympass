@@ -2,7 +2,7 @@ import { readdir, stat, statfs } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { PlatformStore, PlatformUser } from './platform-store.ts';
 import type { GymSnapshots } from './gym-member-counts.ts';
-import { platformCopies } from './platform-backup-export.ts';
+import { platformCopies, copyCheck } from './platform-backup-export.ts';
 import { publishedDownloads } from './installer-downloads.ts';
 import { soundCatalog } from './access-sounds.ts';
 import { applicationVersion } from './backups.ts';
@@ -150,6 +150,8 @@ export async function platformHealth(
       sounds_bytes: sounds,
       platform_backups_bytes: platformBackups,
       platform_backups_count: platformCopies(store.root).length,
+      /** Como le fue a la ultima copia comprobada: `error` vacio significa que estaba sana. */
+      backup_check: copyCheck(store.raw),
     },
     // De mayor a menor: la base que mas crece es la primera que hay que mirar.
     databases: gyms

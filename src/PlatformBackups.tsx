@@ -15,6 +15,10 @@ type Copy = {
   invitations?: number;
   schema?: number;
   bytes?: number;
+  /** Una copia subida a mano: no la borra la limpieza diaria. */
+  imported?: boolean;
+  gyms?: number;
+  databases?: number;
 };
 type Backups = { copies: Copy[]; last?: Copy | null; error?: string };
 const size = (bytes?: number) =>
@@ -45,6 +49,9 @@ export default function PlatformBackups({
   const [restore, setRestore] = useState<Copy | null>(null);
   const [removing, setRemoving] = useState<Copy | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -104,7 +111,19 @@ export default function PlatformBackups({
               Usar respaldo descargado
             </button>
           )}
-          {!global && (
+          {global && (
+            <button className="btn secondary" disabled={busy} onClick={() => { setNotice(''); setUploadOpen(true); }}>
+              <Upload size={16} aria-hidden="true" />
+              Subir copia guardada
+            </button>
+          )}
+          {global ? (
+            /* La copia completa pide la contraseña del superadministrador: se confirma en su propia ventana. */
+            <button className="btn primary" disabled={busy} onClick={() => { setNotice(''); setCreateOpen(true); }}>
+              <HardDrive size={16} aria-hidden="true" />
+              Crear copia de todo GymPASS
+            </button>
+          ) : (
             <button
               className="btn primary"
               disabled={busy}
@@ -142,7 +161,13 @@ export default function PlatformBackups({
       {!data && !error && <Skeleton rows={3} label="Cargando respaldos" />}
       {data &&
         (!data.copies.length ? (
-          <Empty text="Crea el primer respaldo de este gimnasio." />
+          <Empty
+            text={
+              global
+                ? 'Todavía no hay ninguna copia completa. Créala ahora o espera a la copia automática del día.'
+                : 'Crea el primer respaldo de este gimnasio.'
+            }
+          />
         ) : (
           <div className="table-scroll">
             <table>
@@ -160,6 +185,9 @@ export default function PlatformBackups({
                     <td data-label="Fecha">
                       {new Date(copy.created_at).toLocaleString()}
                       {!global && <small>{copy.id}</small>}
+                      {/* La fecha de una copia subida es la del dia en que se tomo, no la de hoy:
+                          sin decirlo, aparece en medio de la lista como si fuera una mas. */}
+                      {global && copy.imported && <small>Subida a mano · no la borra la limpieza diaria</small>}
                     </td>
                     <td data-label="Tamaño">{size(copy.bytes)}</td>
                     {!global && <td data-label="Versión">{copy.version}</td>}
@@ -214,6 +242,13 @@ export default function PlatformBackups({
         ))}
       {global && (
         <p className="helper">
+          <button type="button" className="btn secondary" onClick={() => setHelpOpen(true)}>
+            Cómo reponer la plataforma con una copia
+          </button>
+        </p>
+      )}
+      {global && (
+        <p className="helper">
           Cada copia guarda la plataforma entera de ese día. El servidor conserva las últimas catorce y borra las más
           viejas al guardar la copia automática del día; borrar aquí una copia libera su espacio de inmediato. Las
           fotos que una copia comparte con otra solo desaparecen cuando se borra la última que las usa.
@@ -249,6 +284,129 @@ export default function PlatformBackups({
               <Trash2 size={16} aria-hidden="true" /> <span>Borrar copia</span>
             </HoldButton>
           </div>
+        </Modal>
+      )}
+      {uploadOpen && (
+        <Modal title="Subir una copia guardada de todo GymPASS" onClose={() => { if (!busy) setUploadOpen(false); }}>
+          <p>
+            Selecciona el archivo <strong>.tar.gz</strong> que descargaste antes. El servidor lo desempaqueta en una
+            carpeta aparte y lo revisa entero —el hash de cada archivo, el registro central y la base de cada
+            gimnasio— antes de añadirlo a la lista.
+          </p>
+          <p className="helper">
+            Los datos vivos no se tocan: esto solo deja la copia guardada y comprobada en el servidor. Reponerla encima
+            de la plataforma es un paso aparte, con el servidor parado; está explicado en «Cómo reponer la plataforma
+            con una copia». El archivo puede pesar hasta {backupTransferLimitLabel} y la revisión tarda varios minutos.
+          </p>
+          <Form
+            label="Subir y comprobar"
+            onCancel={() => { if (!busy) setUploadOpen(false); }}
+            onSubmit={async (form) => {
+              const file = form.get('archive');
+              if (!file || typeof file === 'string' || !/\.tar\.gz$/i.test(file.name))
+                throw Error('Selecciona el archivo .tar.gz de una copia de plataforma.');
+              if (!file.size || file.size > maxBackupTransferBytes)
+                throw Error('El archivo debe contener una copia de hasta ' + backupTransferLimitLabel + '.');
+              setBusy(true);
+              setNotice('');
+              try {
+                const copy = await uploadBackup<Copy>(file, 'platform/backups/import');
+                setUploadOpen(false);
+                await refresh();
+                setNotice(
+                  'Copia comprobada y guardada: ' +
+                    new Date(copy.created_at).toLocaleString('es-BO') +
+                    (copy.gyms ? ', con ' + copy.gyms + (copy.gyms === 1 ? ' gimnasio' : ' gimnasios') : '') +
+                    '. No la borra la limpieza diaria.',
+                );
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <Field label="Archivo de la copia">
+              <input name="archive" type="file" accept=".gz,.tar.gz,application/gzip" required />
+            </Field>
+          </Form>
+        </Modal>
+      )}
+      {helpOpen && (
+        <Modal title="Cómo reponer la plataforma con una copia" onClose={() => setHelpOpen(false)} wide>
+          <p>
+            Desde aquí se puede <strong>crear</strong>, <strong>descargar</strong>, <strong>subir</strong> y{' '}
+            <strong>comprobar</strong> una copia completa. El último paso —poner esa copia en el lugar de la
+            plataforma— no se puede hacer desde el panel: cambia la base que el propio servidor tiene abierta, así que
+            exige el servidor parado y un directorio de datos nuevo y vacío.
+          </p>
+          <ol>
+            <li>
+              <strong>Consigue la copia.</strong> Descárgala con el botón «Descargar» de esta lista, o súbela con
+              «Subir copia guardada» si la tienes fuera del hosting; al subirla queda comprobada archivo por archivo.
+            </li>
+            <li>
+              <strong>Para el servidor</strong> de GymPASS. Mientras siga encendido, el paso siguiente se niega: lo
+              comprueba solo.
+            </li>
+            <li>
+              <strong>Extrae el .tar.gz</strong> en un directorio nuevo. Dentro tiene que quedar{' '}
+              <code>platform.sqlite</code>, la carpeta <code>tenants</code> y <code>complete.json</code>.
+            </li>
+            <li>
+              <strong>Ejecuta la reposición</strong> apuntando al directorio extraído y a un directorio de datos nuevo
+              y vacío: <code>node scripts/platform-restore.ts --snapshot &lt;copia&gt; --data &lt;directorio-nuevo&gt;</code>
+              . El script vuelve a validar todo, cierra las sesiones y las invitaciones que estaban abiertas, y deja
+              anotada la reposición en la actividad.
+            </li>
+            <li>
+              <strong>Apunta el servidor</strong> a ese directorio nuevo y enciéndelo. Todos tendrán que volver a
+              entrar, porque las sesiones de la copia quedaron cerradas.
+            </li>
+          </ol>
+          <p className="helper">
+            Las contraseñas, las claves de credenciales y las fotos viajan dentro de la copia: quien tenga el archivo
+            tiene la plataforma. Guárdalo donde guardarías la llave del gimnasio.
+          </p>
+          <div className="form-actions">
+            <button type="button" className="btn secondary" onClick={() => setHelpOpen(false)}>
+              Entendido
+            </button>
+          </div>
+        </Modal>
+      )}
+      {createOpen && (
+        <Modal title="Copia de todo GymPASS" onClose={() => { if (!busy) setCreateOpen(false); }}>
+          <p>
+            Se prepara en el servidor una copia coordinada del registro central y de todos los gimnasios, tomada en el
+            mismo instante. La operación puede tardar; después la descargas desde esta misma lista.
+          </p>
+          <p className="helper">
+            Si solo quieres la copia de un gimnasio, créala en «Copia de cada gimnasio»: ahí cada uno tiene su propio
+            archivo.
+          </p>
+          <Form
+            label="Crear copia de todo GymPASS"
+            onCancel={() => { if (!busy) setCreateOpen(false); }}
+            onSubmit={async (form) => {
+              setBusy(true);
+              setNotice('');
+              try {
+                const copy = await api<Copy>(endpoint, 'POST', { password: form.get('password') });
+                setCreateOpen(false);
+                await refresh();
+                setNotice(
+                  'Copia de todo GymPASS guardada en el servidor el ' +
+                    new Date(copy.created_at).toLocaleString('es-BO') +
+                    '. Ya se puede descargar.',
+                );
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <Field label="Tu contraseña de superadministrador">
+              <input name="password" type="password" autoComplete="current-password" required maxLength={200} />
+            </Field>
+          </Form>
         </Modal>
       )}
       {importOpen && (

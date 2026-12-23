@@ -4,6 +4,7 @@ import { createBackup, inspectBackup } from './backups.ts';
 import { importBackupFile } from './backup-transfer.ts';
 import { capturePlatformBackup } from './platform-backup-job.ts';
 import { inspectPlatformExport } from './platform-backup-export.ts';
+import { importPlatformArchive } from './platform-backup-import.ts';
 
 const { action, args } = workerData;
 try {
@@ -11,6 +12,8 @@ try {
   if (action === 'inspect') value = inspectBackup(args.directory, args.id, args.maxSchema, args.owner);
   else if (action === 'import') value = importBackupFile(args.directory, args.file, args.maxSchema, args.owner);
   else if (action === 'inspect-platform') value = inspectPlatformExport(args.root, args.id);
+  // Desempaquetar y rehashear una copia completa es lo mas caro que hace el servidor: va aqui.
+  else if (action === 'import-platform') value = await importPlatformArchive(args.root, args.file);
   else if (action === 'create') {
     const raw = new DatabaseSync(args.source, { readOnly: true });
     try { value = createBackup(raw, args.source, args.directory, args.kind); }

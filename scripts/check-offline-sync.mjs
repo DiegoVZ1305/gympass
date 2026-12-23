@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync, mkdirSync, writeFileSync, renameSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { tmpdir } from "node:os";
-import { gunzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { startPlatform } from "../server/platform.ts";
 import { SqliteDatabase } from "../server/database.ts";
 import { Backups } from "../server/backups.ts";
@@ -910,4 +910,124 @@ test('apariencia del gimnasio se comparte entre copias y la reconexión automát
     assert.deepEqual({ ...appearance(second.db) }, { ui_theme: 'dark', ui_accent: '#2455a4', ui_density: 'compact' });
     assert.deepEqual({ ...appearance(first.db) }, { ...appearance(second.db) });
   } finally { for (const copy of copies) { await copy.replica.stop(); copy.db.close(); } await f.app.close(); }
+});
+
+test("la copia de toda la plataforma se vuelve a subir, se comprueba entera y una dañada se rechaza", async (t) => {
+  const f = await fixture(t);
+  try {
+    const owner = await f.app.store.login({
+      email: "owner@example.test",
+      password: "123456",
+    });
+    const created = await f.request(
+      "platform/backups",
+      "POST",
+      { password: "123456" },
+      owner.token,
+    );
+    assert.equal(created.response.status, 201);
+    const exported = await f.request(
+      `platform/backups/${created.data.id}/export`,
+      "GET",
+      undefined,
+      owner.token,
+    );
+    assert.equal(exported.response.status, 200);
+    const archive = Buffer.from(await exported.response.arrayBuffer());
+
+    const upload = (body, token = owner.token) =>
+      fetch(f.app.url + "/api/platform/backups/import", {
+        method: "POST",
+        body,
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "X-Requested-With": "GymPASS",
+          Cookie: "gympass_platform=" + token,
+        },
+      });
+
+    // La copia que el propio servidor exportó vuelve a entrar y queda guardada y verificada.
+    const back = await upload(archive);
+    const imported = await back.json();
+    assert.equal(back.status, 201, JSON.stringify(imported));
+    assert.equal(imported.gyms, 1);
+    assert.equal(imported.databases, 1);
+    assert.ok(/^platform-\d{13}-[a-f\d-]{36}$/.test(imported.id));
+
+    // Aparece en la lista como una copia más, marcada como subida a mano.
+    const listed = await f.request("platform/backups", "GET", undefined, owner.token);
+    const row = listed.data.copies.find((copy) => copy.id === imported.id);
+    assert.ok(row, "la copia subida aparece en la lista");
+    assert.equal(row.imported, true);
+
+    // La limpieza diaria no se lleva una copia subida a mano, aunque sobre por número.
+    assert.equal(f.app.tenants.prunePlatformBackups(0).includes(imported.id), false);
+    assert.ok(
+      (await f.request("platform/backups", "GET", undefined, owner.token)).data.copies.some(
+        (copy) => copy.id === imported.id,
+      ),
+    );
+
+    // Un byte cambiado dentro del tar y la copia se rechaza: el hash del manifiesto no cuadra.
+    const tar = gunzipSync(archive);
+    const target = tar.indexOf(Buffer.from("SQLite format 3"));
+    assert.ok(target > 0, "el tar contiene una base");
+    tar[target + 100] = tar[target + 100] ^ 0xff;
+    const damaged = await upload(gzipSync(tar));
+    const refused = await damaged.json();
+    assert.equal(damaged.status, 400, JSON.stringify(refused));
+    assert.match(refused.error, /dañada|hash/i);
+
+    // Y cualquier otro archivo ni siquiera parece un respaldo.
+    const nonsense = await upload(gzipSync(Buffer.from("esto no es un respaldo")));
+    assert.equal(nonsense.status, 400);
+
+    // Solo el superadministrador puede subir una copia de plataforma.
+    assert.equal((await upload(archive, f.admin.token)).status, 403);
+  } finally {
+    await f.app.close();
+  }
+});
+
+test("una sola petición trae las copias de todos los gimnasios y la retención se cambia por gimnasio", async (t) => {
+  const f = await fixture(t);
+  try {
+    const owner = await f.app.store.login({
+      email: "owner@example.test",
+      password: "123456",
+    });
+    const endpoint = `platform/gyms/${f.gym.id}/backups`;
+    assert.equal((await f.request(endpoint, "POST", {}, owner.token)).response.status, 201);
+
+    const all = await f.request("platform/gym-backups", "GET", undefined, owner.token);
+    assert.equal(all.response.status, 200);
+    const entry = all.data.gyms.find((row) => row.gym.id === f.gym.id);
+    assert.ok(entry, "el gimnasio figura en la lista única");
+    assert.equal(entry.copies.length, 1);
+    // La misma respuesta dice cuántas copias conserva: el panel no vuelve a preguntar.
+    assert.equal(entry.keep, 14);
+
+    // Fuera del rango no se guarda nada.
+    assert.equal((await f.request(endpoint + "/settings", "PUT", { keep: 1 }, owner.token)).response.status, 400);
+    assert.equal((await f.request(endpoint + "/settings", "PUT", { keep: 61 }, owner.token)).response.status, 400);
+    const saved = await f.request(endpoint + "/settings", "PUT", { keep: 30 }, owner.token);
+    assert.equal(saved.response.status, 200);
+    assert.equal(saved.data.keep, 30);
+    assert.equal(
+      (await f.request("platform/gym-backups", "GET", undefined, owner.token)).data.gyms.find(
+        (row) => row.gym.id === f.gym.id,
+      ).keep,
+      30,
+    );
+
+    // Las dos rutas son solo del superadministrador.
+    assert.equal((await f.request("platform/gym-backups", "GET", undefined, f.admin.token)).response.status, 403);
+    assert.equal((await f.request(endpoint + "/settings", "PUT", { keep: 20 }, f.admin.token)).response.status, 403);
+
+    // Un gimnasio suspendido conserva sus copias: cambiar cuántas guarda es limpieza, no operación.
+    f.app.store.updateGym(f.owner, f.gym.id, { status: "suspended" });
+    assert.equal((await f.request(endpoint + "/settings", "PUT", { keep: 12 }, owner.token)).response.status, 200);
+  } finally {
+    await f.app.close();
+  }
 });

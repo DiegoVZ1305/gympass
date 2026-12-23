@@ -114,7 +114,7 @@ type Status = {
 };
 type Selection = { gym: Gym; supportToken?: string; expiresAt?: number };
 type Editor =
-  | { kind: 'create' | 'backup' | 'password' | 'security' }
+  | { kind: 'create' | 'password' | 'security' }
   | { kind: 'edit' | 'members' | 'support' | 'gym-backups' | 'terms' | 'purge'; gym: Gym }
   | { kind: 'billing'; gym: { id: string; name: string } };
 const statuses = { active: 'Activo', suspended: 'Suspendido', provisioning: 'En preparación' };
@@ -753,12 +753,6 @@ export default function Platform() {
                 Crear gimnasio
               </button>
             )}
-            {superadmin && section === 'respaldos' && (
-              <button className="btn secondary" onClick={() => setEditor({ kind: 'backup' })}>
-                <HardDrive size={16} aria-hidden="true" />
-                Copia de plataforma
-              </button>
-            )}
           </div>
         </header>
         {notice && (
@@ -1312,34 +1306,6 @@ export default function Platform() {
               <input name="confirm" type="password" autoComplete="new-password" required minLength={6} maxLength={200} />
             </Field>
           </Form>
-        </Modal>
-      )}
-      {editor?.kind === 'backup' && (
-        <Modal title="Copia de la plataforma" onClose={() => setEditor(null)}>
-          <p>
-            Prepara en el servidor una copia coordinada del registro central y los gimnasios. La operación puede tardar;
-            después puedes descargarla en esta computadora.
-          </p>
-          <Form
-            label="Crear copia de plataforma"
-            onCancel={() => setEditor(null)}
-            onSubmit={async (form) => {
-              const result = await api<{ id: string; created_at: number }>('platform/backups', 'POST', {
-                password: form.get('password'),
-              });
-              setNotice(
-                'Copia de plataforma guardada en el servidor: ' +
-                  result.id +
-                  ' · ' +
-                  new Date(result.created_at).toLocaleString(),
-              );
-            }}
-          >
-            <Field label="Tu contraseña de superadministrador">
-              <input name="password" type="password" autoComplete="current-password" required maxLength={200} />
-            </Field>
-          </Form>
-          <PlatformBackups key={notice} gymName="la plataforma" global />
         </Modal>
       )}
     </div>

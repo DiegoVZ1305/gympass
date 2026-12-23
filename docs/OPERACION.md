@@ -66,11 +66,19 @@ El aviso desaparece solo al cumplirse el plazo; **Retirar** lo quita antes y con
 
 ## Respaldos y actualización
 
-Solo el superadministrador administra respaldos. Desde su panel, pulsa **Respaldos** en la tarjeta de cada gimnasio para crear, consultar y descargar sus copias. **Copia de plataforma** conserva la copia completa del registro central y los gimnasios. Guarda además una copia fuera del hosting.
+Solo el superadministrador administra respaldos. La sección **Respaldos** de su panel reúne las dos formas de respaldar. Arriba, **Copia de todo GymPASS** prepara una sola copia coordinada del registro central y de todos los gimnasios, tomada en el mismo instante; pide la contraseña del superadministrador y se descarga como un `.tar.gz`. Debajo, **Copia de cada gimnasio** da una fila por gimnasio con su última copia y su número de copias: desde ahí se crea, se descarga y se importa la copia de ese gimnasio, en su propio archivo `.gympassbackup`.
+
+**Crear copia de cada gimnasio** hace una ronda: crea una copia por gimnasio, de a una y en archivos separados, para descargarlas y restaurarlas por separado. Un gimnasio que falle no detiene a los demás y aparece al final en el aviso. Las descargas van de una en una, desde la fila de cada gimnasio: el navegador bloquea varias a la vez. **Respaldos** en la tarjeta de un gimnasio sigue abriendo las copias de ese gimnasio solo. Guarda además una copia fuera del hosting.
 
 Para recuperar una copia descargada, el superadministrador abre **Respaldos → Usar respaldo descargado** en la tarjeta del gimnasio y selecciona su archivo `.gympassbackup`. Importar verifica el archivo sin cambiar los datos actuales; restaurar exige escribir RESTAURAR y confirmar la contraseña del superadministrador. GymPASS crea una copia previa. Las cuentas de gimnasio y las aplicaciones locales no administran respaldos.
 
-Para restaurar la plataforma, extrae el `.tar.gz` en un directorio nuevo y utiliza `scripts/platform-restore.ts`. Conserva las claves y fotos junto a las bases. No modifiques ni elimines migraciones publicadas ni reduzcas `schema_version`.
+Cada gimnasio conserva por su cuenta las copias más nuevas y poda las que sobran al guardar una nueva. El número se cambia desde la columna **Guarda** de su fila, entre 3 y 60. Bajarlo no borra nada en el acto: la poda se aplica la próxima vez que ese gimnasio guarde una copia.
+
+**Subir copia guardada** repone en el servidor un `.tar.gz` descargado antes. El servidor lo desempaqueta en una carpeta aparte y lo revisa entero —el hash de cada archivo contra el manifiesto, la integridad del registro central, que conserve un superadministrador activo y la base e identidad de cada gimnasio— sin tocar los datos vivos. Una copia subida así queda marcada y la limpieza diaria no se la lleva, aunque su fecha sea vieja: hay que borrarla a mano.
+
+Para restaurar la plataforma, extrae el `.tar.gz` en un directorio nuevo y utiliza `scripts/platform-restore.ts`. Ese último paso no se puede hacer desde el panel: cambia la base que el propio servidor tiene abierta, así que exige el servidor parado y un directorio de datos nuevo y vacío, y el script lo comprueba. Los pasos están en el panel, en **Cómo reponer la plataforma con una copia**. Conserva las claves y fotos junto a las bases. No modifiques ni elimines migraciones publicadas ni reduzcas `schema_version`.
+
+El servidor comprueba una copia completa al día: rehashea la más reciente archivo por archivo y deja el resultado en **Mantenimiento → Comprobación de copias**. Si no cuadra, manda el aviso por correo. La comprobación no corre al arrancar ni bloquea las operaciones del servidor, porque solo lee archivos que ya no cambian.
 
 Desde el servidor 5.3.1, la plataforma crea una copia completa diaria y conserva 14. Ese calendario sustituye la creación diaria adicional de copias individuales de cada gimnasio. Las copias individuales existentes, manuales y previas a restauraciones se conservan. Los recursos que no cambiaron se pueden compartir mediante enlaces físicos entre respaldos inmutables; los archivos activos se mantienen independientes de esos respaldos. En sistemas sin soporte de enlaces físicos se copia el archivo.
 

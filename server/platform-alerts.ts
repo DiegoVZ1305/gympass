@@ -86,6 +86,8 @@ export function collectAlerts(
   context: {
     disk?: { free_bytes: number; total_bytes: number } | null;
     backupFailedAt?: number | null;
+    /** Lo que dejo la ultima comprobacion de una copia completa: vacio si estaba bien. */
+    copyCheck?: { at: number; id: string; error: string } | null;
     lastAccess?: Record<string, number | null>;
   },
   at = Date.now(),
@@ -110,7 +112,16 @@ export function collectAlerts(
     alerts.push({
       key: `backup:${dayKey(context.backupFailedAt)}`,
       title: 'La copia automática de la plataforma falló',
-      detail: 'Revisa Mantenimiento y el espacio en disco. Mientras tanto no hay copia nueva de hoy.',
+      detail: 'Mientras tanto no hay copia nueva de hoy. Mira el espacio en disco en Mantenimiento y, si hace falta, crea la copia a mano en Respaldos.',
+    });
+
+  // Una copia que no pasa su propia comprobacion no sirve el dia que haga falta: se avisa
+  // aunque todo lo demas este bien, porque por fuera la copia parece estar ahi.
+  if (context.copyCheck?.error)
+    alerts.push({
+      key: `backup-damaged:${context.copyCheck.id}`,
+      title: 'Una copia de la plataforma no pasó su comprobación',
+      detail: `La copia ${context.copyCheck.id} está dañada: ${context.copyCheck.error} Descarga otra copia y crea una nueva en Respaldos.`,
     });
 
   const gyms = store.listAllGyms().filter((gym) => !gym.deleted && !gym.archived);
