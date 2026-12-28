@@ -36,6 +36,7 @@ const icons: Record<SectionId, typeof Home> = {
   reports: BarChart3,
   settings: Settings,
 };
+
 export default function AppShell({
   data,
   page,
@@ -80,6 +81,10 @@ export default function AppShell({
     current = posTab === 'reports' ? 'reports' : sectionOf(page);
   const [opened, setOpened] = useState<Partial<Record<SectionId, boolean>>>({ [current]: true });
   useEffect(() => setOpened((value) => ({ ...value, [current]: true })), [current]);
+  // En una pantalla baja el menú no cabe entero: la página actual queda siempre a la vista.
+  useEffect(() => {
+    sidebar.current?.querySelector?.('nav [aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [page, posTab, collapsed]);
   /** Páginas que cuelgan de una sección desplegable; las demás secciones son un enlace. */
   const subItems = (section: (typeof sections)[number]) => {
     if (section.id === 'pos')

@@ -1,4 +1,4 @@
-# GymPASS 6.3.0
+# GymPASS 6.4.0
 
 Plataforma para socios, planes, caja y control de acceso. La web, Android y Windows se publican con la misma versión.
 

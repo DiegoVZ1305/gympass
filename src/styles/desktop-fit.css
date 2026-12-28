@@ -1,4 +1,5 @@
-@media (min-width: 1120px) and (min-height: 700px) {
+/* Solo con ratón: encaja la página en la ventana, y en una tableta el teclado la encogería. */
+@media (min-width: 1120px) and (min-height: 700px) and (hover: hover) and (pointer: fine) {
   .app-shell .main-content {
     max-width: 1600px;
     padding: 20px 28px 28px;

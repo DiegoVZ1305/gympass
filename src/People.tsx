@@ -346,6 +346,7 @@ export function PersonForm({
           personId={person.id}
           today={data.today}
           canSell={data.user.role !== 'viewer'}
+          canFixStart={data.user.role === 'admin'}
           gated={person.kind === 'member'}
         />
       )}
@@ -1000,6 +1001,7 @@ export default function People({
             personId={membership.id}
             today={data.today}
             canSell={data.user.role !== 'viewer'}
+            canFixStart={data.user.role === 'admin'}
             gated={membership.kind === 'member'}
           />
         </Modal>

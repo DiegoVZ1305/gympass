@@ -29,6 +29,7 @@ export async function posRequest(
     if (resource === 'products') return { data: await pos.saveProduct(body, id), status: 200 };
     if (resource === 'plans') return { data: await pos.savePlan(body, id), status: 200 };
     if (resource === 'sales') return { data: await pos.fixSaleMethod(id, body), status: 200 };
+    if (resource === 'memberships') return { data: await pos.fixMembershipStart(id, body), status: 200 };
   }
   if (method === 'POST' && path.length === 4) {
     if (resource === 'products' && action === 'stock') return { data: await pos.adjustStock(id, body), status: 200 };

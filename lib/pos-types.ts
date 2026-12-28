@@ -34,6 +34,20 @@ export function planEndDate(start: string, unit: PlanUnit, duration: number): st
   }
   return value.toISOString().slice(0, 10);
 }
+/**
+ * `end_date` (excluida) de un plan ya vendido cuando se corrige su inicio. Los planes por tiempo vuelven a
+ * contar su duración; el plazo de las sesiones se eligió al cobrar, así que se mueve los mismos días.
+ */
+export function movedPlanEnd(
+  plan: { unit: PlanUnit; duration: number; start_date: string; end_date: string | null },
+  start: string,
+): string | null {
+  if (plan.unit !== 'sessions') return planEndDate(start, plan.unit, plan.duration);
+  if (!plan.end_date) return null;
+  const end = new Date(plan.end_date + 'T12:00:00Z');
+  end.setUTCDate(end.getUTCDate() + Math.round((Date.parse(start) - Date.parse(plan.start_date)) / 86400000));
+  return end.toISOString().slice(0, 10);
+}
 /** Días que una venta con plan admite anulación, contados desde su fecha. Pasado el plazo se corrige con otro movimiento. */
 export const voidWindowDays = 2;
 /** El último día en que todavía se puede anular la venta de un plan hecha el día `saleDate`. */

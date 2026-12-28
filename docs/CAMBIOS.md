@@ -1,5 +1,29 @@
 # Cambios
 
+# 6.4.0
+
+### Corregir la fecha de inicio de un plan
+
+- **Socios → Planes y cobros → Corregir fecha**, solo para administradores: sirve cuando el socio empezó antes y se anotó tarde, o al revés. Antes de guardar muestra hasta cuándo valdrá el plan y avisa si ya estaría vencido.
+- El vencimiento se vuelve a calcular con la duración del plan. En los planes por sesiones, la fecha límite se mueve los mismos días y se puede cambiar.
+- El cobro sigue en su día y la caja no cambia. El cambio queda en la actividad del gimnasio.
+- No deja cruzar dos planes del mismo socio, dejar fuera una entrada ya registrada con ese plan ni alejarse más de un año del día del cobro.
+
+### El menú lateral en horizontal
+
+- Tabletas y teléfonos apaisados usan el mismo menú de la página: **fijo o contraído**, con «Contraer menú». Recuerda la elección y el contenido ocupa el resto. Sustituye a la barra estrecha de 6.3.1.
+
+# 6.3.1
+
+### La aplicación Android en horizontal
+
+- **Los desplegables se abren junto a su campo.** Android dibujaba el suyo arriba, a todo el ancho y en negro. La app usa ahora una lista propia con los colores del gimnasio (`src/android-shell.ts`); en el navegador sigue el del sistema.
+- **Vuelven las pestañas de Socios, Caja y Reportes** en tabletas apaisadas: se ocultaban como si el menú completo estuviera a la vista.
+- Las tabletas usan siempre el menú lateral estrecho, así que abrir el teclado ya no cambia la forma de la pantalla.
+- Credenciales QR muestra todos sus botones sin deslizar de lado, igual que Socios.
+- En teléfonos apaisados, las ventanas aprovechan el alto y dejan sus botones a la vista. «Más» ya no se marca a la vez que Reportes o Ajustes.
+- El botón Atrás cierra la lista, la ventana o el menú abierto antes de cambiar de página.
+
 # 6.3.0
 
 ### La aplicación Android se actualiza sola, sin recargar

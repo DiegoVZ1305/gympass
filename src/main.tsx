@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client';
 import Platform from './Platform';
 import './styles/index.css';
 import { applyPreferences } from './preferences';
+import { installAndroidShell } from './android-shell';
 applyPreferences();
+installAndroidShell();
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <React.Suspense

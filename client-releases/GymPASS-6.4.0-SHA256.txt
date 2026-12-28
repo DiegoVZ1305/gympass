@@ -1,0 +1,2 @@
+0b53d43747dc493efbcce49c3dd9517a056d06a3e7b93891d0366bbd3e3104cb  GymPASS-Android-6.4.0.apk
+08b59bb9c75588d6ad2b2be7fcadba4e2fb2f69cb894bd616dbf65ac41566c93  GymPASS-Setup-6.4.0.exe

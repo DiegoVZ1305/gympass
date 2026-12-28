@@ -35,6 +35,7 @@ export async function offlineManagement(s: Service, path: string, method = 'GET'
       if (id === 'products' && action) return send(await pos.saveProduct(body, action));
       if (id === 'plans' && action) return send(await pos.savePlan(body, action));
       if (id === 'sales' && action) return send(await pos.fixSaleMethod(action, body));
+      if (id === 'memberships' && action) return send(await pos.fixMembershipStart(action, body));
     }
   }
   if (method === 'GET') {

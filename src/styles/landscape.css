@@ -1,4 +1,9 @@
-@media (orientation: landscape) and (min-width: 600px) and (max-height: 700px) {
+/* Pantalla apaisada: el mismo menú lateral de la página, fijo o contraído, y el contenido ocupa el
+   resto. En una tableta no depende del alto: al salir el teclado la página se encoge y, si dependiera,
+   todo cambiaría de forma mientras se escribe. */
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 700px),
+  (orientation: landscape) and (min-width: 851px) and (hover: none),
+  (orientation: landscape) and (min-width: 851px) and (pointer: coarse) {
   .platform-operational {
     --platform-bar-height: 52px;
   }
@@ -17,24 +22,47 @@
     height: 30px;
   }
   .app-shell .sidebar {
-    width: 240px;
+    width: 220px;
     height: calc(100dvh - var(--platform-bar-height, 0px));
-    z-index: 40;
+    padding: 12px 10px 0;
+    transform: none;
+    visibility: visible;
   }
   .app-shell .workspace {
-    margin-left: 68px;
+    margin-left: 220px;
     padding-bottom: 0;
     min-height: calc(100dvh - var(--platform-bar-height, 0px));
+  }
+  .app-shell.sidebar-collapsed .sidebar {
+    width: 72px;
+    padding-inline: 8px;
+  }
+  .app-shell.sidebar-collapsed .workspace {
+    margin-left: 72px;
+  }
+  .app-shell .sidebar nav {
+    margin-top: 12px;
+    gap: 4px;
+    overscroll-behavior: contain;
+  }
+  .app-shell .sidebar .sidebar-close,
+  .app-shell .mobile-navigation {
+    display: none;
+  }
+  .app-shell .sidebar .sidebar-collapse {
+    display: flex;
+    flex-shrink: 0;
+  }
+  .app-shell .sidebar .sidebar-collapse + .user-box {
+    margin-top: 4px;
+    padding-block: 8px;
   }
   .app-shell {
     min-height: calc(100dvh - var(--platform-bar-height, 0px));
   }
-  .app-shell .sidebar:not(.open) {
-    transform: translateX(-100%);
-  }
   .app-shell .topbar {
-    height: 44px;
-    min-height: 44px;
+    height: 56px;
+    min-height: 56px;
     padding: 0 12px;
   }
   .app-shell .main-content {
@@ -56,50 +84,8 @@
     margin-bottom: 0;
   }
   .app-shell .page-heading p,
-  .app-shell .settings-page-heading > p {
+  .app-shell .settings-page-heading p {
     display: none;
-  }
-  .app-shell .mobile-navigation {
-    position: fixed;
-    inset: var(--platform-bar-height, 0px) auto 0 0;
-    width: 68px;
-    min-height: 0;
-    padding: 2px;
-    display: flex;
-    flex-direction: column;
-    border-top: 0;
-    border-right: 1px solid var(--border);
-    background: var(--surface);
-    z-index: 24;
-  }
-  .app-shell .mobile-navigation > :is(a, button) {
-    display: flex;
-    flex: 1;
-    min-height: 44px;
-    min-width: 0;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 2px;
-    padding: 3px;
-    font-size: 11px;
-    line-height: 13px;
-    text-align: center;
-    border: 0;
-    border-radius: 8px;
-    color: var(--ink-2);
-    background: transparent;
-  }
-  .app-shell .mobile-navigation > :is([aria-current='page'], .active) {
-    background: var(--brand-base);
-    color: var(--on-brand);
-  }
-  .app-shell .sidebar-overlay {
-    display: block;
-    position: fixed;
-    inset: var(--platform-bar-height, 0px) 0 0;
-    z-index: 35;
-    background: var(--overlay);
   }
   .app-shell .access-grid:has(> .access-panel:only-child) {
     margin-inline: auto;
@@ -185,9 +171,77 @@
   .app-shell .settings-content {
     padding: 16px;
   }
+  .app-shell .section-tabs {
+    margin: 0 0 10px;
+  }
+  .topbar-search kbd {
+    display: none;
+  }
+  .app-shell .settings-navigation {
+    top: 68px;
+    max-height: calc(100dvh - var(--platform-bar-height, 0px) - 80px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .phone-input {
+    flex-wrap: nowrap;
+  }
+  .phone-input select {
+    flex: 0 1 148px;
+    min-width: 0;
+    padding-right: 32px;
+    text-overflow: ellipsis;
+  }
 }
 
-@media (orientation: landscape) and (min-width: 600px) and (max-width: 1200px) and (max-height: 450px) {
+/* Teléfono apaisado: el alto es para las secciones del menú. */
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 500px) {
+  .app-shell .sidebar {
+    padding-top: 8px;
+  }
+  .app-shell .sidebar .brand-text,
+  .app-shell .sidebar .user-box small {
+    display: none;
+  }
+  .app-shell .sidebar nav {
+    margin-top: 4px;
+    padding-block: 0;
+  }
+  .app-shell .sidebar .sidebar-collapse + .user-box {
+    margin-top: 0;
+    padding-block: 2px;
+  }
+}
+
+/* Teléfono apaisado: la ventana aprovecha el alto y sus botones quedan siempre a la vista. */
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 500px) {
+  .modal-backdrop:not(.modal-backdrop-side) {
+    padding: 8px;
+  }
+  .modal:not(.modal-side) {
+    width: 760px;
+    max-height: calc(100dvh - 16px);
+    padding: 0 20px 16px;
+  }
+  .modal:not(.modal-side) > .modal-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin: 0 -20px 8px;
+    padding: 8px 20px;
+    background: var(--surface);
+  }
+  .modal:not(.modal-side) .form-actions {
+    position: sticky;
+    bottom: -16px;
+    z-index: 2;
+    padding-block: 8px;
+    background: var(--surface);
+  }
+}
+
+@media (orientation: landscape) and (min-width: 600px) and (max-width: 960px) and (max-height: 450px) {
   .app-shell .topbar {
     display: none;
   }

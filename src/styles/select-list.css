@@ -1,0 +1,64 @@
+/* Lista propia que sustituye al desplegable nativo en la app de Android (android-shell.ts). */
+.select-list {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  max-width: calc(100vw - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-3);
+}
+.select-list::backdrop {
+  background: rgb(16 19 24 / 0.18);
+}
+.select-list p {
+  margin: 0;
+  padding: 12px 12px 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.select-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.35;
+  text-align: left;
+}
+.select-list button:active,
+.select-list button:focus-visible {
+  background: var(--surface-2);
+  outline: none;
+}
+.select-list button[aria-selected='true'] {
+  background: var(--brand-100);
+  font-weight: 650;
+}
+.select-list button[aria-selected='true']::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 13px;
+  margin: -4px 4px 0 0;
+  border: solid var(--brand-700);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+.select-list button:disabled {
+  color: var(--muted);
+  opacity: 0.6;
+}

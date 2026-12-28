@@ -5,10 +5,12 @@ import { installMobileTransport } from './mobile-transport';
 import { setPlatformContext } from './platform-context';
 import { applyPreferences } from './preferences';
 import { api } from './api';
+import { installAndroidShell } from './android-shell';
 import './styles/index.css';
 
 installMobileTransport();
 applyPreferences();
+installAndroidShell();
 
 async function start() {
   const context = await api<{ gym_id: string }>('mobile/context');

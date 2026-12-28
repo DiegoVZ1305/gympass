@@ -3,6 +3,7 @@ import { Plus } from './icons';
 import {
   accessDaysLabel,
   planEndDate,
+  movedPlanEnd,
   defaultSessionUntil,
   planDurationLabel,
   type MembershipSummary,
@@ -43,6 +44,7 @@ export default function PersonMemberships({
   compact = false,
   proposed = [],
   canSell = false,
+  canFixStart = false,
   gated = true,
 }: {
   personId: string;
@@ -51,12 +53,15 @@ export default function PersonMemberships({
   proposed?: { start: string; end: string | null }[];
   /** Muestra el formulario para comprar otro plan sin salir de la ficha. */
   canSell?: boolean;
+  /** Solo el administrador: corrige desde cuándo cuenta un plan ya vendido. */
+  canFixStart?: boolean;
   /** `false` para el personal, cuyo acceso no depende de los planes que tenga. */
   gated?: boolean;
 }) {
   const [result, setResult] = useState<MembershipSummary | null>(null),
     [error, setError] = useState(''),
-    [revision, setRevision] = useState(0);
+    [revision, setRevision] = useState(0),
+    [fixing, setFixing] = useState('');
   const shown = useRef('');
   useEffect(() => {
     const refresh = (event?: Event) => {
@@ -176,7 +181,29 @@ export default function PersonMemberships({
                     <a className="text-link" href={'#pos?sale=' + encodeURIComponent(membership.sale_id)}>
                       Ver comprobante
                     </a>
+                    {canFixStart && membership.status === 'active' && fixing !== membership.id && (
+                      <button
+                        type="button"
+                        className="btn secondary"
+                        aria-label={`Corregir la fecha de inicio de ${membership.name}`}
+                        onClick={() => setFixing(membership.id)}
+                      >
+                        Corregir fecha
+                      </button>
+                    )}
                   </p>
+                )}
+                {fixing === membership.id && (
+                  <FixStart
+                    key={membership.start_date}
+                    membership={membership}
+                    today={today}
+                    onCancel={() => setFixing('')}
+                    onDone={(value) => {
+                      setFixing('');
+                      setResult(value);
+                    }}
+                  />
                 )}
               </li>
             );
@@ -190,6 +217,67 @@ export default function PersonMemberships({
       )}
       {!compact && <PersonPayments personId={personId} revision={revision} />}
     </section>
+  );
+}
+
+/** Corrige el inicio de un plan ya vendido y enseña hasta cuándo valdrá antes de guardarlo. */
+export function FixStart({
+  membership,
+  today,
+  onCancel,
+  onDone,
+}: {
+  membership: PosMembership;
+  today: string;
+  onCancel: () => void;
+  onDone: (result: MembershipSummary) => void;
+}) {
+  const [start, setStart] = useState(membership.start_date),
+    [until, setUntil] = useState<string | null>(null);
+  const end = start ? movedPlanEnd(membership, start) : null;
+  const deadline = until ?? (end ? lastDay(end) : '');
+  const sessions = membership.unit === 'sessions' && !!membership.end_date;
+  const last = sessions ? deadline : end ? lastDay(end) : '';
+  return (
+    <Form
+      label="Guardar fecha"
+      submitDisabled={!start || (start === membership.start_date && last === (membership.end_date ? lastDay(membership.end_date) : ''))}
+      onCancel={onCancel}
+      onSubmit={async () => {
+        onDone(
+          await api<MembershipSummary>('pos/memberships/' + encodeURIComponent(membership.id), 'PATCH', {
+            start_date: start,
+            expected_start: membership.start_date,
+            ...(sessions ? { sessions_until: deadline } : {}),
+          }),
+        );
+      }}
+    >
+      <div className="form-grid">
+        <Field label="Fecha real de inicio">
+          <input
+            type="date"
+            value={start}
+            required
+            data-autofocus
+            onChange={(event) => {
+              setStart(event.target.value);
+              setUntil(null);
+            }}
+          />
+        </Field>
+        {sessions && <SessionDeadline start={start} value={deadline} onChange={setUntil} />}
+      </div>
+      <p className="helper" aria-live="polite">
+        {start && (last ? `Valdrá del ${day(start)} al ${day(last)}, inclusive. ` : `Valdrá desde el ${day(start)}. `)}
+        El cobro sigue registrado en su día y la caja no cambia.
+      </p>
+      {last && last < today && (
+        <p className="error-message" role="alert">
+          Con esa fecha el plan ya estaría vencido y el socio no podría entrar.
+        </p>
+      )}
+    </Form>
   );
 }
 

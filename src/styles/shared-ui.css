@@ -402,7 +402,7 @@
     line-height: 1.2;
   }
   /* El teléfono no tiene ancho para todas las secciones: a la vista las cuatro primeras, y el
-     resto se abren con «Más». El riel vertical del modo apaisado sí las muestra todas. */
+     resto se abren con «Más». En apaisado se usa el menú lateral (landscape.css). */
   .mobile-navigation > a:nth-of-type(n + 5) {
     display: none;
   }
@@ -443,7 +443,7 @@
     gap: 16px;
   }
 }
-@media (min-width: 851px) {
+@media (min-width: 851px), (orientation: landscape) and (min-width: 600px) and (max-height: 700px) {
   .sidebar {
     height: 100dvh;
     overflow: hidden;

@@ -23,8 +23,8 @@ export default function MobileNavigation({
   onMore: () => void;
 }) {
   return (
-    // Van todas las secciones: el riel vertical las muestra enteras y la barra del teléfono, que no
-    // tiene ancho para tantas, deja a la vista las primeras y el resto quedan en «Más» (shared-ui.css).
+    // Van todas las secciones: la barra del teléfono, que no tiene ancho para tantas, deja a la vista
+    // las primeras y el resto quedan en «Más» (shared-ui.css).
     <nav className="mobile-navigation" aria-label="Navegación rápida">
       {sections.map((section) => {
         const Icon = icons[section.id];

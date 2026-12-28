@@ -3,6 +3,7 @@ import { ApiError, hash, personalQrIdSql, personSchema, type Service } from './s
 import { localParts, nextDate } from './domain.ts';
 import {
   planEndDate,
+  movedPlanEnd,
   defaultSessionUntil,
   type PosCatalog,
   type PosProduct,
@@ -792,6 +793,74 @@ export class PosService {
       ),
     ]);
     return this.sale(id);
+  }
+  /**
+   * Corrige desde cuándo cuenta un plan ya vendido: el socio empezó antes y se anotó tarde, o al revés.
+   * El cobro no se toca, sigue en el día en que entró a caja, y `pos_sales.start_date` conserva el inicio
+   * con el que se vendió. `expected_start` evita pisar una corrección hecha desde otro equipo.
+   */
+  async fixMembershipStart(id: string, body: unknown): Promise<MembershipSummary> {
+    this.service.require('admin');
+    const p = z.object({ start_date: date, expected_start: date, sessions_until: date.optional() }).parse(body);
+    const plan = (await this.service.one(
+      `SELECT m.*,s.local_date sold_on FROM pos_memberships m JOIN pos_sales s ON s.id=m.sale_id WHERE m.id=?`,
+      id,
+    )) as (PosMembership & { sold_on: string }) | null;
+    if (!plan) throw new ApiError(404, 'Plan no encontrado.');
+    if (plan.status !== 'active') throw new ApiError(409, 'Un plan anulado ya no cambia de fecha.');
+    const stale = 'La fecha de este plan cambió en otro equipo. Actualiza la ficha y revísala.';
+    if (plan.start_date !== p.expected_start) throw new ApiError(409, stale);
+    // Un año mal tecleado dejaría al socio sin acceso o con un plan que no termina nunca.
+    if (Math.abs(Date.parse(p.start_date) - Date.parse(plan.sold_on)) > 366 * 86400000)
+      throw new ApiError(400, 'El inicio debe estar a menos de un año del día del cobro. Revisa el año.');
+    if (p.sessions_until && p.sessions_until < p.start_date)
+      throw new ApiError(400, 'La fecha límite de las sesiones debe ser igual o posterior al inicio del plan.');
+    const end = plan.unit === 'sessions' && p.sessions_until ? nextDate(p.sessions_until, 1) : movedPlanEnd(plan, p.start_date);
+    if (p.start_date === plan.start_date && end === plan.end_date)
+      throw new ApiError(409, 'El plan ya tiene esa fecha.');
+    const used = await this.service.one(
+      'SELECT MIN(e.local_date) first FROM pos_membership_uses u JOIN events e ON e.id=u.event_id WHERE u.membership_id=?',
+      id,
+    );
+    if (used?.first && p.start_date > plan.start_date && String(used.first) < p.start_date)
+      throw new ApiError(409, `El socio ya entró con este plan el ${used.first}. El inicio no puede ser posterior.`);
+    // Unas sesiones agotadas ya no ocupan el calendario, igual que al vender.
+    const spent = plan.unit === 'sessions' && !plan.sessions_remaining;
+    const overlapSql = `SELECT 1 FROM pos_memberships o WHERE o.person_id=? AND o.id<>? AND o.status='active'
+      AND (o.unit<>'sessions' OR o.sessions_remaining>0) AND o.start_date<? AND COALESCE(o.end_date,'9999-12-31')>?`;
+    const overlapArgs = [plan.person_id, id, end || '9999-12-31', p.start_date];
+    if (!spent) {
+      const other = await this.service.one(
+        overlapSql.replace('SELECT 1', 'SELECT o.name,o.start_date,o.end_date') + ' ORDER BY o.start_date LIMIT 1',
+        ...overlapArgs,
+      );
+      if (other)
+        throw new ApiError(
+          409,
+          `Con esa fecha se cruza con «${other.name}», que va del ${other.start_date}${other.end_date ? ` al ${nextDate(String(other.end_date), -1)}` : ' en adelante'}. Corrige primero ese plan o elige otra fecha.`,
+        );
+    }
+    await this.atomic([
+      this.service.stmt(
+        `UPDATE pos_memberships SET start_date=?,end_date=? WHERE id=? AND status='active' AND start_date=? AND end_date IS ?
+         ${spent ? '' : `AND NOT EXISTS(${overlapSql})`}`,
+        p.start_date,
+        end,
+        id,
+        plan.start_date,
+        plan.end_date,
+        ...(spent ? [] : overlapArgs),
+      ),
+      this.service.stmt(
+        "INSERT INTO audit(actor,action,entity_id,occurred_at) SELECT ?,'pos.plan.start_fixed',?,? WHERE changes()>0",
+        this.service.actor.email,
+        id,
+        Date.now(),
+      ),
+    ]);
+    const saved = await this.service.one('SELECT start_date,end_date FROM pos_memberships WHERE id=?', id);
+    if (saved?.start_date !== p.start_date || saved?.end_date !== end) throw new ApiError(409, stale);
+    return this.memberships(plan.person_id);
   }
   /**
    * Un socio solo puede tener un plan en curso. Si el actual vence, el siguiente puede comprarse por

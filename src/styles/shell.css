@@ -137,7 +137,7 @@
   font-size: 14px;
 }
 /* Con el menú a la vista, las páginas de Socios, Caja y Reportes ya están ahí: sobran las pestañas. */
-@media (min-width: 851px) {
+@media (min-width: 851px), (orientation: landscape) and (min-width: 600px) and (max-height: 700px) {
   .app-shell:not(.sidebar-collapsed) .pos-tabs,
   .app-shell:not(.sidebar-collapsed) .section-tabs:is([data-section='people'], [data-section='reports']) {
     display: none;
@@ -186,7 +186,7 @@
   color: var(--ink-2);
 }
 /* Un solo logo a la vista: en el menú; en la barra solo cuando el menú está oculto. */
-@media (min-width: 851px) {
+@media (min-width: 851px), (orientation: landscape) and (min-width: 600px) and (max-height: 700px) {
   .app-shell:not(.sidebar-collapsed) .topbar .gympass-brand-logo {
     display: none;
   }
@@ -670,7 +670,7 @@
 .app-shell .sidebar .sidebar-collapse + .user-box {
   margin-top: 8px;
 }
-@media (min-width: 851px) {
+@media (min-width: 851px), (orientation: landscape) and (min-width: 600px) and (max-height: 700px) {
   .app-shell.sidebar-collapsed .sidebar-collapse {
     justify-content: center;
     padding: 0;
@@ -986,15 +986,15 @@
 /* Con el dedo no hay puntero que despliegue el texto, así que los siete botones lo llevan siempre
    puesto y no caben junto a los datos. En tabletas cada socio ocupa dos renglones: sus datos
    arriba y sus acciones debajo, a todo lo ancho, sin deslizar la tabla de lado. */
-@media (min-width: 601px) and (max-width: 850px), (min-width: 601px) and (hover: none) {
-  .app-shell .people-directory .record-desktop table,
-  .app-shell .people-directory .record-desktop tbody {
+@media (min-width: 601px) and (max-width: 850px), (min-width: 601px) and (hover: none), (min-width: 601px) and (pointer: coarse) {
+  .app-shell :is(.people-directory, .credential-records) .record-desktop table,
+  .app-shell :is(.people-directory, .credential-records) .record-desktop tbody {
     display: block;
   }
-  .app-shell .people-directory .record-desktop thead {
+  .app-shell :is(.people-directory, .credential-records) .record-desktop thead {
     display: none;
   }
-  .app-shell .people-directory .record-desktop tr {
+  .app-shell :is(.people-directory, .credential-records) .record-desktop tr {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1.3fr) auto;
     gap: 10px 16px;
@@ -1002,27 +1002,33 @@
     padding: 12px 0;
     border-bottom: 1px solid var(--border);
   }
-  .app-shell .people-directory .record-desktop td {
+  .app-shell :is(.people-directory, .credential-records) .record-desktop td {
     display: block;
     min-width: 0;
     padding: 0;
     border: 0;
   }
-  .app-shell .people-directory .record-desktop td:last-child {
+  .app-shell :is(.people-directory, .credential-records) .record-desktop td:last-child {
     grid-column: 1 / -1;
   }
-  .app-shell .people-directory .record-desktop .btn.fab > span:not(.hold-tip) {
+  .app-shell :is(.people-directory, .credential-records) .record-desktop .btn.fab > span:not(.hold-tip) {
     margin-left: 5px;
   }
-  .app-shell .people-directory .record-desktop .row-actions {
+  .app-shell :is(.people-directory, .credential-records) .record-desktop .row-actions {
     flex-wrap: wrap;
     gap: 6px;
   }
-  .app-shell .people-directory .record-desktop .btn.fab {
+  .app-shell :is(.people-directory, .credential-records) .record-desktop .btn.fab {
     min-height: 44px;
     padding-inline: 10px;
     font-size: 13px;
     white-space: nowrap;
+  }
+  .app-shell .credential-records .record-desktop tr:has(.row-actions) {
+    grid-template-columns: 28px minmax(0, 2fr) minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  }
+  .app-shell .credential-records .record-desktop td:last-child:not(:has(.row-actions)) {
+    grid-column: auto;
   }
 }
 .app-shell .btn.fab {
