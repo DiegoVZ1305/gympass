@@ -17,6 +17,7 @@ import { createMailer, type MailSender } from './mailer.ts';
 import { staticAsset, staticBytes, streamThreshold } from './static-files.ts';
 import { authorizedDatabase } from './authorized-database.ts';
 import { createRealtime, changeTopics } from './realtime.ts';
+import { authorizeReplica } from './replication.ts';
 import { platformCopies, exportPlatformCopy, deletePlatformCopy, checkNewestCopy, copyCheck } from './platform-backup-export.ts';
 import { calendarIcs } from './platform-calendar.ts';
 import { alertSettings, alertsMessage, collectAlerts, markAlertsSent, pendingAlerts } from './platform-alerts.ts';
@@ -824,7 +825,11 @@ export async function startPlatform(options: Options) {
       return json(res, { error: 'No se pudo completar la operación.' }, 500);
     }
   });
-  realtime = createRealtime(server, store, origin);
+  realtime = createRealtime(server, store, origin, (gymId, token) =>
+    tenants.withTenant(store.requireOperationalGym(gymId), async (ctx) => ({
+      role: authorizeReplica(store, ctx, token).auth.actor.role,
+    })),
+  );
   server.requestTimeout = 30 * 60000;
   server.headersTimeout = 15000;
   try {

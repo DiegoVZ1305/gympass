@@ -4,6 +4,22 @@ export function defaultSessionUntil(start: string, plan?: { session_period_unit?
   end.setUTCDate(end.getUTCDate() - 1);
   return end.toISOString().slice(0, 10);
 }
+/** Los días en el orden en que se leen; el número es el de `Date.getDay()`, con domingo en 0. */
+export const weekDays = [
+  { value: '1', short: 'Lun', name: 'Lunes' },
+  { value: '2', short: 'Mar', name: 'Martes' },
+  { value: '3', short: 'Mié', name: 'Miércoles' },
+  { value: '4', short: 'Jue', name: 'Jueves' },
+  { value: '5', short: 'Vie', name: 'Viernes' },
+  { value: '6', short: 'Sáb', name: 'Sábado' },
+  { value: '0', short: 'Dom', name: 'Domingo' },
+] as const;
+/** «135» → «Lun, Mié y Vie». Sin días guardados, el plan entra todos los días. */
+export function accessDaysLabel(days?: string | null) {
+  if (!days) return 'Todos los días';
+  const names = weekDays.filter((day) => days.includes(day.value)).map((day) => day.short);
+  return names.length > 1 ? names.slice(0, -1).join(', ') + ' y ' + names.at(-1) : names.join('');
+}
 export type PlanUnit = 'days' | 'months' | 'sessions';
 export function planEndDate(start: string, unit: PlanUnit, duration: number): string | null {
   if (unit === 'sessions') return null;
@@ -47,18 +63,23 @@ export type PosPlan = {
   active: number;
   session_period_unit?: 'days' | 'months';
   session_period?: number;
+  /** Dígitos de los días en que deja entrar; nulo son todos. */
+  access_days?: string | null;
 };
-export function planDurationLabel(plan: Pick<PosPlan, 'unit' | 'duration' | 'session_period_unit' | 'session_period'>) {
-  if (plan.unit !== 'sessions') return `${plan.duration} ${plan.unit === 'days' ? 'día(s)' : 'mes(es)'}`;
+export function planDurationLabel(
+  plan: Pick<PosPlan, 'unit' | 'duration' | 'session_period_unit' | 'session_period' | 'access_days'>,
+) {
+  const days = plan.access_days ? ' · ' + accessDaysLabel(plan.access_days) : '';
+  if (plan.unit !== 'sessions') return `${plan.duration} ${plan.unit === 'days' ? 'día(s)' : 'mes(es)'}${days}`;
   const count = plan.session_period || 1;
   const period = plan.session_period_unit === 'days' ? (count === 1 ? 'día' : 'días') : (count === 1 ? 'mes' : 'meses');
-  return `${plan.duration} sesiones · completar en ${count} ${period}`;
+  return `${plan.duration} sesiones · completar en ${count} ${period}${days}`;
 }
 export type PosLineInput = {
   kind: 'product' | 'plan';
   id: string;
   quantity: number;
-  expected_plan?: { unit: PlanUnit; duration: number; session_period_unit?: 'days' | 'months'; session_period?: number };
+  expected_plan?: { unit: PlanUnit; duration: number; session_period_unit?: 'days' | 'months'; session_period?: number; access_days?: string | null };
 };
 export type PosCheckout = {
   expected_total_cents?: number;
@@ -138,6 +159,7 @@ export type PosMembership = {
   end_date: string | null;
   sessions_total: number | null;
   sessions_remaining: number | null;
+  access_days?: string | null;
   status: 'active' | 'void';
   created_at: number;
 };
@@ -161,6 +183,23 @@ export type PosSales = {
   page: number;
   total_cents: number;
   by_method: { payment_method: PaymentMethod; total_cents: number; count: number }[];
+};
+/** Quién tiene hoy cada plan en curso. Una renovación pagada por adelantado cuenta cuando empieza. */
+export type PlanMember = {
+  person_id: string;
+  name: string;
+  document: string;
+  start_date: string;
+  /** Último día incluido; nulo en paquetes antiguos sin plazo. */
+  valid_until: string | null;
+  sessions_remaining: number | null;
+  access_days: string | null;
+};
+export type PlanMembersReport = {
+  date: string;
+  /** Socios distintos: quien conserva dos planes antiguos solapados se cuenta una vez. */
+  total: number;
+  plans: { id: string; name: string; active: number; access_days: string | null; members: PlanMember[] }[];
 };
 export type PosReportPeriod = 'day' | 'week' | 'month' | 'year';
 export type PosReportTotals = { total_cents: number; count: number };

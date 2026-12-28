@@ -154,12 +154,13 @@ export async function replicationApi(
   const productCosts = req.headers['x-gympass-product-costs'] === '1';
   const sessionPlans = req.headers['x-gympass-session-plans'] === '1';
   const renewalContacts = req.headers['x-gympass-renewal-contacts'] === '1';
+  const planDays = req.headers['x-gympass-plan-days'] === '1';
   if (action === 'snapshot' && method === 'GET') {
     const unchanged = await manager.withTenant(gym, async ctx => {
       const { device, auth } = authorizeReplica(store, ctx, token);
       projectPlatformStaff(store, ctx, gymId);
-      if (url.searchParams.get('revision') !== replicaRevision(ctx, device, productCosts, sessionPlans, renewalContacts)) return false;
-      const metadata = await replicaMetadata(ctx, device, auth, productCosts, sessionPlans, renewalContacts);
+      if (url.searchParams.get('revision') !== replicaRevision(ctx, device, productCosts, sessionPlans, renewalContacts, planDays)) return false;
+      const metadata = await replicaMetadata(ctx, device, auth, productCosts, sessionPlans, renewalContacts, planDays);
       authorizeReplica(store, ctx, token);
       json(res, { ...metadata, unchanged: true });
       return true;
@@ -211,7 +212,7 @@ export async function replicationApi(
     }
     if (action === "snapshot" && method === "GET") {
       projectPlatformStaff(store, ctx, gymId);
-      return prepareReplicaSnapshot(ctx, res, device, auth, store, token, productCosts, undefined, sessionPlans, renewalContacts);
+      return prepareReplicaSnapshot(ctx, res, device, auth, store, token, productCosts, undefined, sessionPlans, renewalContacts, planDays);
     }
     if (action === "push" && method === "POST") {
       const result = mergeReplica(ctx, device, auth, body as any);
@@ -271,7 +272,7 @@ export async function replicationApi(
         }
       const mapped = { event_ids: ids, person_ids: personIds, credential_ids: credentialIds };
       if (result.status === 'conflict') return json(res, { ...result, ...mapped });
-      return prepareReplicaSnapshot(ctx, res, device, auth, store, token, productCosts, { ...result, ...mapped }, sessionPlans, renewalContacts);
+      return prepareReplicaSnapshot(ctx, res, device, auth, store, token, productCosts, { ...result, ...mapped }, sessionPlans, renewalContacts, planDays);
     }
     throw new ApiError(404, "Operación de sincronización no disponible.");
     });

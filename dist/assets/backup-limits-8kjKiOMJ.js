@@ -1,1 +1,0 @@
-var e=4294967296,t=`4 GiB`;export{e as n,t};

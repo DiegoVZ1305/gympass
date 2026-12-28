@@ -43,11 +43,12 @@ export function usePeople({
     let live = true;
     const controller = new AbortController();
     setBusy(true);
-    setError('');
     const timer = setTimeout(() => {
       void api<PeoplePage>('people?' + key, 'GET', undefined, controller.signal)
         .then((value) => {
-          if (live) setResult({ key, value });
+          if (!live) return;
+          setResult({ key, value });
+          setError('');
         })
         .catch((reason) => {
           if (live && reason.name !== 'AbortError') setError(reason.message);
@@ -67,7 +68,8 @@ export function usePeople({
     rows: enabled ? current?.rows || [] : [],
     total: enabled ? current?.total || 0 : 0,
     pageSize: limit,
-    busy: enabled && (busy || (!current && !error)),
-    error,
+    // Refrescar lo que ya está en pantalla es silencioso: la lista no se vacía ni parpadea.
+    busy: enabled && !current && (busy || !error),
+    error: current ? '' : error,
   };
 }

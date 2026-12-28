@@ -16,6 +16,8 @@ import {
   type PlanGate,
   type MembershipSummary,
   type PosMembership,
+  type PlanMember,
+  type PlanMembersReport,
 } from './pos-types.ts';
 export { planEndDate } from './pos-types.ts';
 
@@ -61,6 +63,13 @@ const productSchema = z.object({
   track_stock: flag.default(1),
   active: flag.default(1),
 });
+/** Días en cualquier orden; se guardan ordenados y sin repetir, y los siete equivalen a no limitar. */
+const accessDays = z
+  .string()
+  .regex(/^[0-6]{1,7}$/, 'Elige al menos un día de ingreso.')
+  .transform((value) => [...new Set(value)].sort().join(''))
+  .transform((value) => (value.length === 7 ? null : value))
+  .nullable();
 const planSchema = z.object({
   name: text,
   price_cents: cents,
@@ -68,6 +77,7 @@ const planSchema = z.object({
   duration: z.number().int().positive().max(3660),
   session_period_unit: z.enum(['days', 'months']).optional(),
   session_period: z.number().int().positive().max(3660).optional(),
+  access_days: accessDays.optional(),
   active: flag.default(1),
 });
 const checkoutSchema = z.object({
@@ -91,7 +101,8 @@ const checkoutSchema = z.object({
         quantity: z.number().int().positive().max(1000),
         expected_plan: z
           .object({ unit: z.enum(['days', 'months', 'sessions']), duration: z.number().int().positive().max(3660),
-            session_period_unit: z.enum(['days', 'months']).optional(), session_period: z.number().int().positive().max(3660).optional() })
+            session_period_unit: z.enum(['days', 'months']).optional(), session_period: z.number().int().positive().max(3660).optional(),
+            access_days: accessDays.optional() })
           .optional(),
       }),
     )
@@ -237,14 +248,16 @@ export class PosService {
       key = id || crypto.randomUUID();
     if (p.unit === 'months' && p.duration > 120) throw new ApiError(400, 'La duración máxima es de 120 meses.');
     if (id) await this.service.exists('pos_plans', id);
-    const previous = id ? await this.service.one('SELECT session_period_unit,session_period FROM pos_plans WHERE id=?', id) : null;
+    const previous = id ? await this.service.one('SELECT session_period_unit,session_period,access_days FROM pos_plans WHERE id=?', id) : null;
     const periodUnit = p.session_period_unit ?? previous?.session_period_unit ?? 'months';
     const period = p.session_period ?? previous?.session_period ?? 1;
+    // Una versión anterior de la interfaz no envía los días: editar el precio no debe borrarlos.
+    const days = p.access_days === undefined ? (previous?.access_days ?? null) : p.access_days;
     if (periodUnit === 'months' && period > 120) throw new ApiError(400, 'El plazo máximo es de 120 meses.');
     await this.atomic([
       id
         ? this.service.stmt(
-            'UPDATE pos_plans SET name=?,unit=?,duration=?,price_cents=?,active=?,session_period_unit=?,session_period=? WHERE id=?',
+            'UPDATE pos_plans SET name=?,unit=?,duration=?,price_cents=?,active=?,session_period_unit=?,session_period=?,access_days=? WHERE id=?',
             p.name,
             p.unit,
             p.duration,
@@ -252,10 +265,11 @@ export class PosService {
             p.active,
             periodUnit,
             period,
+            days,
             key,
           )
         : this.service.stmt(
-            'INSERT INTO pos_plans(id,name,unit,duration,price_cents,active,session_period_unit,session_period) VALUES(?,?,?,?,?,?,?,?)',
+            'INSERT INTO pos_plans(id,name,unit,duration,price_cents,active,session_period_unit,session_period,access_days) VALUES(?,?,?,?,?,?,?,?,?)',
             key,
             p.name,
             p.unit,
@@ -264,6 +278,7 @@ export class PosService {
             p.active,
             periodUnit,
             period,
+            days,
           ),
       this.service.audit(id ? 'pos.plan.updated' : 'pos.plan.created', key),
     ]);
@@ -339,9 +354,10 @@ export class PosService {
           line.expected_plan &&
           (item.unit !== line.expected_plan.unit || item.duration !== line.expected_plan.duration ||
             line.expected_plan.session_period_unit !== undefined && item.session_period_unit !== line.expected_plan.session_period_unit ||
-            line.expected_plan.session_period !== undefined && item.session_period !== line.expected_plan.session_period)
+            line.expected_plan.session_period !== undefined && item.session_period !== line.expected_plan.session_period ||
+            line.expected_plan.access_days !== undefined && (item.access_days ?? null) !== line.expected_plan.access_days)
         )
-          throw new ApiError(409, 'El plan cambió. Actualiza el catálogo y revisa la vigencia antes de confirmar.');
+          throw new ApiError(409, 'El plan cambió. Actualiza el catálogo y revisa la vigencia y los días antes de confirmar.');
         return { ...line, item, lineId: crypto.randomUUID() };
       }),
     );
@@ -411,7 +427,7 @@ export class PosService {
         for (let n = 0; n < line.quantity; n++)
           statements.push(
             this.service.stmt(
-              'INSERT INTO pos_memberships(id,sale_id,line_id,person_id,name,unit,duration,price_cents,start_date,end_date,sessions_total,sessions_remaining,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
+              'INSERT INTO pos_memberships(id,sale_id,line_id,person_id,name,unit,duration,price_cents,start_date,end_date,sessions_total,sessions_remaining,access_days,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
               crypto.randomUUID(),
               id,
               line.lineId,
@@ -424,6 +440,7 @@ export class PosService {
               item.unit === 'sessions' ? nextDate(p.sessions_until || defaultSessionUntil(start, item), 1) : planEndDate(start, item.unit, item.duration),
               item.unit === 'sessions' ? item.duration : null,
               item.unit === 'sessions' ? item.duration : null,
+              item.access_days ?? null,
               now,
             ),
           );
@@ -661,6 +678,47 @@ export class PosService {
       by_method,
       by_cashier,
     } as PosReport;
+  }
+  /** Socios con cada plan en curso hoy, con la misma regla de vigencia que abre la puerta. */
+  async planMembers(): Promise<PlanMembersReport> {
+    this.service.require('admin');
+    const today = await this.today();
+    const [plans, rows] = await Promise.all([
+      this.service.all('SELECT id,name,active,access_days FROM pos_plans'),
+      this.service.all(
+        `SELECT l.item_id plan_id,m.name plan_name,p.id person_id,p.name,p.document,m.start_date,
+           date(m.end_date,'-1 day') valid_until,m.sessions_remaining,m.access_days
+         FROM pos_memberships m JOIN people p ON p.id=m.person_id JOIN pos_sale_lines l ON l.id=m.line_id
+         WHERE p.kind='member' AND p.status='active' AND p.deleted_at IS NULL
+           AND m.status='active' AND m.start_date<=? AND (m.end_date IS NULL OR m.end_date>?)
+           AND (m.unit<>'sessions' OR m.sessions_remaining>0)
+         ORDER BY p.name,p.id`,
+        today,
+        today,
+      ),
+    ]);
+    const groups = new Map<string, PlanMembersReport['plans'][number]>();
+    for (const plan of plans)
+      groups.set(String(plan.id), {
+        id: String(plan.id),
+        name: String(plan.name),
+        active: Number(plan.active),
+        access_days: (plan.access_days as string | null) ?? null,
+        members: [],
+      });
+    for (const { plan_id, plan_name, ...member } of rows) {
+      const id = String(plan_id);
+      if (!groups.has(id)) groups.set(id, { id, name: String(plan_name), active: 0, access_days: null, members: [] });
+      groups.get(id)!.members.push(member as PlanMember);
+    }
+    return {
+      date: today,
+      total: new Set(rows.map((row) => row.person_id)).size,
+      // Un plan retirado solo interesa mientras alguien lo siga usando.
+      plans: [...groups.values()]
+        .filter((plan) => plan.active || plan.members.length)
+        .sort((a, b) => b.members.length - a.members.length || a.name.localeCompare(b.name, 'es')),
+    };
   }
   /**
    * `void_started` es la confirmación de que se anula un plan que el socio ya empezó a usar: sin

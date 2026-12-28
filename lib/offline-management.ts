@@ -19,6 +19,7 @@ export async function offlineManagement(s: Service, path: string, method = 'GET'
     const pos = new PosService(s);
     if (method === 'GET') {
       if (id === 'catalog') return send(await pos.catalog());
+      if (id === 'plan-members') return send(await pos.planMembers());
       if (id === 'reports') return send(await pos.report(params));
       if (id === 'sales') return send(action ? await pos.sale(action) : await pos.sales(params));
       if (id === 'memberships' && action) return send(await pos.memberships(action));

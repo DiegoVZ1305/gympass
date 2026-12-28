@@ -136,7 +136,7 @@ export const statusMarks: Record<DayStatus, string> = {
   untracked: '–',
 };
 export type AccessEvent = {
-  membership?: { managed: boolean; valid_until: string | null; sessions_remaining: number };
+  membership?: { managed: boolean; valid_until: string | null; sessions_remaining: number; access_days?: string | null };
   id: number;
   person_id: string | null;
   person_name: string;
@@ -366,6 +366,7 @@ export const reasons: Record<string, string> = {
   EXPIRED: 'Permiso vencido',
   MEMBERSHIP_REQUIRED: 'Sin plan vigente para ingresar',
   SESSIONS_EXHAUSTED: 'Sesiones agotadas',
+  PLAN_DAY: 'Su plan no incluye el día de hoy',
   ZONE_DISABLED: 'Zona deshabilitada',
   ZONE_DENIED: 'Sin permiso para esta zona',
   OUT_OF_SCHEDULE: 'Fuera del horario permitido',

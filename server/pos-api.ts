@@ -13,6 +13,7 @@ export async function posRequest(
   if (method === 'GET' && path.length === 2) {
     if (resource === 'catalog') return { data: await pos.catalog(), status: 200 };
     if (resource === 'sales') return { data: await pos.sales(params), status: 200 };
+    if (resource === 'plan-members') return { data: await pos.planMembers(), status: 200 };
     if (resource === 'reports') return { data: await pos.report(params), status: 200 };
   }
   if (method === 'GET' && path.length === 3) {

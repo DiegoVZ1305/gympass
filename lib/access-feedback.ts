@@ -1,4 +1,5 @@
 import { reasons, type AccessEvent } from './domain.ts';
+import { accessDaysLabel } from './pos-types.ts';
 
 export type FeedbackEvent = Pick<AccessEvent, 'allowed' | 'direction' | 'person_name' | 'zone_name' | 'reason'> &
   Partial<Pick<AccessEvent, 'person_id' | 'photo_path' | 'membership'>>;
@@ -216,7 +217,7 @@ export function accessPresentation(event: FeedbackEvent) {
       .toUpperCase(),
     detail: [event.zone_name, reasons[event.reason] || event.reason].filter(Boolean).join(' · '),
     membership: event.membership?.managed
-      ? `${event.membership.valid_until ? `Plan vigente hasta ${event.membership.valid_until} · ` : ''}${event.membership.sessions_remaining} sesiones disponibles`
+      ? `${event.membership.valid_until ? `Plan vigente hasta ${event.membership.valid_until} · ` : ''}${event.membership.sessions_remaining} sesiones disponibles${event.membership.access_days ? ` · Días de ingreso: ${accessDaysLabel(event.membership.access_days)}` : ''}`
       : '',
   };
 }

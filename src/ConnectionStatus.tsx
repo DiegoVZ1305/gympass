@@ -23,13 +23,18 @@ export default function ConnectionStatus({ platform = false, replica = false }: 
       } finally { running = false; }
     };
     void refresh();
-    const timer = setInterval(() => void refresh(), 15000);
+    // En Android la copia avisa sus cambios; contar lo pendiente la recorre entera, así que no se sondea.
+    const native = 'ReactNativeWebView' in window;
+    const timer = setInterval(() => void refresh(), native ? 60000 : 15000);
+    const events = native ? ['gympass-replica', 'data-reloaded'] : [];
+    events.forEach((name) => window.addEventListener(name, refresh));
     window.addEventListener('online', refresh);
     window.addEventListener('offline', refresh);
     window.addEventListener('focus', refresh);
     return () => {
       controller.abort();
       clearInterval(timer);
+      events.forEach((name) => window.removeEventListener(name, refresh));
       window.removeEventListener('online', refresh);
       window.removeEventListener('offline', refresh);
       window.removeEventListener('focus', refresh);

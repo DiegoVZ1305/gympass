@@ -267,6 +267,44 @@
   padding: var(--s4);
   box-shadow: none;
 }
+.plan-days > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  margin: var(--s2) 0;
+}
+.plan-days label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 32px;
+}
+.plan-members-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.plan-members-heading p {
+  margin: 0;
+}
+.plan-members-list {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan-members-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s3);
+}
+.plan-members-list small {
+  color: var(--muted);
+}
 .pos-report-controls {
   display: grid;
   gap: var(--s4);

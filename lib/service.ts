@@ -976,7 +976,10 @@ export class Service {
         ((p.legacy_access=0 OR EXISTS(SELECT 1 FROM pos_memberships m WHERE m.person_id=p.id)) AND NOT ${legacyCoverageSql(local.date)}) pos_managed,
         EXISTS(SELECT 1 FROM pos_memberships m WHERE m.person_id=p.id AND m.status='active' AND m.start_date<=?
           AND ((m.unit<>'sessions' AND m.end_date>?) OR (m.unit='sessions' AND m.sessions_remaining>0 AND (m.end_date IS NULL OR m.end_date>'${local.date}')))) pos_valid,
-        EXISTS(SELECT 1 FROM pos_memberships m WHERE m.person_id=p.id AND m.status='active' AND m.unit='sessions' AND m.start_date<=? AND (m.end_date IS NULL OR m.end_date>'${local.date}')) pos_sessions
+        EXISTS(SELECT 1 FROM pos_memberships m WHERE m.person_id=p.id AND m.status='active' AND m.unit='sessions' AND m.start_date<=? AND (m.end_date IS NULL OR m.end_date>'${local.date}')) pos_sessions,
+        EXISTS(SELECT 1 FROM pos_memberships m WHERE m.person_id=p.id AND m.status='active' AND m.start_date<='${local.date}'
+          AND ((m.unit<>'sessions' AND m.end_date>'${local.date}') OR (m.unit='sessions' AND m.sessions_remaining>0 AND (m.end_date IS NULL OR m.end_date>'${local.date}')))
+          AND (m.access_days IS NULL OR instr(m.access_days,'${local.day}')>0)) pos_day
       FROM zones z LEFT JOIN credentials c ON c.hash=?
       LEFT JOIN visits v ON v.credential_id=c.id AND ?=0
       LEFT JOIN people p ON (p.id=CASE WHEN ?=1 THEN ? ELSE c.person_id END) AND p.deleted_at IS NULL
@@ -998,6 +1001,7 @@ export class Service {
         WHEN EXISTS(SELECT 1 FROM blocklist b WHERE b.document=resolved.document) THEN 'BLOCKLIST'
         WHEN status<>'active' THEN 'BLOCKED'
         WHEN kind='member' AND pos_managed=1 AND pos_valid=0 THEN CASE WHEN pos_sessions=1 THEN 'SESSIONS_EXHAUSTED' ELSE 'MEMBERSHIP_REQUIRED' END
+        WHEN kind='member' AND pos_managed=1 AND pos_day=0 THEN 'PLAN_DAY'
         WHEN (kind<>'member' OR pos_managed=0) AND expires IS NOT NULL AND expires<? THEN 'EXPIRED'
         WHEN ?<>'general' AND has_zone=0 THEN 'ZONE_DENIED'
         WHEN ?<>'general' AND schedule_id IS NOT NULL AND NOT (
@@ -1062,12 +1066,25 @@ export class Service {
         `SELECT membership_managed,sessions_remaining,expires,valid_until FROM ${effectivePeopleSql(local.date)} WHERE id=?`,
         event.person_id,
       );
-      if (rights?.membership_managed)
+      if (rights?.membership_managed) {
+        const plan = await this.one(
+          `SELECT m.access_days FROM pos_memberships m WHERE m.person_id=? AND m.status='active' AND m.start_date<=?
+           AND (m.end_date IS NULL OR m.end_date>?) ORDER BY m.start_date DESC,m.created_at DESC,m.rowid DESC LIMIT 1`,
+          event.person_id,
+          local.date,
+          local.date,
+        );
         return {
           ...event,
           ...rights,
-          membership: { managed: true, valid_until: rights.valid_until, sessions_remaining: rights.sessions_remaining },
+          membership: {
+            managed: true,
+            valid_until: rights.valid_until,
+            sessions_remaining: rights.sessions_remaining,
+            ...(plan?.access_days ? { access_days: plan.access_days } : {}),
+          },
         };
+      }
     }
     return event;
   }

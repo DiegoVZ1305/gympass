@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus } from './icons';
 import {
+  accessDaysLabel,
   planEndDate,
   defaultSessionUntil,
   planDurationLabel,
@@ -56,6 +57,7 @@ export default function PersonMemberships({
   const [result, setResult] = useState<MembershipSummary | null>(null),
     [error, setError] = useState(''),
     [revision, setRevision] = useState(0);
+  const shown = useRef('');
   useEffect(() => {
     const refresh = (event?: Event) => {
       const topics = (event as CustomEvent | undefined)?.detail?.topics as string[] | undefined;
@@ -68,14 +70,21 @@ export default function PersonMemberships({
   useEffect(() => {
     let live = true;
     const controller = new AbortController();
-    setResult(null);
-    setError('');
+    // Solo se vacía al cambiar de socio; un aviso de cambios refresca lo que ya se ve.
+    const silent = shown.current === personId;
+    if (!silent) {
+      setResult(null);
+      setError('');
+    }
     void api<MembershipSummary>('pos/memberships/' + encodeURIComponent(personId), 'GET', undefined, controller.signal)
       .then((value) => {
-        if (live) setResult(value);
+        if (!live) return;
+        shown.current = personId;
+        setError('');
+        setResult(value);
       })
       .catch((reason) => {
-        if (live) setError(reason.message);
+        if (live && !silent) setError(reason.message);
       });
     return () => {
       live = false;
@@ -159,6 +168,7 @@ export default function PersonMemberships({
                     : membership.end_date
                       ? `Del ${day(membership.start_date)} al ${day(lastDay(membership.end_date))}`
                       : `Desde el ${day(membership.start_date)}, sin vencimiento`}
+                  {membership.access_days && ` · ${accessDaysLabel(membership.access_days)}`}
                 </p>
                 {!compact && (
                   <p className="membership-meta">
@@ -258,7 +268,8 @@ export function AddPlan({ personId, today, onDone }: { personId: string; today: 
                 id: plan.id,
                 quantity: 1,
                 expected_plan: { unit: plan.unit, duration: plan.duration,
-                  session_period_unit: plan.session_period_unit || 'months', session_period: plan.session_period || 1 },
+                  session_period_unit: plan.session_period_unit || 'months', session_period: plan.session_period || 1,
+                  access_days: plan.access_days ?? null },
               },
             ],
           };

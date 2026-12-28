@@ -1,6 +1,12 @@
 import { toCsv } from '../lib/csv.ts';
 import { nextDate } from '../lib/domain.ts';
-import type { PaymentMethod, PosReport, PosReportPeriod } from '../lib/pos-types.ts';
+import {
+  accessDaysLabel,
+  type PaymentMethod,
+  type PlanMembersReport,
+  type PosReport,
+  type PosReportPeriod,
+} from '../lib/pos-types.ts';
 import { marginComplete, marginKnown, type ProductMargin } from '../lib/product-costs.ts';
 
 export const money = (cents: number) =>
@@ -101,6 +107,22 @@ export function reportCsv(report: PosReport) {
     ...report.by_cashier.map((row) => ['Cajero', row.name, row.count, decimal(row.total_cents)]),
   ];
   return toCsv(['Sección', 'Detalle', 'Cantidad', 'Importe (BOB)'], rows);
+}
+export function planMembersCsv(report: PlanMembersReport) {
+  return toCsv(
+    ['Plan', 'Socio', 'Documento', 'Inicio', 'Vigente hasta', 'Sesiones disponibles', 'Días de ingreso'],
+    report.plans.flatMap((plan) =>
+      plan.members.map((member) => [
+        plan.name,
+        member.name,
+        member.document,
+        day(member.start_date),
+        member.valid_until ? day(member.valid_until) : 'Sin vencimiento',
+        member.sessions_remaining ?? '',
+        accessDaysLabel(member.access_days),
+      ]),
+    ),
+  );
 }
 export function reportFileName(report: PosReport) {
   return `ventas-${periodNames[report.period].toLowerCase()}-${report.from}-a-${report.to}.csv`;

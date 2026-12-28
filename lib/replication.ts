@@ -1,7 +1,7 @@
 import { appearanceColumns } from './gym-appearance.ts';
 import { quickSessionColumns } from './quick-session.ts';
 import { sessionDeadlineTriggers } from './session-deadlines.ts';
-import { sessionPlanColumns } from './session-plans.ts';
+import { planDaySql, planDayTables, sessionPlanColumns } from './session-plans.ts';
 import { productCostColumnSql, productCostTables } from './product-costs.ts';
 export { productCostColumnSql, productCostTables };
 export type SyncValue = string | number | null;
@@ -49,13 +49,28 @@ export function upgradeSettingsSnapshot(snapshot: SyncSnapshot): SyncSnapshot {
       ...(sql ? { sql } : {}) };
   }) };
 }
+const hasPlanDays = (table: SyncTable) => planDayTables.some(name => name === table.name);
+/** Una copia anterior a los días por plan los recibe vacíos: todos los días, como hasta ahora. */
+function withPlanDays(table: SyncTable): SyncTable {
+  if (!hasPlanDays(table) || table.columns.some(column => column.name === 'access_days')) return table;
+  const sql = table.sql?.replace(/\)\s*$/, ', access_days ' + planDaySql + ')');
+  return { ...table, columns: [...table.columns, { name: 'access_days', type: 'TEXT', pk: 0 }],
+    rows: table.rows.map(row => ({ access_days: null, ...row })), ...(sql ? { sql } : {}) };
+}
+/** Las versiones que no anuncian los días por plan rechazarían la columna: se les envía sin ella. */
+export function legacyPlanDaysTable(table: SyncTable): SyncTable {
+  if (!hasPlanDays(table)) return table;
+  const sql = table.sql?.replace(', access_days ' + planDaySql, '');
+  return { ...table, columns: table.columns.filter(column => column.name !== 'access_days'),
+    rows: table.rows.map(({ access_days: _days, ...row }) => row), ...(sql ? { sql } : {}) };
+}
 /** Extend older cached copies without assigning a fabricated purchase cost. */
 export function upgradeManagementSnapshot(snapshot: SyncSnapshot): SyncSnapshot {
   const upgraded = upgradeSettingsSnapshot(snapshot);
   return { ...upgraded, triggers: upgraded.triggers.map(sql => {
     const name = /CREATE TRIGGER (pos_one_plan|pos_access_use)\b/i.exec(sql)?.[1] as keyof typeof sessionDeadlineTriggers | undefined;
     return name ? sessionDeadlineTriggers[name] : sql;
-  }), tables: upgraded.tables.map(table => {
+  }), tables: upgraded.tables.map(withPlanDays).map(table => {
     if (table.name === 'pos_plans') {
       const missing = sessionPlanColumns.filter(field => !table.columns.some(column => column.name === field.name));
       if (!missing.length) return table;

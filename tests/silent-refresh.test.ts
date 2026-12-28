@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { componentHarness } from './component-harness.ts';
+
+test('actualizar la lista de socios no la vacía, ni al fallar la red; cambiar la búsqueda sí', async (t) => {
+  const browser = new EventTarget();
+  const h = componentHarness({ window: browser, URLSearchParams, AbortController, setTimeout: (work: () => void) => setTimeout(work, 0), clearTimeout });
+  t.after(() => h.cleanup());
+  let answer: () => Promise<unknown> = async () => ({ rows: [{ id: 'ana' }], total: 1 });
+  let calls = 0;
+  const { usePeople } = h.load('../src/usePeople.ts', { './api': { api: () => { calls++; return answer(); } } });
+  let q = '';
+  const seen: any[] = [];
+  h.render(() => { const value = usePeople({ q }); seen.push(value); return null; });
+  const wait = async () => { for (let i = 0; i < 5; i++) { await new Promise((done) => setTimeout(done, 5)); await h.settle(); } };
+  await wait();
+  assert.equal(seen.at(-1).rows.length, 1);
+  assert.equal(seen.at(-1).busy, false);
+  seen.length = 0;
+  answer = async () => ({ rows: [{ id: 'ana' }, { id: 'beto' }], total: 2 });
+  browser.dispatchEvent(new CustomEvent('data-reloaded', { detail: { topics: ['people'] } }));
+  await wait();
+  assert.equal(seen.at(-1).rows.length, 2);
+  assert.ok(seen.every((value) => !value.busy && value.rows.length), 'nunca se muestra el esqueleto');
+  answer = async () => { throw Error('Sin red'); };
+  browser.dispatchEvent(new CustomEvent('data-reloaded', { detail: { topics: ['people'] } }));
+  await wait();
+  assert.equal(calls, 3);
+  assert.equal(seen.at(-1).rows.length, 2);
+  assert.equal(seen.at(-1).error, '');
+});

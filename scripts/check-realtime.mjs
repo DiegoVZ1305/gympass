@@ -114,6 +114,45 @@ test('cerrar sesión revoca de inmediato el canal; cerrar el servidor no deja so
   assert.equal(remaining.readyState, WebSocket.CLOSED);
 });
 
+test('el teléfono vinculado escucha con su clave, solo su gimnasio, y pierde el canal al revocarse', { timeout: 15000 }, async t => {
+  const { app, gyms: [a, b], request } = await fixture(t);
+  const open = (gym, token) => new WebSocket(app.url.replace('http:', 'ws:') + `/api/gyms/${gym}/sync/realtime`,
+    ['gympass.v1'], { headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}) } });
+  const refused = (gym, token) => new Promise((resolve, reject) => {
+    const socket = open(gym, token);
+    socket.on('open', () => { socket.terminate(); reject(Error('Se abrió una conexión prohibida')); });
+    socket.on('error', () => {});
+    socket.on('unexpected-response', (req, res) => { res.resume(); socket.terminate(); resolve(res.statusCode); });
+  });
+  const pair = await fetch(`${app.url}/api/gyms/${a.id}/sync/pair`, {
+    method: 'POST', headers: { Cookie: `gympass_platform=${a.login.token}`, Origin: app.url, 'X-Requested-With': 'GymPASS', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kind: 'mobile', management: true, name: 'Tableta' }),
+  });
+  assert.equal(pair.status, 201, await pair.clone().text());
+  const device = await pair.json();
+  assert.equal(await refused(a.id), 401);
+  assert.equal(await refused(a.id, a.login.token), 401, 'una sesión web no abre el canal de dispositivos');
+  assert.equal(await refused(b.id, device.token), 401);
+  const socket = open(a.id, device.token);
+  t.after(() => socket.terminate());
+  const messages = [];
+  socket.on('message', data => messages.push(JSON.parse(data)));
+  await once(socket, 'message');
+  assert.equal(messages[0].type, 'ready');
+  await delay(150);
+  messages.length = 0;
+  assert.equal((await request(a.id, 'people', { name: 'Nuevo', document: 'WS-1', kind: 'member', status: 'active', phone: '59171234567' })).status, 201);
+  await delay(200);
+  assert.deepEqual(messages.map(message => message.type), ['change']);
+  assert.deepEqual(Object.keys(messages[0]).sort(), ['revision', 'topics', 'type'], 'el aviso no lleva datos del gimnasio');
+  await app.tenants.withTenant(a, async ctx => ctx.db.raw.prepare('UPDATE sync_devices SET revoked_at=? WHERE id=?').run(Date.now(), device.id));
+  const closed = once(socket, 'close');
+  // Cualquier cambio de cuentas vuelve a comprobar los canales abiertos.
+  await fetch(app.url + '/api/platform/logout', { method: 'POST', headers: { Cookie: `gympass_platform=${b.login.token}`, Origin: app.url, 'X-Requested-With': 'GymPASS' } });
+  assert.equal((await closed)[0], 4003);
+  assert.equal(await refused(a.id, device.token), 401);
+});
+
 test('revocar soporte o cambiar el rol invalida la conexión existente', { timeout: 15000 }, async t => {
   const { app, owner, gyms: [a], connect, rejected } = await fixture(t);
   assert.equal(await rejected(a.id, owner.token), 401);

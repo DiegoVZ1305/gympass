@@ -983,6 +983,48 @@
     flex-wrap: nowrap;
   }
 }
+/* Con el dedo no hay puntero que despliegue el texto, así que los siete botones lo llevan siempre
+   puesto y no caben junto a los datos. En tabletas cada socio ocupa dos renglones: sus datos
+   arriba y sus acciones debajo, a todo lo ancho, sin deslizar la tabla de lado. */
+@media (min-width: 601px) and (max-width: 850px), (min-width: 601px) and (hover: none) {
+  .app-shell .people-directory .record-desktop table,
+  .app-shell .people-directory .record-desktop tbody {
+    display: block;
+  }
+  .app-shell .people-directory .record-desktop thead {
+    display: none;
+  }
+  .app-shell .people-directory .record-desktop tr {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1.3fr) auto;
+    gap: 10px 16px;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .app-shell .people-directory .record-desktop td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  .app-shell .people-directory .record-desktop td:last-child {
+    grid-column: 1 / -1;
+  }
+  .app-shell .people-directory .record-desktop .btn.fab > span:not(.hold-tip) {
+    margin-left: 5px;
+  }
+  .app-shell .people-directory .record-desktop .row-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .app-shell .people-directory .record-desktop .btn.fab {
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
 .app-shell .btn.fab {
   text-decoration: none;
 }

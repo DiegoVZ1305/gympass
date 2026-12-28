@@ -135,7 +135,8 @@ export function PersonForm({
                     id: selectedPlan!.id,
                     quantity: 1,
                     expected_plan: { unit: selectedPlan!.unit, duration: selectedPlan!.duration,
-                      session_period_unit: selectedPlan!.session_period_unit || 'months', session_period: selectedPlan!.session_period || 1 },
+                      session_period_unit: selectedPlan!.session_period_unit || 'months', session_period: selectedPlan!.session_period || 1,
+                      access_days: selectedPlan!.access_days ?? null },
                   },
                 ],
               };
@@ -808,7 +809,7 @@ export default function People({
           </button>
         )}
       </div>
-      <div className="panel">
+      <div className="panel people-directory">
         <FilterBar
           activeCount={Number(!!q) + Number(!!kind) + Number(!!state)}
           onClear={() => {

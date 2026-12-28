@@ -51,6 +51,7 @@ async function screen(t: { after(fn: () => void): void }) {
   t.after(() => h.cleanup());
   const module = h.load('../src/PosReports.tsx', {
     './icons': componentStubs,
+    './PlanMembers': { default: 'PlanMembers' },
     './api': { api: async () => report },
     './PosCharts': { Donut: 'Donut', SplitBar: 'SplitBar', foldParts: (parts: unknown[]) => parts },
     './pos-report-export': exportHelpers,

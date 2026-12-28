@@ -1031,3 +1031,40 @@ test("una sola petición trae las copias de todos los gimnasios y la retención 
     await f.app.close();
   }
 });
+
+test('los días de ingreso del plan viajan a las copias y un equipo anterior los conserva al vender', async t => {
+  const f = await fixture(t); let copy;
+  try {
+    const seeded = await f.cloud(async s => ({ person: await s.savePerson(person('DIAS-NUEVO')), old: await s.savePerson(person('DIAS-ANTERIOR')),
+      plan: await new PosService(s).savePlan({ name: 'Lun Mié Vie', unit: 'months', duration: 1, price_cents: 10000, access_days: '135' }) }));
+    copy = await f.local('Con días');
+    const paid = await new PosService(copy.service()).checkout(sale(seeded.person.id, seeded.plan));
+    assert.equal(paid.memberships[0].access_days, '135');
+    await copy.replica.synchronize();
+    assert.equal(copy.replica.status().conflict, null);
+    await f.cloud(async s => assert.equal((await new PosService(s).sale(paid.id)).memberships[0].access_days, '135'));
+    const pair = await f.request(`gyms/${f.gym.id}/sync/pair`, 'POST', { kind: 'desktop', name: 'Anterior sin días' });
+    const snapshot = (await f.request(`gyms/${f.gym.id}/sync/snapshot`, 'GET', undefined, pair.data.token, true)).data;
+    const rows = name => snapshot.tables.find(table => table.name === name);
+    for (const name of ['pos_plans', 'pos_memberships']) assert.ok(!JSON.stringify(rows(name)).includes('access_days'));
+    const plan = rows('pos_plans').rows[0], id = crypto.randomUUID(), line = crypto.randomUUID();
+    const today = await f.cloud(s => new PosService(s).today());
+    const copyOf = (name, values) => ({ table: name, before: null, after: { ...rows(name).rows[0], ...values } });
+    const pushed = await f.request(`gyms/${f.gym.id}/sync/push`, 'POST', {
+      id: crypto.randomUUID(), gym_id: f.gym.id, installation_id: snapshot.installation_id,
+      base_revision: snapshot.revision, issued_at: snapshot.issued_at, expires_at: snapshot.expires_at,
+      changes: [
+        { table: 'pos_plans', before: plan, after: { ...plan, name: 'Renombrado' } },
+        copyOf('pos_sales', { id, request_id: crypto.randomUUID(), person_id: seeded.old.id, credential_id: null }),
+        copyOf('pos_sale_lines', { id: line, sale_id: id }),
+        copyOf('pos_memberships', { id: crypto.randomUUID(), sale_id: id, line_id: line, person_id: seeded.old.id, start_date: today }),
+      ],
+    }, pair.data.token, true);
+    assert.equal(pushed.data.status, 'applied', pushed.data.conflict);
+    await f.cloud(async s => {
+      assert.equal((await new PosService(s).sale(id)).memberships[0].access_days, '135');
+      const saved = await s.one('SELECT name,access_days FROM pos_plans WHERE id=?', plan.id);
+      assert.deepEqual([saved.name, saved.access_days], ['Renombrado', '135']);
+    });
+  } finally { if (copy) { await copy.replica.stop(); copy.db.close(); } await f.app.close(); }
+});

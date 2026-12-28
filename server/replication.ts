@@ -18,6 +18,7 @@ import {
   mobileSyncTables,
   sameValue,
   legacyProductCostTable,
+  legacyPlanDaysTable,
   legacySessionPlanTable,
   withoutRenewalContacts,
   syncKey,
@@ -265,7 +266,7 @@ export function projectPlatformStaff(store: PlatformStore, ctx: TenantContext, g
   }
 }
 /** Hash file metadata, never the photo contents, when checking an existing revision. */
-export function replicaRevision(ctx: TenantContext, device: Device, productCosts = true, sessionPlans = true, renewalContacts = true) {
+export function replicaRevision(ctx: TenantContext, device: Device, productCosts = true, sessionPlans = true, renewalContacts = true, planDays = true) {
   initializeReplication(ctx.db.raw);
   const files: unknown[] = [];
   const walk = (name: string) => {
@@ -281,12 +282,12 @@ export function replicaRevision(ctx: TenantContext, device: Device, productCosts
   return digest(JSON.stringify([
     ctx.db.raw.prepare('SELECT epoch,version FROM sync_revision WHERE id=1').get(),
     ctx.db.raw.prepare('PRAGMA schema_version').get(),
-    device.kind, !!device.management, productCosts, sessionPlans, renewalContacts, files,
+    device.kind, !!device.management, productCosts, sessionPlans, renewalContacts, planDays, files,
   ]));
 }
 
-export async function replicaMetadata(ctx: TenantContext, device: Device, auth: GymAuthorization, productCosts = true, sessionPlans = true, renewalContacts = true) {
-  const revision = replicaRevision(ctx, device, productCosts, sessionPlans, renewalContacts);
+export async function replicaMetadata(ctx: TenantContext, device: Device, auth: GymAuthorization, productCosts = true, sessionPlans = true, renewalContacts = true, planDays = true) {
+  const revision = replicaRevision(ctx, device, productCosts, sessionPlans, renewalContacts, planDays);
   const now = Date.now();
   const previous = ctx.db.raw.prepare(
     'SELECT issued_at FROM sync_leases WHERE device_id=? AND revision=? AND expires_at>? ORDER BY issued_at DESC LIMIT 1',
@@ -327,11 +328,12 @@ export async function replicaSnapshot(
   productCosts = true,
   sessionPlans = true,
   renewalContacts = true,
+  planDays = true,
 ): Promise<SyncSnapshot> {
-  const metadata = await replicaMetadata(ctx, device, auth, productCosts, sessionPlans, renewalContacts);
+  const metadata = await replicaMetadata(ctx, device, auth, productCosts, sessionPlans, renewalContacts, planDays);
   const currentTables = replicaTables(ctx.db.raw, device.management ? "desktop" : device.kind);
   const visible = renewalContacts ? currentTables : withoutRenewalContacts(currentTables);
-  const tables = visible.map(table => sessionPlans ? table : legacySessionPlanTable(table)).map(table => productCosts ? table : legacyProductCostTable(table));
+  const tables = visible.map(table => planDays ? table : legacyPlanDaysTable(table)).map(table => sessionPlans ? table : legacySessionPlanTable(table)).map(table => productCosts ? table : legacyProductCostTable(table));
   const assets =
     device.kind === "desktop" || device.management ? replicaAssets(ctx.root) : undefined;
   const triggers = (
@@ -582,6 +584,18 @@ export function mergeReplica(
         for (const value of [before, after])
           for (const field of sessionPlanColumns)
             if (value && !Object.prototype.hasOwnProperty.call(value, field.name)) value[field.name] = current?.[field.name] ?? field.value;
+      // Un equipo anterior a los días por plan no los envía: se conservan los de la nube y, si
+      // vendió sin conexión, la membresía toma los del plan que cobró.
+      if (table.name === 'pos_plans' || table.name === 'pos_memberships')
+        for (const value of [before, after])
+          if (value && !Object.prototype.hasOwnProperty.call(value, 'access_days'))
+            value.access_days = current
+              ? current.access_days
+              : table.name === 'pos_memberships'
+                ? ((raw
+                    .prepare('SELECT p.access_days FROM pos_sale_lines l JOIN pos_plans p ON p.id=l.item_id WHERE l.id=?')
+                    .get(value.line_id)?.access_days as string | undefined) ?? null)
+                : null;
       if (table.name === 'pos_products' || table.name === 'pos_sale_lines')
         for (const value of [before, after])
           if (value && !Object.prototype.hasOwnProperty.call(value, 'cost_cents'))

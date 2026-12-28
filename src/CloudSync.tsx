@@ -159,6 +159,11 @@ export default function CloudSync({ platform = false, initial = false }: { platf
                     <button className="btn secondary" disabled={busy} onClick={() => setRelink(true)}>
                       Volver a vincular con mi cuenta
                     </button>
+                    {'ReactNativeWebView' in window && (
+                      <a className="btn secondary" href={status.server} target="_blank" rel="noopener noreferrer">
+                        Abrir mi cuenta en el servidor
+                      </a>
+                    )}
                   </>
                 )}
               </>

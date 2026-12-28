@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, Search, ChevronLeft, ChevronRight } from './icons';
 import { api, download } from './api';
 import type { AccessEvent, Bootstrap } from '../lib/domain';
@@ -16,6 +16,8 @@ export default function Reports({ data, notify }: { data: Bootstrap; notify: Not
     [busy, setBusy] = useState(true),
     [error, setError] = useState(''),
     [revision, setRevision] = useState(0);
+  // Consulta que ya está en pantalla: repetirla refresca en silencio, sin vaciar la tabla.
+  const shown = useRef('');
   useEffect(() => {
     const refresh = (event?: Event) => {
       const topics = (event as CustomEvent | undefined)?.detail?.topics as string[] | undefined;
@@ -27,16 +29,22 @@ export default function Reports({ data, notify }: { data: Bootstrap; notify: Not
   }, []);
   useEffect(() => {
     let live = true;
-    setBusy(true);
-    setError('');
-    api<{ rows: AccessEvent[]; total: number }>('events?' + query + '&page=' + page)
+    const key = query + '&page=' + page;
+    const silent = shown.current === key;
+    if (!silent) {
+      setBusy(true);
+      setError('');
+    }
+    api<{ rows: AccessEvent[]; total: number }>('events?' + key)
       .then((result) => {
         if (!live) return;
+        shown.current = key;
+        setError('');
         setEvents(result.rows);
         setTotal(result.total);
       })
       .catch((reason) => {
-        if (live) setError(reason.message);
+        if (live && !silent) setError(reason.message);
       })
       .finally(() => {
         if (live) setBusy(false);

@@ -5,7 +5,9 @@ import type { Bootstrap, PersonSummary } from '../lib/domain';
 import {
   planEndDate,
   defaultSessionUntil,
+  accessDaysLabel,
   planDurationLabel,
+  weekDays,
   voidDeadline,
   voidWindowDays,
   type PosCatalog,
@@ -283,6 +285,7 @@ export function Checkout({
                           duration: (itemFor(line) as PosPlan).duration,
                           session_period_unit: (itemFor(line) as PosPlan).session_period_unit || 'months',
                           session_period: (itemFor(line) as PosPlan).session_period || 1,
+                          access_days: (itemFor(line) as PosPlan).access_days ?? null,
                         },
                       }
                     : {}),
@@ -673,6 +676,7 @@ export function CatalogEditor({
   const product = kind === 'product' ? (item as PosProduct | undefined) : undefined;
   const plan = kind === 'plan' ? (item as PosPlan | undefined) : undefined;
   const [planUnit, setPlanUnit] = useState(plan?.unit || 'months');
+  const [accessDays, setAccessDays] = useState(plan?.access_days || '0123456');
   const [cost, setCost] = useState(!item ? '0.00' : product?.cost_cents == null ? '' : (product.cost_cents / 100).toFixed(2));
   const [salePrice, setSalePrice] = useState(((item?.price_cents || 0) / 100).toFixed(2));
   const amount = (value: string) => /^\d+(?:[.,]\d{1,2})?$/.test(value.trim())
@@ -690,6 +694,7 @@ export function CatalogEditor({
           const purchaseCost = amount(String(form.get('cost') ?? ''));
           if (kind === 'product' && (purchaseCost === null || !Number.isSafeInteger(purchaseCost) || purchaseCost < 0 || purchaseCost > 1000000000))
             throw Error('Indica un costo de compra válido con hasta dos decimales.');
+          if (kind === 'plan' && !accessDays) throw Error('Elige al menos un día de ingreso.');
           const result = await api<{ id: string }>(
             `pos/${kind === 'product' ? 'products' : 'plans'}${savedId.current ? '/' + encodeURIComponent(savedId.current) : ''}`,
             savedId.current ? 'PATCH' : 'POST',
@@ -705,6 +710,7 @@ export function CatalogEditor({
                     ...(!item ? { stock: Number(form.get('stock') || 0) } : {}),
                   }
                 : { unit: form.get('unit'), duration: Number(form.get('duration')),
+                    access_days: accessDays.length === weekDays.length ? null : accessDays,
                     ...(planUnit === 'sessions' ? { session_period_unit: form.get('session_period_unit'), session_period: Number(form.get('session_period')) } : {}) }),
             },
           );
@@ -793,6 +799,32 @@ export function CatalogEditor({
               </Field>
             </>}
           </div>
+        )}
+        {kind === 'plan' && (
+          <fieldset className="plan-days">
+            <legend>Días de ingreso</legend>
+            <div>
+              {weekDays.map((day) => (
+                <label key={day.value}>
+                  <input
+                    type="checkbox"
+                    checked={accessDays.includes(day.value)}
+                    onChange={(event) => {
+                      const { checked } = event.target;
+                      setAccessDays((current) =>
+                        checked ? [...current, day.value].sort().join('') : current.replace(day.value, ''),
+                      );
+                    }}
+                  />
+                  {day.name}
+                </label>
+              ))}
+            </div>
+            <p className="helper">
+              El socio solo podrá entrar los días marcados. Los planes ya vendidos conservan los días con los que se
+              compraron.
+            </p>
+          </fieldset>
         )}
         <Field label="Estado">
           <select name="active" defaultValue={item?.active ?? 1}>
@@ -952,6 +984,7 @@ export function SaleReceipt({
             {membership.unit === 'sessions'
               ? `${membership.sessions_total} sesiones desde ${membership.start_date}${membership.end_date ? ` hasta ${lastValidDate(membership.end_date)}` : ''}`
               : `${membership.start_date} al ${membership.end_date ? lastValidDate(membership.end_date) : 'sin vencimiento'}`}
+            {membership.access_days && ` · ${accessDaysLabel(membership.access_days)}`}
           </p>
         ))}
         {sale.warnings.map((warning, index) => (
@@ -1070,12 +1103,18 @@ function SalesHistory({ data, revision, onOpen }: { data: Bootstrap; revision: n
     [error, setError] = useState(''),
     [busy, setBusy] = useState(true),
     [retry, setRetry] = useState(0);
+  // Consulta que ya está en pantalla: un aviso de cambios la refresca en silencio.
+  const shown = useRef('');
   useEffect(() => {
     let live = true;
     const controller = new AbortController();
-    setBusy(true);
-    setError('');
-    setResult(null);
+    const key = [from, to, page, retry].join('|');
+    const silent = shown.current === key;
+    if (!silent) {
+      setBusy(true);
+      setError('');
+      setResult(null);
+    }
     if (!from || !to || from > to) {
       setError('Indica un período válido.');
       setBusy(false);
@@ -1088,10 +1127,13 @@ function SalesHistory({ data, revision, onOpen }: { data: Bootstrap; revision: n
       controller.signal,
     )
       .then((value) => {
-        if (live) setResult(value);
+        if (!live) return;
+        shown.current = key;
+        setError('');
+        setResult(value);
       })
       .catch((reason) => {
-        if (live) setError(errorText(reason));
+        if (live && !silent) setError(errorText(reason));
       })
       .finally(() => {
         if (live) setBusy(false);
@@ -1317,7 +1359,7 @@ export default function Pos({
           <h1>{tabs.find((item) => item.id === tab)?.label}</h1>
           <p>
             {tab === 'reports'
-              ? 'Mira cuánto vendiste por día, semana, mes o año.'
+              ? 'Mira cuánto vendiste y qué socios activos tiene cada plan.'
               : 'Cobra productos y planes a tus socios y consulta lo que ya vendiste.'}
           </p>
         </div>

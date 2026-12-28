@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, Search } from './icons';
 import type { Bootstrap, GymSession } from '../lib/domain';
 import { api, download } from './api';
@@ -31,16 +31,26 @@ export default function GymVisits({ data, notify }: { data: Bootstrap; notify: N
   const [selected, setSelected] = useState<GymSession | null>(null);
   const [Correction, setCorrection] = useState<typeof import('./SessionCorrection').default | null>(null);
   const now = useGymClock();
+  // Consulta que ya está en pantalla: repetirla refresca en silencio, sin vaciar la tabla.
+  const shown = useRef('');
   useEffect(() => {
     const abort = new AbortController();
-    setBusy(true);
-    setError('');
+    // «Consultar» suma una revisión: lo que se pide a mano sí muestra la espera y el error.
+    const key = query + '|' + revision;
+    const silent = shown.current === key;
+    if (!silent) {
+      setBusy(true);
+      setError('');
+    }
     api<{ rows: GymSession[] }>('gym-sessions?' + query, 'GET', undefined, abort.signal)
       .then((value) => {
-        if (!abort.signal.aborted) setRows(value.rows);
+        if (abort.signal.aborted) return;
+        shown.current = key;
+        setError('');
+        setRows(value.rows);
       })
       .catch((reason) => {
-        if (!abort.signal.aborted) setError(reason.message);
+        if (!abort.signal.aborted && !silent) setError(reason.message);
       })
       .finally(() => {
         if (!abort.signal.aborted) setBusy(false);

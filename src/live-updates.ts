@@ -32,8 +32,13 @@ export function startLiveUpdates(refresh: (topics?: string[]) => Promise<void>) 
       connect();
     }, delay);
   };
+  // En la aplicación Android el canal lo mantiene la parte nativa, que avisa cuando la copia cambia.
+  const native = 'ReactNativeWebView' in window && location.hostname === '127.0.0.1';
+  const replica = (event: Event) => {
+    if ((event as CustomEvent).detail === 'data') queue([...validTopics]);
+  };
   const connect = () => {
-    if ('ReactNativeWebView' in window && location.hostname === '127.0.0.1') return;
+    if (native) return;
     if (stopped || signal.aborted || !visible() || !context || typeof WebSocket === 'undefined') return;
     const url = new URL(apiUrl('realtime'), location.href);
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -88,11 +93,11 @@ export function startLiveUpdates(refresh: (topics?: string[]) => Promise<void>) 
   };
   // Respaldo para redes/proxies sin Upgrade; no consulta si el canal está conectado.
   const fallback = setInterval(() => {
-    if (!connected) run();
+    if (!connected && !native) run();
   }, 10000);
   // Las fechas pueden vencer sin una escritura: una revisión ligera cada cinco minutos.
   const calendar = setInterval(() => {
-    if (connected) run(['time', 'alerts']);
+    if (connected || native) run(['time', 'alerts']);
   }, 300000);
   const stop = () => {
     stopped = true;
@@ -104,10 +109,12 @@ export function startLiveUpdates(refresh: (topics?: string[]) => Promise<void>) 
     socket?.close(1000);
     document.removeEventListener('visibilitychange', resume);
     window.removeEventListener('online', resume);
+    window.removeEventListener('gympass-replica', replica);
     signal.removeEventListener('abort', stop);
   };
   document.addEventListener('visibilitychange', resume);
   window.addEventListener('online', resume);
+  if (native) window.addEventListener('gympass-replica', replica);
   signal.addEventListener('abort', stop, { once: true });
   connect();
   return stop;

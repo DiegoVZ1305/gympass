@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   CalendarClock,
   CheckCheck,
@@ -49,6 +49,7 @@ function useExpirations(query: string, enabled = true) {
     [error, setError] = useState(''),
     [busy, setBusy] = useState(enabled),
     [revision, setRevision] = useState(0);
+  const shown = useRef<string | null>(null);
   useEffect(() => {
     if (!enabled) return;
     const refresh = (event?: Event) => {
@@ -66,15 +67,18 @@ function useExpirations(query: string, enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
-    setBusy(true);
+    // Repetir la misma consulta refresca en silencio, sin vaciar la lista.
+    const silent = shown.current === query;
+    if (!silent) setBusy(true);
     const timer = setTimeout(() => {
       api<Report>('expirations?' + query, 'GET', undefined, controller.signal)
         .then((value) => {
+          shown.current = query;
           setReport(value);
           setError('');
         })
         .catch((reason) => {
-          if (reason.name !== 'AbortError') setError(reason.message);
+          if (reason.name !== 'AbortError' && !silent) setError(reason.message);
         })
         .finally(() => {
           if (!controller.signal.aborted) setBusy(false);

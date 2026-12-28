@@ -5,8 +5,8 @@ import { setImmediate } from 'node:timers/promises';
 import type { ServerResponse } from 'node:http';
 import type { TenantContext } from './tenant-manager.ts';
 import { ApiError } from '../lib/service.ts';
-import { legacyProductCostTable, legacySessionPlanTable, type SyncRow, type SyncTable } from '../lib/replication.ts';
-import { sessionPlanColumns } from '../lib/session-plans.ts';
+import { legacyPlanDaysTable, legacyProductCostTable, legacySessionPlanTable, type SyncRow, type SyncTable } from '../lib/replication.ts';
+import { planDayTables, sessionPlanColumns } from '../lib/session-plans.ts';
 import { authorizeReplica, replicaSchema, replicaMetadata } from './replication.ts';
 import type { PlatformStore } from './platform-store.ts';
 import { sendStream } from './stream-transfer.ts';
@@ -37,14 +37,15 @@ async function* assetFiles(root: string, name: string): AsyncGenerator<string> {
   else if (info.isFile()) yield name;
 }
 
-async function* snapshotChunks(ctx: TenantContext, metadata: Metadata, productCosts: boolean, sessionPlans: boolean, renewalContacts = true) {
+async function* snapshotChunks(ctx: TenantContext, metadata: Metadata, productCosts: boolean, sessionPlans: boolean, renewalContacts = true, planDays = true) {
   const management = metadata.kind === 'desktop' || metadata.scope === 'management';
   const schema = replicaSchema(ctx.db.raw, management ? 'desktop' : 'mobile', renewalContacts);
   const triggers = ctx.db.raw.prepare("SELECT sql FROM sqlite_master WHERE type='trigger' AND name NOT LIKE 'sync_%' ORDER BY name").all().map(row => row.sql);
   yield JSON.stringify(metadata).slice(0, -1) + ',"triggers":' + JSON.stringify(triggers) + ',"tables":[';
   let firstTable = true;
   for (const original of schema) {
-    const compatible = sessionPlans ? original : legacySessionPlanTable(original);
+    const dated = planDays ? original : legacyPlanDaysTable(original);
+    const compatible = sessionPlans ? dated : legacySessionPlanTable(dated);
     const table = productCosts ? compatible : legacyProductCostTable(compatible);
     yield (firstTable ? '' : ',') + JSON.stringify({ ...table, rows: undefined }).slice(0, -1) + ',"rows":[';
     firstTable = false;
@@ -55,6 +56,10 @@ async function* snapshotChunks(ctx: TenantContext, metadata: Metadata, productCo
       if (!sessionPlans && original.name === 'pos_plans') {
         row = { ...row };
         for (const field of sessionPlanColumns) delete row[field.name];
+      }
+      if (!planDays && planDayTables.some(name => name === original.name)) {
+        const { access_days: _days, ...compatible } = row;
+        row = compatible;
       }
       if (!productCosts && ['pos_products', 'pos_sale_lines'].includes(original.name)) {
         const { cost_cents: _cost, ...compatible } = row;
@@ -100,11 +105,11 @@ async function* snapshotChunks(ctx: TenantContext, metadata: Metadata, productCo
 /** Preserves protocol 1: installed Android and Windows clients need no update. */
 export async function sendReplicaSnapshot(
   ctx: TenantContext, res: ServerResponse, metadata: Metadata, productCosts: boolean,
-  authorize: () => void, envelope?: Record<string, unknown>, sessionPlans = true, renewalContacts = true,
+  authorize: () => void, envelope?: Record<string, unknown>, sessionPlans = true, renewalContacts = true, planDays = true,
 ) {
   const chunks = async function* () {
     if (envelope) yield JSON.stringify(envelope).slice(0, -1) + ',"snapshot":';
-    yield* snapshotChunks(ctx, metadata, productCosts, sessionPlans, renewalContacts);
+    yield* snapshotChunks(ctx, metadata, productCosts, sessionPlans, renewalContacts, planDays);
     if (envelope) yield '}';
   };
   await sendStream(res, chunks(), { 'Content-Type': 'application/json; charset=utf-8' }, authorize, true);
@@ -114,9 +119,9 @@ export async function sendReplicaSnapshot(
 export async function prepareReplicaSnapshot(
   ctx: TenantContext, res: ServerResponse, device: Parameters<typeof replicaMetadata>[1],
   auth: Parameters<typeof replicaMetadata>[2], store: PlatformStore, token: string,
-  productCosts: boolean, envelope?: Record<string, unknown>, sessionPlans = true, renewalContacts = true,
+  productCosts: boolean, envelope?: Record<string, unknown>, sessionPlans = true, renewalContacts = true, planDays = true,
 ) {
-  const metadata = await replicaMetadata(ctx, device, auth, productCosts, sessionPlans, renewalContacts);
+  const metadata = await replicaMetadata(ctx, device, auth, productCosts, sessionPlans, renewalContacts, planDays);
   const file = ctx.db.raw.location()!;
   const reader = new DatabaseSync(file, { readOnly: true });
   let authorization: DatabaseSync | undefined;
@@ -143,7 +148,7 @@ export async function prepareReplicaSnapshot(
     const snapshotContext = { ...ctx, root: frozen || ctx.root, db: { raw: reader } as TenantContext['db'] };
     return async () => {
       try {
-        await sendReplicaSnapshot(snapshotContext, res, metadata, productCosts, () => { authorizeReplica(store, authorizeContext, token, false); }, envelope, sessionPlans, renewalContacts);
+        await sendReplicaSnapshot(snapshotContext, res, metadata, productCosts, () => { authorizeReplica(store, authorizeContext, token, false); }, envelope, sessionPlans, renewalContacts, planDays);
       } finally { dispose(); }
     };
   } catch (error) { dispose(); throw error; }

@@ -1,6 +1,21 @@
 # Cambios
 
-# Sin publicar
+# 6.3.0
+
+### La aplicación Android se actualiza sola, sin recargar
+
+- **Canal WebSocket para los dispositivos vinculados** (`/api/gyms/:id/sync/realtime`): el teléfono entra con la clave de su vinculación y descarga la copia solo cuando el servidor avisa que algo cambió. Antes la interfaz pedía todo cada diez segundos y contaba los pendientes cada tres. Sin canal, vuelve sola a consultar cada diez segundos.
+- **Las listas ya no se vacían al actualizarse**, tampoco en la web: Socios, Planes por vencer, Ventas, Visitas, Movimientos y los planes de la ficha cambian los datos en su sitio.
+- Se quitó la barra inferior de sincronización de Android. El estado sigue en la cabecera y en Configuración → Conexión del gimnasio.
+- **Lista de socios en tabletas**: las acciones van debajo de los datos de cada socio, a todo lo ancho, sin deslizar de lado.
+
+### Días de ingreso por plan y socios activos de cada plan
+
+- **Cada plan elige qué días de la semana deja entrar**: lunes, miércoles y viernes; lunes, martes y jueves; o cualquier otra combinación. Se marca en Caja y planes → Planes, y sirve para planes por días, meses o sesiones. Los planes que ya existían siguen entrando todos los días.
+- En un día que no toca, el lector rechaza la entrada con «Su plan no incluye el día de hoy» y muestra los días que sí. No gasta sesiones, y la salida se permite siempre.
+- La compra guarda los días con los que se vendió: cambiar el plan solo afecta a las próximas ventas.
+- **Reportes de caja → Socios activos por plan**: cuántos socios tiene hoy cada plan y, al abrirlo, quiénes son, hasta cuándo y con cuántas sesiones. Se descarga en CSV.
+- Las aplicaciones de escritorio y Android anteriores siguen sincronizando, pero no aplican los días sin conexión hasta que se actualicen.
 
 ### Credenciales con la marca del gimnasio
 

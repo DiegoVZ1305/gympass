@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, Download, Printer } from './icons';
 import type { Bootstrap } from '../lib/domain';
 import type { PosReport, PosReportBucket, PosReportItem, PosReportPeriod } from '../lib/pos-types';
 import { api } from './api';
+import PlanMembers from './PlanMembers';
 import { Donut, SplitBar, foldParts } from './PosCharts';
 import { Field, Skeleton, type Notify } from './ui';
 import {
@@ -188,7 +189,8 @@ export default function PosReports({ data, notify }: { data: Bootstrap; notify: 
     [error, setError] = useState(''),
     [busy, setBusy] = useState(true),
     [retry, setRetry] = useState(0),
-    [expanded, setExpanded] = useState<string[]>([]);
+    [expanded, setExpanded] = useState<string[]>([]),
+    [view, setView] = useState<'sales' | 'plans'>('sales');
   useEffect(() => {
     const controller = new AbortController();
     setBusy(true);
@@ -242,8 +244,37 @@ export default function PosReports({ data, notify }: { data: Bootstrap; notify: 
   }
 
   const summary = report?.summary;
+  const views = (
+    <div className="pos-report-controls">
+      <div className="pos-tabs" role="group" aria-label="Tipo de reporte">
+        {(
+          [
+            ['sales', 'Ventas'],
+            ['plans', 'Socios activos por plan'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            className={view === key ? 'selected' : ''}
+            aria-pressed={view === key}
+            onClick={() => setView(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+  if (view === 'plans')
+    return (
+      <section className="pos-report">
+        {views}
+        <PlanMembers />
+      </section>
+    );
   return (
     <section className="pos-report">
+      {views}
       <div className="pos-report-controls">
         <div className="pos-tabs" role="group" aria-label="Agrupar ventas por">
           {(Object.keys(periodNames) as PosReportPeriod[]).map((key) => (
