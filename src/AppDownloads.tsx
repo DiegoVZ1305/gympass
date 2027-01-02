@@ -8,13 +8,16 @@ type Published = { android: Installer | null; windows: Installer | null };
 
 const megabytes = (bytes: number) => Math.round(bytes / (1024 * 1024)) + ' MB';
 
+/** Dentro de las aplicaciones la descarga se abre fuera, en el navegador del equipo. */
+export const nativeApp = () =>
+  /GymPASSConnection\/|GymPASS-(?:Android|iOS)\/|Electron\//.test(navigator.userAgent) ||
+  'ReactNativeWebView' in window;
+
 export default function AppDownloads() {
   // Lo publicado sale del servidor: al subir una entrega nueva desde el superadministrador los
   // botones cambian solos, sin recompilar la web.
   const [published, setPublished] = useState<Published | null>(null);
-  const native =
-    /GymPASSConnection\/|GymPASS-(?:Android|iOS)\/|Electron\//.test(navigator.userAgent) ||
-    'ReactNativeWebView' in window;
+  const native = nativeApp();
 
   useEffect(() => {
     if (native) return;

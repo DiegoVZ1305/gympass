@@ -1,6 +1,6 @@
 {
   "version": "6.5.0",
-  "published": false,
+  "published": true,
   "build_method": "local-windows-and-android",
   "distribution": "server",
   "distribution_note": "Los instaladores se suben desde el superadministrador al directorio de descargas del servidor y la página los ofrece desde /descargas/. El repositorio conserva este manifiesto y las huellas.",

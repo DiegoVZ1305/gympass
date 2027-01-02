@@ -152,6 +152,7 @@ export type PlatformAnnouncement = {
   title: string;
   detail: string;
   at: number;
+  display?: 'bell' | 'popup' | 'download';
 };
 export class Service {
   db: Database;
@@ -1848,6 +1849,7 @@ export class Service {
       at: number;
       href?: string;
       whatsapp?: { phone: string; text: string };
+      display?: 'bell' | 'popup' | 'download';
     }[] = [];
 
     const [zones, denied, expiring, devices, overstays, afterHours] = await Promise.all([
@@ -1989,8 +1991,9 @@ export class Service {
     const p = z.object({ keys: z.array(z.string().max(200)).max(100) }).parse(body);
     if (!p.keys.length) return { ok: true };
     await this.db.batch([
-      // Keep the table small: a read mark is only useful while its alert still exists.
-      this.stmt('DELETE FROM alert_reads WHERE user_id=? AND read_at<?', this.actor.id, Date.now() - 30 * 86400000),
+      // Keep the table small: a read mark is only useful while its alert still exists. Un aviso de
+      // GymPASS dura hasta 90 días; borrar antes su marca volvería a abrir la ventana ya cerrada.
+      this.stmt('DELETE FROM alert_reads WHERE user_id=? AND read_at<?', this.actor.id, Date.now() - 91 * 86400000),
       ...p.keys.map((key) =>
         this.stmt(
           'INSERT INTO alert_reads(user_id,alert_key,read_at) VALUES(?,?,?) ON CONFLICT(user_id,alert_key) DO NOTHING',

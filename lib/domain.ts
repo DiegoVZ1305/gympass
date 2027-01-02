@@ -250,6 +250,8 @@ export type Alert = {
   detail: string;
   at: number;
   href?: string;
+  /** Solo en los avisos de GymPASS: si además se abren en una ventana emergente. */
+  display?: 'bell' | 'popup' | 'download';
   read: boolean;
 };
 export type SavedReport = { id: string; name: string; kind: string; query: string; created_at: number };

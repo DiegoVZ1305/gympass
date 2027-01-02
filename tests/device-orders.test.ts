@@ -135,6 +135,21 @@ test('la orden del panel aísla el equipo y lo devuelve sin escribir ninguna cla
   assert.ok(f.app.store.authorizeSync(f.ana.token, f.gym.id), 'el administrador vuelve a entrar');
 });
 
+test('los avisos de GymPASS llegan a la app con su consulta, también en local independiente', async (t) => {
+  const f = await montar(t);
+  const pc = await f.vincular('Mostrador');
+  const aviso = f.app.store.createAnnouncement(f.owner, { title: 'Nueva versión', body: 'Descárgala', severity: 'warning', display: 'download' });
+  await pc.replica.checkWork();
+  assert.deepEqual(pc.replica.announcements.map((row) => [row.title, row.display]), [['Nueva versión', 'download']]);
+  await pc.close();
+  const aislado = f.abrir('Mostrador', 'isolated');
+  await aislado.replica.checkWork();
+  assert.equal(aislado.replica.announcements.length, 1);
+  f.app.store.revokeAnnouncement(f.owner, aviso.id);
+  await aislado.replica.checkWork();
+  assert.equal(aislado.replica.announcements.length, 0, 'retirarlo también lo quita de la app');
+});
+
 test('volver sin haber cambiado nada tampoco deja la copia vencida', async (t) => {
   const f = await montar(t);
   const pc = await f.vincular('Mostrador');

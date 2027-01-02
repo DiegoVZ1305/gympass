@@ -120,6 +120,27 @@ test('los avisos son exclusivos del superadministrador y validan su contenido', 
   assert.deepEqual((await (await call('/api/platform/announcements', owner.token)).json()).announcements, []);
 });
 
+test('el aviso dice si se abre en una ventana emergente y los anteriores siguen solo en la campana', { timeout: 20000 }, async (t) => {
+  const { app, owner, gyms: [a], call, alerts } = await fixture(t);
+  const send = (extra) => call('/api/platform/announcements', owner.token, 'POST', { ...message, ...extra });
+  assert.equal((await send({ display: 'otra' })).status, 400);
+  assert.equal((await (await send({})).json()).announcement.display, 'bell');
+  const { announcement } = await (await send({ display: 'download' })).json();
+  assert.equal(announcement.display, 'download');
+  const key = 'announcement:' + announcement.id;
+  const row = async () => (await alerts(a)).find((alert) => alert.key === key);
+  assert.deepEqual([(await row()).display, (await row()).read], ['download', false]);
+
+  // La marca de leído dura tanto como el aviso: si se borrara antes, la ventana volvería a abrirse.
+  const read = (keys) => call(`/api/gyms/${a.id}/alerts/read`, a.login.token, 'POST', { keys });
+  await read([key]);
+  await app.tenants.withTenant(a, async (ctx) => {
+    ctx.db.raw.prepare('UPDATE alert_reads SET read_at=?').run(Date.now() - 89 * 86400000);
+  });
+  await read(['otra-alerta']);
+  assert.equal((await row()).read, true);
+});
+
 test('un aviso vencido deja de verse sin retirarlo', { timeout: 20000 }, async (t) => {
   const { app, owner, gyms: [a], call, alerts } = await fixture(t);
   const created = await call('/api/platform/announcements', owner.token, 'POST', { ...message, days: 1 });

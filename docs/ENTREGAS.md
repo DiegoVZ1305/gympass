@@ -1,6 +1,6 @@
 # Política de entregas
 
-La entrega 6.5.0 publica la web, Android y Windows con la misma version. Incluye APK con codigo 6500 e instalador Windows; el portable se genera como auxiliar y no se publica. Los binarios ya no viven en el repositorio ni en Git LFS: el superadministrador los sube desde la seccion **Instaladores** al directorio de descargas del servidor, fuera de `dist/`, y la pagina ofrece la version mas nueva que encuentre ahi preguntando a `/api/downloads`. El repositorio conserva el manifiesto `client-releases/6.5.0.json` y las huellas. Se conserva el grafo publicado de 6.4.0 en `web-releases/previous.json`, asi que las pestanas abiertas en esa version siguen cargando sus pantallas diferidas.
+La entrega 6.6.0 publica la web, Android y Windows con la misma version. Incluye APK con codigo 6600 e instalador Windows; el portable se genera como auxiliar y no se publica. Los binarios ya no viven en el repositorio ni en Git LFS: el superadministrador los sube desde la seccion **Instaladores** al directorio de descargas del servidor, fuera de `dist/`, y la pagina ofrece la version mas nueva que encuentre ahi preguntando a `/api/downloads`. El repositorio conserva el manifiesto `client-releases/6.6.0.json` y las huellas. Se conserva el grafo publicado de 6.5.0 en `web-releases/previous.json`, asi que las pestanas abiertas en esa version siguen cargando sus pantallas diferidas.
 
 ## Web reproducible
 

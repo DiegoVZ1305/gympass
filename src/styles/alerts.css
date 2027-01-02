@@ -61,6 +61,19 @@
   color: var(--muted);
   font-size: 13px;
 }
+.announcement-popup-text {
+  max-height: 50vh;
+  overflow-y: auto;
+  margin-bottom: var(--s4);
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  outline: 0;
+}
+.announcement-popup .button-row {
+  justify-content: flex-end;
+  margin-top: var(--s4);
+}
 .alerts-panel ul {
   list-style: none;
   margin: 0;

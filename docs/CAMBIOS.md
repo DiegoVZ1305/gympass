@@ -1,5 +1,13 @@
 # Cambios
 
+# 6.6.0
+
+### Avisos en ventana emergente
+
+- Al enviar un aviso, el superadministrador elige **cómo se muestra**: solo en la campana, en una ventana emergente o en una ventana con botón de descarga. Los avisos anteriores siguen solo en la campana.
+- Cada persona la ve hasta pulsar **Entendido**; con **Más tarde** vuelve al abrir GymPASS. No se abre sobre otra ventana ni con un campo a medio escribir, y se cierra sola si el aviso se retira.
+- **Las aplicaciones de Windows y Android reciben los avisos.** Hasta 6.5.0 solo se veían en el navegador, porque la app calcula sus alertas en su propia copia. Llegan con la consulta que el equipo ya hace cada 30 segundos, también en local independiente si hay Internet, sin enviar nada más.
+
 # 6.5.0
 
 ### El superadministrador decide desde su panel qué equipo trabaja en modo local

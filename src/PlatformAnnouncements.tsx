@@ -9,6 +9,7 @@ type Announcement = {
   title: string;
   body: string;
   severity: 'info' | 'warning' | 'danger';
+  display: keyof typeof displays;
   created_at: number;
   expires_at: number | null;
   revoked_at: number | null;
@@ -21,6 +22,12 @@ const severities = {
   info: 'Informativo',
   warning: 'Importante',
   danger: 'Urgente',
+};
+
+const displays = {
+  bell: 'Solo campana',
+  popup: 'Ventana emergente',
+  download: 'Ventana con descarga',
 };
 
 /** Vigente, retirado o vencido: el superadministrador necesita saberlo sin abrir el aviso. */
@@ -64,6 +71,7 @@ export default function PlatformAnnouncements({ gyms }: { gyms: Target[] }) {
             title: input.title,
             body: input.body,
             severity: input.severity,
+            display: input.display,
             days: input.days,
             gym_ids: everyone ? [] : chosen,
           });
@@ -88,6 +96,16 @@ export default function PlatformAnnouncements({ gyms }: { gyms: Target[] }) {
             <option value="info">Informativo</option>
             <option value="warning">Importante</option>
             <option value="danger">Urgente</option>
+          </select>
+        </Field>
+        <Field
+          label="Cómo se muestra"
+          hint="La ventana emergente se abre en la pantalla de cada persona hasta que pulse «Entendido»."
+        >
+          <select name="display" defaultValue="bell">
+            <option value="bell">Solo en la campana</option>
+            <option value="popup">Ventana emergente</option>
+            <option value="download">Ventana emergente con botón de descarga</option>
           </select>
         </Field>
         <Field label="Días visible" hint="El aviso desaparece solo al cumplirse el plazo. Entre 1 y 90 días.">
@@ -154,7 +172,7 @@ export default function PlatformAnnouncements({ gyms }: { gyms: Target[] }) {
                 <strong>{announcement.title}</strong>
                 <p>{announcement.body}</p>
                 <small>
-                  {severities[announcement.severity]} · {state(announcement, now)} ·{' '}
+                  {severities[announcement.severity]} · {displays[announcement.display]} · {state(announcement, now)} ·{' '}
                   {announcement.gym_ids.length
                     ? announcement.gym_ids.length === 1
                       ? gyms.find((gym) => gym.id === announcement.gym_ids[0])?.name || '1 gimnasio'

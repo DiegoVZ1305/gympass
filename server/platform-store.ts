@@ -87,12 +87,15 @@ export const termsBody =
 /** Qué subconjunto del panel se está mirando. `archived` y `deleted` son solo para superadministradores. */
 export type GymScope = 'active' | 'archived' | 'deleted';
 export type PlatformSession = { id: string; user: PlatformUser; mobileGymId?: string; kioskGymId?: string };
+/** Solo en la campana, en una ventana emergente, o en una ventana que además ofrece la descarga. */
+export type AnnouncementDisplay = 'bell' | 'popup' | 'download';
 /** Un aviso del superadministrador: llega al centro de alertas de cada gimnasio elegido. */
 export type Announcement = {
   id: string;
   title: string;
   body: string;
   severity: 'info' | 'warning' | 'danger';
+  display: AnnouncementDisplay;
   created_at: number;
   expires_at: number | null;
   revoked_at: number | null;
@@ -229,6 +232,9 @@ export class PlatformStore {
     // Apariencia que cada cuenta eligió. Nula mientras no elija: ve la del gimnasio.
     if (!(this.raw.prepare('PRAGMA table_info(platform_users)').all() as Row[]).some(c => c.name === 'appearance'))
       this.raw.exec('ALTER TABLE platform_users ADD COLUMN appearance TEXT');
+    // Los avisos anteriores se enviaron solo a la campana y ahí se quedan.
+    if (!(this.raw.prepare('PRAGMA table_info(announcements)').all() as Row[]).some(c => c.name === 'display'))
+      this.raw.exec("ALTER TABLE announcements ADD COLUMN display TEXT NOT NULL DEFAULT 'bell'");
     this.billing = new PlatformBilling(this);
     this.calendar = new PlatformCalendar(this);
   }
@@ -1563,7 +1569,7 @@ export class PlatformStore {
    */
   createAnnouncement(
     user: PlatformUser,
-    input: { title: string; body: string; severity: string; gym_ids?: unknown; days?: unknown },
+    input: { title: string; body: string; severity: string; display?: unknown; gym_ids?: unknown; days?: unknown },
   ): Announcement {
     const actor = this.superadmin(user);
     const title = typeof input.title === 'string' ? input.title.trim() : '';
@@ -1571,6 +1577,9 @@ export class PlatformStore {
     const body = typeof input.body === 'string' ? input.body.trim() : '';
     if (!body || body.length > 2000) throw new ApiError(400, 'El mensaje es obligatorio y admite hasta 2000 caracteres.');
     if (!['info', 'warning', 'danger'].includes(input.severity)) throw new ApiError(400, 'Importancia inválida.');
+    const display = input.display === undefined ? 'bell' : input.display;
+    if (display !== 'bell' && display !== 'popup' && display !== 'download')
+      throw new ApiError(400, 'Forma de mostrar el aviso inválida.');
     const days = input.days === undefined || input.days === null || input.days === '' ? 7 : Number(input.days);
     if (!Number.isFinite(days) || days < 1 || days > 90) throw new ApiError(400, 'La vigencia debe estar entre 1 y 90 días.');
     const targets = Array.isArray(input.gym_ids) ? [...new Set(input.gym_ids.map(String))] : [];
@@ -1579,8 +1588,8 @@ export class PlatformStore {
       now = Date.now();
     return this.transaction(() => {
       this.raw
-        .prepare('INSERT INTO announcements(id,title,body,severity,created_by,created_at,expires_at) VALUES(?,?,?,?,?,?,?)')
-        .run(id, title, body, input.severity, actor.id, now, now + days * day);
+        .prepare('INSERT INTO announcements(id,title,body,severity,display,created_by,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?)')
+        .run(id, title, body, input.severity, display, actor.id, now, now + days * day);
       for (const gymId of targets) {
         if (!this.raw.prepare('SELECT 1 FROM gyms WHERE id=? AND deleted_at IS NULL').get(gymId))
           throw new ApiError(404, 'Uno de los gimnasios elegidos no existe.');
@@ -1601,6 +1610,7 @@ export class PlatformStore {
       title: row.title,
       body: row.body,
       severity: row.severity,
+      display: row.display,
       created_at: row.created_at,
       expires_at: row.expires_at,
       revoked_at: row.revoked_at,
@@ -1634,7 +1644,7 @@ export class PlatformStore {
     return (
       this.raw
         .prepare(
-          `SELECT a.id,a.title,a.body,a.severity,a.created_at,u.name AS author FROM announcements a
+          `SELECT a.id,a.title,a.body,a.severity,a.display,a.created_at,u.name AS author FROM announcements a
            JOIN platform_users u ON u.id=a.created_by
            WHERE a.revoked_at IS NULL AND (a.expires_at IS NULL OR a.expires_at>?)
              AND (NOT EXISTS(SELECT 1 FROM announcement_targets t WHERE t.announcement_id=a.id)
@@ -1646,6 +1656,7 @@ export class PlatformStore {
       key: 'announcement:' + row.id,
       kind: 'announcement',
       severity: row.severity as 'info' | 'warning' | 'danger',
+      display: row.display as AnnouncementDisplay,
       title: row.title as string,
       detail: row.body + '\n\n— ' + row.author + ', equipo GymPASS.',
       at: row.created_at as number,

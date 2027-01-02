@@ -1,4 +1,4 @@
-import { ApiError, Service, presenceSql, toCsv } from './service.ts';
+import { ApiError, Service, presenceSql, toCsv, type PlatformAnnouncement } from './service.ts';
 import { PosService } from './pos.ts';
 import { kindLabels, reasons } from './domain.ts';
 import { correctOfflineSession } from './offline-session-correction.ts';
@@ -6,7 +6,7 @@ import { correctOfflineSession } from './offline-session-correction.ts';
 export type LocalResponse = { data?: unknown; status?: number; text?: string; mime?: string };
 
 /** Uses the same permissions, validation and transactions as the central application. */
-export async function offlineManagement(s: Service, path: string, method = 'GET', body: any = {}): Promise<LocalResponse> {
+export async function offlineManagement(s: Service, path: string, method = 'GET', body: any = {}, announced: PlatformAnnouncement[] = []): Promise<LocalResponse> {
   const url = new URL(path, 'https://local/');
   const parts = url.pathname.replace(/^\//, '').split('/');
   const [first, id, action] = parts;
@@ -49,7 +49,7 @@ export async function offlineManagement(s: Service, path: string, method = 'GET'
     if (first === 'audit') { s.require('admin'); return send(await s.all('SELECT * FROM audit ORDER BY id DESC LIMIT 100')); }
     if (first === 'expirations') return send(await s.expirations(params));
     if (first === 'blocklist') return send(await s.blocklist());
-    if (first === 'alerts') return send(await s.alerts());
+    if (first === 'alerts') return send(await s.alerts(new Date(), announced));
     if (first === 'saved-reports') return send(await s.savedReports());
     if (first === 'calendar') return send(await s.calendarExceptions(params));
     if (first === 'periods') return send(await s.attendancePeriods());

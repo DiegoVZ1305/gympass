@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, resolve, dirname, sep } from "node:path";
 import type { SqliteDatabase } from "./database.ts";
 import { applicationVersion, Backups } from "./backups.ts";
-import { ApiError, hash } from "../lib/service.ts";
+import { ApiError, hash, type PlatformAnnouncement } from "../lib/service.ts";
 import {
   upgradeManagementSnapshot,
   syncChanges,
@@ -104,6 +104,8 @@ export class ReplicaClient {
       );
     } catch {}
   }
+  /** Avisos de GymPASS vigentes según la última consulta: la copia no los guarda. */
+  announcements: PlatformAnnouncement[] = [];
   exclusive<T>(operation: () => Promise<T>): Promise<T> {
     const work = this.queue.catch(() => {}).then(operation);
     this.queue = work;
@@ -665,8 +667,9 @@ export class ReplicaClient {
           { Authorization: "Bearer " + configuration.token },
         )
       ).data;
-    const { order } = await ask(`?mode=${current}&version=${applicationVersion}`);
+    const { order, announcements } = await ask(`?mode=${current}&version=${applicationVersion}`);
     if (this.stopped) return;
+    this.announcements = Array.isArray(announcements) ? announcements : [];
     if (!order) {
       this.forgetWork();
       return;

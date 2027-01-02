@@ -183,6 +183,8 @@ if (descargas) {
         }),
       );
       descargas.hidden = false;
+      // El bloque aparece tarde: quien llega desde el aviso de la app necesita que se le lleve hasta el.
+      if (location.hash === '#descargas') descargas.scrollIntoView();
     })
     .catch(() => {});
 }

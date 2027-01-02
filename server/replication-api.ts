@@ -160,7 +160,11 @@ export async function replicationApi(
         const reported = url.searchParams.get('mode') === 'isolated' ? 'isolated' : 'server';
         const version = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.exec(url.searchParams.get('version') || '')?.[0] ?? null;
         recordDevice(ctx, device, reported, version);
-        return json(res, { order: currentOrder(store, gymId, device, reported) });
+        // Las apps calculan sus alertas en su copia: los avisos de GymPASS solo les llegan por aquí.
+        return json(res, {
+          order: currentOrder(store, gymId, device, reported),
+          announcements: store.gymAnnouncements(gymId),
+        });
       }
       if (action === 'work-mode/blocked' && method === 'POST')
         return json(res, blockOrder(store, gymId, device, body.id, body.detail));

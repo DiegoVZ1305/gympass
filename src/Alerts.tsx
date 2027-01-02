@@ -1,10 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, CheckCheck, CircleAlert, Info, Megaphone, MessageCircle, TriangleAlert } from './icons';
+import { createPortal } from 'react-dom';
+import { Bell, CheckCheck, CircleAlert, Download, Info, Megaphone, MessageCircle, TriangleAlert } from './icons';
 import { api } from './api';
 import type { Alert } from '../lib/domain';
-import { stamp } from './ui';
+import { Modal, stamp } from './ui';
+import AppDownloads, { nativeApp } from './AppDownloads';
 
 const icons = { info: Info, warning: TriangleAlert, danger: CircleAlert };
+
+/** Abrir la ventana encima de un diálogo o de un campo a medio escribir interrumpiría un cobro. */
+function occupied() {
+  const field = document.activeElement;
+  return (
+    !!document.querySelector('[role="dialog"]') ||
+    ((field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && !!field.value)
+  );
+}
 
 /**
  * Alerts are recomputed by the server from live state, so this panel never shows a condition
@@ -15,7 +26,10 @@ export default function Alerts({ timezone }: { timezone: string }) {
     [alerts, setAlerts] = useState<Alert[]>([]),
     [unread, setUnread] = useState(0),
     [error, setError] = useState(''),
-    [expanded, setExpanded] = useState<string[]>([]);
+    [expanded, setExpanded] = useState<string[]>([]),
+    [popup, setPopup] = useState<Alert | null>(null);
+  // «Más tarde» la aparta hasta volver a abrir GymPASS; «Entendido» la marca como leída.
+  const postponed = useRef(new Set<string>());
   const panel = useRef<HTMLDivElement>(null),
     button = useRef<HTMLButtonElement>(null);
 
@@ -25,6 +39,14 @@ export default function Alerts({ timezone }: { timezone: string }) {
       setAlerts(result.alerts);
       setUnread(result.unread);
       setError('');
+      const waiting = result.alerts.filter(
+        (alert) => !alert.read && (alert.display === 'popup' || alert.display === 'download'),
+      );
+      setPopup((current) => {
+        // Un aviso retirado o leído en otra pantalla se cierra solo.
+        if (current) return waiting.find((alert) => alert.key === current.key) || null;
+        return occupied() ? null : waiting.find((alert) => !postponed.current.has(alert.key)) || null;
+      });
     } catch (reason) {
       setError((reason as Error).message);
     }
@@ -36,7 +58,10 @@ export default function Alerts({ timezone }: { timezone: string }) {
     };
     window.addEventListener('data-reloaded', refresh);
     window.addEventListener('focus', refresh);
+    // Las apps reciben los avisos en segundo plano, y una ventana aplazada espera a que se desocupe.
+    const timer = setInterval(refresh, 60000);
     return () => {
+      clearInterval(timer);
       window.removeEventListener('data-reloaded', refresh);
       window.removeEventListener('focus', refresh);
     };
@@ -69,6 +94,13 @@ export default function Alerts({ timezone }: { timezone: string }) {
     } catch (reason) {
       setError((reason as Error).message);
     }
+  }
+
+  function closePopup(read: boolean) {
+    if (!popup) return;
+    postponed.current.add(popup.key);
+    setPopup(null);
+    if (read) void markRead([popup.key]);
   }
 
   return (
@@ -163,6 +195,33 @@ export default function Alerts({ timezone }: { timezone: string }) {
           )}
         </div>
       )}
+      {popup &&
+        createPortal(
+          <Modal title={popup.title} className="announcement-popup" onClose={() => closePopup(false)}>
+            {/* El foco va al texto: un lector de códigos termina en Enter y cerraría el aviso sin leerlo. */}
+            <div className="announcement-popup-text" data-autofocus tabIndex={-1}>
+              {popup.detail}
+            </div>
+            {popup.display === 'download' && !nativeApp() && <AppDownloads />}
+            <div className="button-row">
+              <button className="btn secondary" onClick={() => closePopup(false)}>
+                Más tarde
+              </button>
+              <button
+                className={'btn ' + (popup.display === 'download' && nativeApp() ? 'secondary' : 'primary')}
+                onClick={() => closePopup(true)}
+              >
+                Entendido
+              </button>
+              {popup.display === 'download' && nativeApp() && (
+                <a className="btn primary" href="https://gympass.site/#descargas" target="_blank" rel="noreferrer">
+                  <Download size={16} /> Descargar
+                </a>
+              )}
+            </div>
+          </Modal>,
+          document.body,
+        )}
     </div>
   );
 }

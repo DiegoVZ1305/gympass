@@ -368,6 +368,7 @@ export function createPlatformApi(
           title: required(input.title, 'El título'),
           body: required(input.body, 'El mensaje'),
           severity: required(input.severity, 'La importancia'),
+          display: input.display,
           gym_ids: input.gym_ids,
           days: input.days,
         });
