@@ -8,6 +8,7 @@ import { loadMedia } from "./media.ts";
 import { passwordHash } from "./auth.ts";
 import {
   authorizeReplica,
+  authorizeDeviceOrders,
   pairReplica,
   mergeReplica,
   replicaMetadata,
@@ -16,6 +17,7 @@ import {
   projectPlatformStaff,
 } from "./replication.ts";
 import { prepareReplicaSnapshot } from './replication-stream.ts';
+import { applyOrder, blockOrder, currentOrder, recordDevice } from './device-orders.ts';
 
 export async function replicationApi(
   req: IncomingMessage,
@@ -148,6 +150,25 @@ export async function replicationApi(
   )?.[1];
   if (!token)
     throw new ApiError(401, "Falta la clave del dispositivo vinculado.");
+  // Órdenes de modo de trabajo del superadministrador. Van antes que `authorizeReplica`, que le
+  // cerraría la puerta justo al equipo aislado que pregunta si ya puede volver.
+  if (action === 'work-mode' || action.startsWith('work-mode/')) {
+    const body = method === 'GET' ? {} : await readJson(req, 4000);
+    return manager.withTenant(gym, async (ctx) => {
+      const device = authorizeDeviceOrders(store, ctx, token);
+      if (action === 'work-mode' && method === 'GET') {
+        const reported = url.searchParams.get('mode') === 'isolated' ? 'isolated' : 'server';
+        const version = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.exec(url.searchParams.get('version') || '')?.[0] ?? null;
+        recordDevice(ctx, device, reported, version);
+        return json(res, { order: currentOrder(store, gymId, device, reported) });
+      }
+      if (action === 'work-mode/blocked' && method === 'POST')
+        return json(res, blockOrder(store, gymId, device, body.id, body.detail));
+      if (action === 'work-mode/apply' && method === 'POST')
+        return json(res, applyOrder(store, ctx, device, body.id, body.mode, body));
+      throw new ApiError(404, 'Operación de sincronización no disponible.');
+    });
+  }
   await manager.withTenant(gym, async (ctx) => {
     authorizeReplica(store, ctx, token);
   });

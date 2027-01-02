@@ -23,6 +23,7 @@ import { calendarIcs } from './platform-calendar.ts';
 import { alertSettings, alertsMessage, collectAlerts, markAlertsSent, pendingAlerts } from './platform-alerts.ts';
 import { statfs } from 'node:fs/promises';
 import { replicationApi } from './replication-api.ts';
+import { cancelOrder, createOrder, listDevices } from './device-orders.ts';
 import { applicationVersion } from './backups.ts';
 import { withBackupUpload } from './backup-transfer.ts';
 import { backupJob } from './backup-jobs.ts';
@@ -593,6 +594,34 @@ export async function startPlatform(options: Options) {
           return await tenants.withTenant(selected.gym, async ctx => {
             const current = authorize();
             return gymBackupApi(req, res, ['backups', gymBackup[2] || '', gymBackup[3] || ''], ctx, current.user, store, tenants, () => { authorize(); }, body);
+          });
+        }
+        const gymDevices = /^\/api\/platform\/gyms\/([a-f\d-]{36})\/devices(?:\/([a-f\d-]{36})\/order)?$/.exec(url.pathname);
+        if (gymDevices) {
+          const token = requestToken(req);
+          await store.requireWebSession(token);
+          const [, gymId, deviceId] = gymDevices;
+          const authorize = () => {
+            const current = store.authenticateSync(token);
+            if (!current || current.mobileGymId || current.kioskGymId) throw new ApiError(401, 'Inicia sesión de nuevo.');
+            if (current.user.global_role !== 'superadmin')
+              throw new ApiError(403, 'Solo el superadministrador decide en qué modo trabaja cada equipo.');
+            return current.user;
+          };
+          authorize();
+          const gym = store.getGym(gymId);
+          if (!gym) throw new ApiError(404, 'Gimnasio no encontrado.');
+          if (gym.status === 'provisioning' || gym.deleted) throw new ApiError(409, 'Este gimnasio no tiene equipos que administrar.');
+          const body = method === 'POST' ? await readJson(req, 4000) : {};
+          return await tenants.withTenant(gym, async (ctx) => {
+            const user = authorize();
+            if (!deviceId && method === 'GET') return json(res, listDevices(store, ctx));
+            if (deviceId && method === 'POST') {
+              store.requireOperationalGym(gymId);
+              return json(res, { order: createOrder(store, user, ctx, deviceId, body.mode) }, 201);
+            }
+            if (deviceId && method === 'DELETE') return json(res, cancelOrder(store, user, gymId, deviceId));
+            throw new ApiError(405, 'Operación no disponible para los equipos.');
           });
         }
         if (await platformApi(req, res, url)) return;

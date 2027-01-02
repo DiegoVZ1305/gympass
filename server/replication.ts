@@ -32,15 +32,20 @@ import type { TenantContext } from "./tenant-manager.ts";
 import type { PlatformStore, GymAuthorization } from "./platform-store.ts";
 import { replaceFileSync } from './atomic-file.ts';
 
-type Device = {
+export type Device = {
   id: string;
   user_id: string;
+  name: string;
   kind: "desktop" | "mobile";
   management?: number;
   token_hash: string;
   password_revision: string;
   expires_at: number;
   revoked_at: number | null;
+  /** Modo que el equipo dijo tener la última vez que preguntó por sus órdenes. */
+  work_mode: 'server' | 'isolated' | null;
+  work_seen_at: number | null;
+  app_version: string | null;
 };
 const digest = (value: string | Uint8Array) =>
   createHash("sha256").update(value).digest("hex");
@@ -66,6 +71,9 @@ export function initializeReplication(raw: DatabaseSync) {
     raw.exec("ALTER TABLE sync_devices ADD COLUMN password_revision TEXT");
   if (!(raw.prepare("PRAGMA table_info(sync_devices)").all() as any[]).some(column => column.name === "management"))
     raw.exec("ALTER TABLE sync_devices ADD COLUMN management INTEGER NOT NULL DEFAULT 0 CHECK(management IN(0,1))");
+  const deviceColumns = new Set((raw.prepare("PRAGMA table_info(sync_devices)").all() as any[]).map(column => column.name));
+  for (const [column, type] of [['work_mode', 'TEXT'], ['work_seen_at', 'INTEGER'], ['app_version', 'TEXT']])
+    if (!deviceColumns.has(column)) raw.exec(`ALTER TABLE sync_devices ADD COLUMN ${column} ${type}`);
   // Only business changes invalidate a copy. Renewing device grants must not do so.
   raw.exec(`CREATE TABLE IF NOT EXISTS sync_revision(id INTEGER PRIMARY KEY CHECK(id=1),epoch TEXT NOT NULL,version INTEGER NOT NULL);
     INSERT OR IGNORE INTO sync_revision VALUES(1,'${crypto.randomUUID()}',0);`);
@@ -108,6 +116,27 @@ export function authorizeReplica(
   if (auth.actor.role === "viewer")
     throw new ApiError(403, "Esta cuenta ya no puede trabajar sin conexión.");
   return { device, auth };
+}
+/**
+ * Un equipo que pregunta por sus órdenes de modo de trabajo. Al aislado no le cuentan ni el candado,
+ * que es suyo, ni el plazo de la vinculación o un cambio de contraseña: lleva tiempo sin hablar a
+ * propósito y esta es su única vuelta. Aquí no se entregan datos del gimnasio, y para sincronizar
+ * después tiene que pasar igual por `authorizeReplica`.
+ */
+export function authorizeDeviceOrders(store: PlatformStore, ctx: TenantContext, token: string): Device {
+  initializeReplication(ctx.db.raw);
+  const device = ctx.db.raw
+    .prepare("SELECT * FROM sync_devices WHERE token_hash=? AND revoked_at IS NULL")
+    .get(digest(token)) as Device | undefined;
+  const isolated = !!device && (device.work_mode === 'isolated' || store.gymLocalLock(ctx.id)?.device_id === device.id);
+  if (!device || (!isolated && device.expires_at <= Date.now()))
+    throw new ApiError(401, "La vinculación venció o fue revocada. Vuelve a vincular el dispositivo.");
+  if (!isolated && device.password_revision !== store.linkedCredentialRevision(device.user_id))
+    throw new ApiError(401, "La contraseña de la cuenta cambió. Vuelve a vincular el dispositivo.");
+  const auth = store.authorizeLinkedUser(device.user_id, ctx.id, true);
+  if (auth.actor.role !== 'admin' || (device.kind !== 'desktop' && !device.management))
+    throw new ApiError(403, "Este equipo no cambia de modo de trabajo.");
+  return device;
 }
 export function pairReplica(
   ctx: TenantContext,
@@ -290,8 +319,8 @@ export async function replicaMetadata(ctx: TenantContext, device: Device, auth: 
   const revision = replicaRevision(ctx, device, productCosts, sessionPlans, renewalContacts, planDays);
   const now = Date.now();
   const previous = ctx.db.raw.prepare(
-    'SELECT issued_at FROM sync_leases WHERE device_id=? AND revision=? AND expires_at>? ORDER BY issued_at DESC LIMIT 1',
-  ).get(device.id, revision, now + 6 * 86400000) as { issued_at: number } | undefined;
+    'SELECT issued_at FROM sync_leases WHERE device_id=? AND revision=? AND expires_at>? AND expires_at<=issued_at+? ORDER BY issued_at DESC LIMIT 1',
+  ).get(device.id, revision, now + 6 * 86400000, lease) as { issued_at: number } | undefined;
   const issued = previous ? Number(previous.issued_at) : now;
   ctx.db.raw.prepare('UPDATE sync_devices SET last_sync_at=?,expires_at=? WHERE id=?').run(now, now + 90 * 86400000, device.id);
   ctx.db.raw.prepare('INSERT OR REPLACE INTO sync_leases VALUES(?,?,?,?)').run(device.id, revision, issued, issued + lease);

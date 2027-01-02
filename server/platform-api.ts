@@ -202,7 +202,7 @@ export function createPlatformApi(
         send(
           res,
           await limitedLogin(req, res, email, () =>
-            store.authorizeConnection({ email, password: required(input.password, 'La contraseña'), gymId: input.gym_id }),
+            store.authorizeConnection({ email, password: required(input.password, 'La contraseña'), gymId: input.gym_id, deviceId: input.device_id }),
           ),
         );
         return true;

@@ -80,7 +80,10 @@ test('otra copia vinculada tampoco sincroniza mientras el gimnasio está en uso 
     fetch(f.app.url + `/api/gyms/${f.gym.id}/sync/snapshot`, {
       headers: { Authorization: 'Bearer ' + pair.token, 'X-Requested-With': 'GymPASS' },
     });
-  assert.equal((await copia()).status, 200, 'antes del bloqueo la copia sincroniza');
+  const antes = await copia();
+  assert.equal(antes.status, 200, 'antes del bloqueo la copia sincroniza');
+  // Sin leerla entera, el servidor sigue con la base abierta y Windows no deja borrar la carpeta.
+  await antes.arrayBuffer();
 
   await f.aislar(f.gym.id, 'la tablet de recepción');
   const bloqueada = await copia();

@@ -206,7 +206,8 @@ function platformFixture(t: test.TestContext, initial: any, memberCounts: Record
     './ui': { ...componentStubs, Skeleton: 'Skeleton', Empty: 'Empty', Form: 'Form', Field: 'Field', Modal: 'Modal' },
     './App': { default: 'OperationalApp' },
     './CloudSync': { default: 'CloudSync' },
-    './PlatformBackups': { default: 'PlatformBackups' },
+    './PlatformBackups': { default: 'PlatformBackups' },    
+    './PlatformDevices': { default: 'PlatformDevices' },
     './PlatformKiosk': { default: 'PlatformKiosk' },
     './AppDownloads': { default: 'AppDownloads' },
     './BrandLogo': { default: 'BrandLogo' },
@@ -479,7 +480,8 @@ for (const section of ['members', 'network', 'system', 'password']) {
       './PlatformMembers': { default: 'PlatformMembers' },
       './QuickSession': { default: 'QuickSession' },
       './PlatformAnnouncements': { default: 'PlatformAnnouncements' },
-      './PlatformBackups': { default: 'PlatformBackups' },
+      './PlatformBackups': { default: 'PlatformBackups' },      
+      './PlatformDevices': { default: 'PlatformDevices' },
     });
     const tree = h.render(() =>
       Settings({
@@ -698,7 +700,8 @@ test('Respaldos: cada gimnasio tiene su copia, se crea una por gimnasio y la de 
   const { default: PlatformGymBackups } = h.load('../src/PlatformGymBackups.tsx', {
     './icons': componentStubs,
     './HoldButton': { default: 'HoldButton' },
-    './PlatformBackups': { default: 'PlatformBackups' },
+    './PlatformBackups': { default: 'PlatformBackups' },    
+    './PlatformDevices': { default: 'PlatformDevices' },
     './ui': { ...componentStubs, Skeleton: 'Skeleton', Empty: 'Empty', Form: 'Form', Field: 'Field', Modal: 'Modal' },
     './styles/platform-activity.css': {},
     './api': {

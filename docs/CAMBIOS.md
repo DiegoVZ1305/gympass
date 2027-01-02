@@ -1,5 +1,20 @@
 # Cambios
 
+# 6.5.0
+
+### El superadministrador decide desde su panel qué equipo trabaja en modo local
+
+- **Gimnasios → Equipos** lista las computadoras y teléfonos vinculados, con su versión, su última conexión y su modo de trabajo. Desde ahí se pide a uno que pase a **local independiente** o que **vuelva al servidor**, sin escribir la clave de superadministrador en el equipo.
+- El equipo recoge la orden al tener Internet, avisa un minuto en pantalla y se reinicia. Antes de aislarse envía lo pendiente; si no puede, el panel dice por qué y la orden sigue en espera. Se puede cancelar hasta que se aplica.
+- Un equipo en local independiente pregunta cada 30 segundos, si hay Internet, solo si ya puede volver. Esa consulta lleva su vinculación, su modo y su versión; ningún dato del gimnasio.
+- Si el equipo se apaga a mitad del cambio, lo termina al abrirse. Necesita GymPASS 6.5.0 en el servidor y en el equipo.
+
+### Correcciones del modo local independiente
+
+- **Volver desde el panel después de más de una semana aislado** ya no convierte lo registrado en un conflicto por copia vencida.
+- En Windows, un equipo aislado puede volver también con la clave del superadministrador: antes el propio equipo rechazaba la petición.
+- El menú **Conexión de GymPASS…** de Windows ya no saca a un equipo del modo local independiente, que dejaba el gimnasio bloqueado en el servidor.
+
 # 6.4.0
 
 ### Corregir la fecha de inicio de un plan

@@ -35,7 +35,9 @@
             "logo": "https://gympass.site/gympass-icon-512.png",
             "image": "https://gympass.site/og-gympass.jpg",
             "description": "Software boliviano para gimnasios: accesos con credencial QR, socios, caja e informes.",
-            "areaServed": "BO",
+            "areaServed": {"@type": "Country", "name": "Bolivia"},
+            "address": {"@type": "PostalAddress", "addressLocality": "Cochabamba", "addressCountry": "BO"},
+            "knowsAbout": ["software para gimnasios", "control de acceso con QR", "gestión de socios y membresías", "caja e informes para gimnasios"],
             "sameAs": [
               "https://www.instagram.com/gympassbo/",
               "https://www.tiktok.com/@gympass.bo"
@@ -92,7 +94,7 @@
             "url": "https://gympass.site/",
             "image": "https://gympass.site/og-gympass.jpg",
             "inLanguage": "es",
-            "softwareVersion": "6.4.0",
+            "softwareVersion": "6.5.0",
             "description": "Software para gimnasios: control de acceso con credencial QR, registro de socios, caja e informes. Sigue registrando entradas sin internet y sincroniza al volver la conexión.",
             "featureList": [
               "Control de acceso con credencial QR",
@@ -136,6 +138,22 @@
             "@type": "FAQPage",
             "@id": "https://gympass.site/#preguntas",
             "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "¿Qué es GymPASS?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "GymPASS es un software para gimnasios en Bolivia: controla los accesos con credencial QR, administra socios y membresías, registra la caja y genera informes, incluso sin internet."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Sirve para gimnasios de cualquier ciudad de Bolivia?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Sí. GymPASS se usa desde el navegador, así que funciona para gimnasios de Cochabamba, La Paz, Santa Cruz, Sucre, Tarija y cualquier otra ciudad del país."
+                }
+              },
               {
                 "@type": "Question",
                 "name": "¿Necesito instalar algo?",
@@ -300,9 +318,30 @@
         </div>
       </section>
 
+      <section class="bloque blanco" id="software-gimnasios-bolivia"><div class="wrap">
+        <h2>Software para gimnasios en Bolivia</h2>
+        <p class="bajada">GymPASS es un sistema de gestión para gimnasios hecho en Bolivia. Reúne en un solo lugar el control de acceso con credencial QR, el registro de socios, las membresías, la caja y los informes, y sigue funcionando aunque se caiga el internet.</p>
+        <div class="preguntas">
+          <div>
+            <h3>Control de acceso con QR para gimnasios</h3>
+            <p>Cada socio recibe una credencial con código QR. En recepción se escanea, el sistema valida si la membresía está vigente y registra la entrada al instante. Así sabes quién entró, a qué hora y quién tiene el plan vencido.</p>
+            <h3>Gestión de socios y membresías</h3>
+            <p>Lleva el historial de cada socio, sus planes, pagos y vencimientos desde el navegador o desde la aplicación de escritorio, sin planillas ni cuadernos.</p>
+          </div>
+          <div>
+            <h3>Caja e informes para tu gimnasio</h3>
+            <p>Registra cobros y gastos, revisa la caja del día y consulta informes de ingresos, asistencia y socios activos para tomar decisiones con datos reales.</p>
+            <h3>Funciona sin internet</h3>
+            <p>Si pierdes la conexión, GymPASS sigue registrando accesos y sincroniza todo cuando vuelve el internet. Pensado para gimnasios de Cochabamba, La Paz, Santa Cruz y el resto del país.</p>
+          </div>
+        </div>
+      </section>
+
       <section class="bloque" id="faq"><div class="wrap preguntas">
         <div><h2>Todo claro antes de empezar</h2><p class="bajada">Si no encuentras lo que buscas, nuestro equipo está listo para ayudarte.</p><a class="boton linea" href="#contacto">Hablar con nosotros</a></div>
-        <div><details open><summary>¿Necesito instalar algo?</summary><p>No necesariamente. Puedes usar GymPASS desde tu navegador y, si lo necesitas, también contamos con una aplicación de escritorio para trabajar con más comodidad.</p></details>
+        <div><details><summary>¿Qué es GymPASS?</summary><p>GymPASS es un software para gimnasios en Bolivia: controla los accesos con credencial QR, administra socios y membresías, registra la caja y genera informes, incluso sin internet.</p></details>
+<details><summary>¿Sirve para gimnasios de cualquier ciudad de Bolivia?</summary><p>Sí. GymPASS se usa desde el navegador, así que funciona para gimnasios de Cochabamba, La Paz, Santa Cruz, Sucre, Tarija y cualquier otra ciudad del país.</p></details>
+<details><summary>¿Necesito instalar algo?</summary><p>No necesariamente. Puedes usar GymPASS desde tu navegador y, si lo necesitas, también contamos con una aplicación de escritorio para trabajar con más comodidad.</p></details>
 <details><summary>¿Puedo importar mis socios actuales?</summary><p>Sí. Te ayudamos a cargar tu base actual para que puedas empezar sin perder tu historial ni el trabajo que ya has hecho.</p></details>
 <details><summary>¿Qué pasa si me quedo sin internet?</summary><p>GymPASS puede seguir registrando accesos sin conexión y sincroniza la información automáticamente cuando tu conexión vuelve.</p></details>
 <details><summary>¿Cuánto tarda la puesta en marcha?</summary><p>La mayoría de los gimnasios puede comenzar el mismo día. El tiempo depende de la cantidad de socios y del nivel de personalización que necesites.</p></details>

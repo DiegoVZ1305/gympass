@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Cloud, HardDrive, WifiOff } from './icons';
 import { api } from './api';
 
-type Sync = { linked: boolean; isolated?: boolean; online?: boolean; pending?: number; error?: string; conflict?: string; revoked?: boolean };
-export default function ConnectionStatus({ platform = false, replica = false }: { platform?: boolean; replica?: boolean }) {
+/** Cambio de modo que pidió el superadministrador. `applies_at` es nulo mientras algo lo impida. */
+export type WorkOrder = { mode: 'isolated' | 'server'; applies_at: number | null; detail: string };
+type Sync = { linked: boolean; isolated?: boolean; online?: boolean; pending?: number; error?: string; conflict?: string; revoked?: boolean; work_order?: WorkOrder | null };
+export default function ConnectionStatus({ platform = false, replica = false, onWorkOrder }: { platform?: boolean; replica?: boolean; onWorkOrder?: (order: WorkOrder | null) => void }) {
   const [reachable, setReachable] = useState<boolean | null>(null);
   const [sync, setSync] = useState<Sync | null>(null);
   useEffect(() => {
@@ -16,7 +18,10 @@ export default function ConnectionStatus({ platform = false, replica = false }: 
         const next = await api<Sync | { ok: boolean }>(replica ? 'cloud-sync/status' : 'health', 'GET', undefined, controller.signal);
         if (!controller.signal.aborted) {
           setReachable(true);
-          if ('linked' in next) setSync(next);
+          if ('linked' in next) {
+            setSync(next);
+            onWorkOrder?.(next.work_order ?? null);
+          }
         }
       } catch {
         if (!controller.signal.aborted) setReachable(false);

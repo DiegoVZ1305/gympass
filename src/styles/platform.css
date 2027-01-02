@@ -357,6 +357,43 @@
 .platform-terms-chip.aceptado strong {
   color: var(--green);
 }
+/* Equipos de un gimnasio: en qué modo trabaja cada uno y la orden que tiene pendiente. */
+.platform-device-list {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+.platform-device-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.platform-device-list > li > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.platform-device-info {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.platform-device-info small {
+  color: var(--ink-2);
+}
+.platform-device-order {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
 /* Uso exclusivo: un dispositivo en «Local independiente» tiene el gimnasio para él solo. */
 .platform-lock-chip {
   display: flex;

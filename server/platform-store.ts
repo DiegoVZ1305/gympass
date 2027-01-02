@@ -66,6 +66,8 @@ export type GymLocalLock = {
   device_kind: 'desktop' | 'mobile';
   device_name: string;
   claimed_at: number;
+  /** Vinculación que lo tiene. Nula si lo tomó una versión anterior a 6.5.0, que no lo decía. */
+  device_id: string | null;
 };
 /** El ticket de términos que se abre al crear un gimnasio y que su administrador firma una vez. */
 export type GymTerms = {
@@ -214,6 +216,11 @@ export class PlatformStore {
       CREATE INDEX IF NOT EXISTS platform_totp_recovery_user ON platform_totp_recovery(user_id);
       CREATE TABLE IF NOT EXISTS platform_login_challenges(id TEXT PRIMARY KEY,token_hash TEXT NOT NULL UNIQUE,user_id TEXT NOT NULL REFERENCES platform_users(id),remember INTEGER NOT NULL DEFAULT 0,attempts INTEGER NOT NULL DEFAULT 0,expires_at INTEGER NOT NULL);`);
     initializeAccessSounds(this.raw);
+    // Órdenes de modo de trabajo del panel: ver device-orders.ts. Una por equipo, la última.
+    this.raw.exec(`CREATE TABLE IF NOT EXISTS gym_device_orders(gym_id TEXT NOT NULL REFERENCES gyms(id),device_id TEXT NOT NULL,id TEXT NOT NULL UNIQUE,mode TEXT NOT NULL CHECK(mode IN ('isolated','server')),status TEXT NOT NULL CHECK(status IN ('pending','applied')),detail TEXT NOT NULL DEFAULT '',created_by TEXT NOT NULL REFERENCES platform_users(id),created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,PRIMARY KEY(gym_id,device_id));`);
+    for (const table of ['gym_local_locks', 'connection_authorizations'])
+      if (!(this.raw.prepare(`PRAGMA table_info(${table})`).all() as Row[]).some((column) => column.name === 'device_id'))
+        this.raw.exec(`ALTER TABLE ${table} ADD COLUMN device_id TEXT`);
     if (!(this.raw.prepare('PRAGMA table_info(platform_sessions)').all() as Row[]).some(c => c.name === 'kiosk_gym_id'))
       this.raw.exec('ALTER TABLE platform_sessions ADD COLUMN kiosk_gym_id TEXT REFERENCES gyms(id)');
     // Sin esto el panel de sesiones no puede decir desde cuándo está abierta cada una.
@@ -290,7 +297,7 @@ export class PlatformStore {
     return next;
   }
 
-  private transaction<T>(operation: () => T): T {
+  transaction<T>(operation: () => T): T {
     const savepoint = this.raw.isTransaction ? 'platform_' + randomUUID().replaceAll('-', '') : null;
     this.raw.exec(savepoint ? `SAVEPOINT ${savepoint}` : 'BEGIN IMMEDIATE');
     try {
@@ -616,20 +623,21 @@ export class PlatformStore {
    * cliente con el correo y la contraseña del superadministrador y se gasta en un solo cambio, así
    * que la contraseña nunca queda guardada en la computadora ni en el teléfono.
    */
-  async authorizeConnection(input: LoginInput & { gymId?: unknown }) {
+  async authorizeConnection(input: LoginInput & { gymId?: unknown; deviceId?: unknown }) {
     const user = await this.credentials(input);
     if (user.global_role !== 'superadmin')
       throw new ApiError(403, 'Solo el superadministrador puede cambiar el modo de conexión.');
     const value = token(),
       now = Date.now(),
-      gymId = typeof input.gymId === 'string' && this.getGym(input.gymId) ? input.gymId : null;
+      gymId = typeof input.gymId === 'string' && this.getGym(input.gymId) ? input.gymId : null,
+      deviceId = gymId && typeof input.deviceId === 'string' && /^[a-f\d-]{36}$/.test(input.deviceId) ? input.deviceId : null;
     return this.transaction(() => {
       this.raw.prepare('DELETE FROM connection_authorizations WHERE expires_at<=? OR consumed_at IS NOT NULL').run(now);
       this.raw
         .prepare(
-          'INSERT INTO connection_authorizations(id,token_hash,user_id,gym_id,created_at,expires_at) VALUES(?,?,?,?,?,?)',
+          'INSERT INTO connection_authorizations(id,token_hash,user_id,gym_id,created_at,expires_at,device_id) VALUES(?,?,?,?,?,?,?)',
         )
-        .run(randomUUID(), secretHash(value), user.id, gymId, now, now + connectionAuthorizationMs);
+        .run(randomUUID(), secretHash(value), user.id, gymId, now, now + connectionAuthorizationMs, deviceId);
       this.audit(user.id, 'connection.authorized', gymId ?? undefined);
       return { token: value, expires_at: now + connectionAuthorizationMs };
     });
@@ -656,29 +664,32 @@ export class PlatformStore {
     return this.transaction(() => {
       const row = this.raw
         .prepare(
-          'SELECT id,user_id,gym_id FROM connection_authorizations WHERE token_hash=? AND consumed_at IS NULL AND expires_at>?',
+          'SELECT id,user_id,gym_id,device_id FROM connection_authorizations WHERE token_hash=? AND consumed_at IS NULL AND expires_at>?',
         )
         .get(secretHash(value), Date.now()) as Row | undefined;
       if (!row) throw invalid;
       const gymId = row.gym_id as string | null;
       if (gymId && work === 'isolated') {
         const current = this.gymLocalLock(gymId);
-        if (current && current.device_name !== deviceName)
+        if (current && (!row.device_id || current.device_id !== row.device_id) && current.device_name !== deviceName)
           throw new ApiError(
             409,
             `«${current.device_name}» ya tiene este gimnasio en uso exclusivo. Devuélvelo al modo con servidor o libéralo desde la plataforma antes de aislar otro dispositivo.`,
           );
         this.raw
           .prepare(
-            'INSERT INTO gym_local_locks(gym_id,device_kind,device_name,claimed_by,claimed_at) VALUES(?,?,?,?,?)' +
-              ' ON CONFLICT(gym_id) DO UPDATE SET device_kind=excluded.device_kind,device_name=excluded.device_name,claimed_by=excluded.claimed_by,claimed_at=excluded.claimed_at',
+            'INSERT INTO gym_local_locks(gym_id,device_kind,device_name,claimed_by,claimed_at,device_id) VALUES(?,?,?,?,?,?)' +
+              ' ON CONFLICT(gym_id) DO UPDATE SET device_kind=excluded.device_kind,device_name=excluded.device_name,claimed_by=excluded.claimed_by,claimed_at=excluded.claimed_at,device_id=excluded.device_id',
           )
-          .run(gymId, deviceKind, deviceName, row.user_id, Date.now());
+          .run(gymId, deviceKind, deviceName, row.user_id, Date.now(), row.device_id);
         this.audit(row.user_id, 'gym.local_lock.claimed', gymId);
       } else if (gymId && work) {
         if (this.raw.prepare('DELETE FROM gym_local_locks WHERE gym_id=?').run(gymId).changes)
           this.audit(row.user_id, 'gym.local_lock.released', gymId);
       }
+      // El cambio hecho en el propio equipo es el último: una orden anterior del panel ya no cuenta.
+      if (gymId && row.device_id)
+        this.raw.prepare('DELETE FROM gym_device_orders WHERE gym_id=? AND device_id=?').run(gymId, row.device_id);
       this.raw.prepare('UPDATE connection_authorizations SET consumed_at=? WHERE id=?').run(Date.now(), row.id);
       this.audit(row.user_id, 'connection.applied', gymId ?? undefined);
       return { ok: true };
@@ -689,7 +700,7 @@ export class PlatformStore {
   gymLocalLock(gymId: string): GymLocalLock | null {
     const row = this.raw.prepare('SELECT * FROM gym_local_locks WHERE gym_id=?').get(gymId) as Row | undefined;
     return row
-      ? { gym_id: row.gym_id, device_kind: row.device_kind, device_name: row.device_name, claimed_at: row.claimed_at }
+      ? { gym_id: row.gym_id, device_kind: row.device_kind, device_name: row.device_name, claimed_at: row.claimed_at, device_id: row.device_id }
       : null;
   }
 
@@ -776,14 +787,15 @@ export class PlatformStore {
       throw new ApiError(403, 'Gimnasio no disponible.');
     return gym;
   }
-  authorizeLinkedUser(userId: string, gymId: string): GymAuthorization {
+  /** `exclusive`: el equipo que tiene el candado pregunta por su orden; a él no lo deja fuera. */
+  authorizeLinkedUser(userId: string, gymId: string, exclusive = false): GymAuthorization {
     const user = this.currentUser({ id: userId } as PlatformUser);
     const gym = this.requireOperationalGym(gymId);
     const member = this.raw.prepare('SELECT role FROM gym_memberships WHERE user_id=? AND gym_id=? AND active=1').get(userId, gymId) as Row | undefined;
     if (!member) throw new ApiError(403, 'La cuenta ya no pertenece a este gimnasio.');
     // Por aquí pasan las copias vinculadas: mientras otro dispositivo tenga el gimnasio en uso
     // exclusivo, ninguna sincroniza. El aislado no llega aquí porque no consulta al servidor.
-    this.requireUnlockedGym(gymId, user);
+    if (!exclusive) this.requireUnlockedGym(gymId, user);
     return { user, gym, actor: { id: user.id, name: user.name, email: user.email, role: member.role }, support: false, readOnly: member.role === 'viewer' };
   }
   linkedCredentialRevision(userId: string): string {
@@ -853,7 +865,7 @@ export class PlatformStore {
     const locks = new Map(
       (this.raw.prepare('SELECT * FROM gym_local_locks').all() as Row[]).map((row) => [
         row.gym_id as string,
-        { gym_id: row.gym_id, device_kind: row.device_kind, device_name: row.device_name, claimed_at: row.claimed_at } as GymLocalLock,
+        { gym_id: row.gym_id, device_kind: row.device_kind, device_name: row.device_name, claimed_at: row.claimed_at, device_id: row.device_id } as GymLocalLock,
       ]),
     );
     // Qué versión corre cada equipo del gimnasio: es lo primero que se pregunta al dar soporte.
@@ -964,6 +976,7 @@ export class PlatformStore {
         'DELETE FROM platform_billing_config WHERE gym_id=?',
         'DELETE FROM gym_terms WHERE gym_id=?',
         'DELETE FROM gym_local_locks WHERE gym_id=?',
+        'DELETE FROM gym_device_orders WHERE gym_id=?',
         'DELETE FROM gym_memberships WHERE gym_id=?',
         'DELETE FROM invitations WHERE gym_id=?',
         'DELETE FROM support_sessions WHERE gym_id=?',

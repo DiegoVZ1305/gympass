@@ -318,3 +318,6 @@ details{border-bottom:1px solid var(--borde)}summary{cursor:pointer;font-weight:
 @media (max-width:860px) and (prefers-reduced-motion:reduce){
   .cabecera nav{transition:none}
 }
+#software-gimnasios-bolivia h3{margin-top:24px}#software-gimnasios-bolivia h3:first-child{margin-top:0}
+@media (min-width:861px){#software-gimnasios-bolivia .preguntas{grid-template-columns:1fr 1fr}}
+

@@ -39,7 +39,28 @@ type State = {
   last_error: string;
   last_clock: number;
 };
+type WorkMode = "isolated" | "server";
+/** Orden de modo de trabajo del superadministrador que este equipo está atendiendo. */
+type WorkOrder = {
+  id: string;
+  mode: WorkMode;
+  confirmed: boolean;
+  /** Cuándo se aplica. Nulo mientras algo lo impida: el motivo va en `detail`. */
+  applies_at: number | null;
+  detail: string;
+};
+/** Cada cuánto se pregunta por órdenes, y cuánto se avisa antes de reiniciar el equipo. */
+const WORK_INTERVAL = 30000;
+const WORK_NOTICE = 60000;
+/** Lo único que un equipo en local independiente puede pedir: volver. No lleva datos del gimnasio. */
+const isolatedPaths = /^(?:platform\/connection-authorize|gyms\/[a-f\d-]{36}\/sync\/work-mode(?:\/(?:apply|blocked)|\?.*)?)$/;
 export class ReplicaClient {
+  /** Lo pone GymPASS de escritorio: guarda el modo nuevo y reinicia. Sin él no se aplican órdenes. */
+  onWorkMode?: (mode: WorkMode) => void;
+  private work: WorkOrder | null = null;
+  private workTimer?: ReturnType<typeof setInterval>;
+  private workNotice?: ReturnType<typeof setTimeout>;
+  private checkingWork: Promise<void> | null = null;
   private queue: Promise<unknown> = Promise.resolve();
   private configuration: Configuration | null = null;
   private timer?: ReturnType<typeof setInterval>;
@@ -148,6 +169,7 @@ export class ReplicaClient {
       last_success: state?.last_success,
       ...(this.isolated ? {} : { expires_at: state?.base.expires_at, conflict: state?.conflict, error: state?.last_error }),
       revoked: state?.revoked,
+      work_order: this.work && { mode: this.work.mode, applies_at: this.work.applies_at, detail: this.work.detail },
     };
   }
   requireWritable() {
@@ -185,8 +207,8 @@ export class ReplicaClient {
     body?: unknown,
     headers: Record<string, string> = {},
   ) {
-    // Local independiente: ninguna operación puede llegar al servidor central.
-    if (this.isolated)
+    // Local independiente: ninguna operación del gimnasio puede llegar al servidor central.
+    if (this.isolated && !isolatedPaths.test(path))
       throw new ApiError(
         403,
         "Este equipo trabaja en modo local independiente y no se conecta al servidor.",
@@ -616,11 +638,107 @@ export class ReplicaClient {
     return this.status();
   }
 
+  /**
+   * Pregunta si el superadministrador pidió cambiar el modo de este equipo y, si es así, lo cambia
+   * después de avisar un minuto. También corre en local independiente: es su única salida sin clave.
+   */
+  checkWork(): Promise<void> {
+    if (!this.configuration || this.stopped) return Promise.resolve();
+    this.checkingWork ??= this.runWork()
+      // Sin Internet, o con un servidor anterior a 6.5.0, no hay órdenes que atender.
+      .catch(() => {})
+      .finally(() => {
+        this.checkingWork = null;
+      });
+    return this.checkingWork;
+  }
+  private async runWork() {
+    const configuration = this.configuration!,
+      current: WorkMode = this.isolated ? "isolated" : "server";
+    const ask = async (action: string, body?: unknown) =>
+      (
+        await this.remote(
+          configuration.server,
+          `gyms/${configuration.gym_id}/sync/work-mode${action}`,
+          body === undefined ? "GET" : "POST",
+          body,
+          { Authorization: "Bearer " + configuration.token },
+        )
+      ).data;
+    const { order } = await ask(`?mode=${current}&version=${applicationVersion}`);
+    if (this.stopped) return;
+    if (!order) {
+      this.forgetWork();
+      return;
+    }
+    if (this.work?.id !== order.id || this.work?.mode !== order.mode) {
+      this.forgetWork();
+      this.work = { id: order.id, mode: order.mode, confirmed: !!order.confirmed, applies_at: null, detail: "" };
+    }
+    const work = this.work!;
+    work.confirmed = !!order.confirmed;
+    const detail = await this.workBlocked(work, current);
+    if (this.stopped || this.work !== work) return;
+    if (detail !== work.detail) {
+      work.detail = detail;
+      await ask("/blocked", { id: work.id, detail });
+    }
+    if (detail) {
+      if (this.workNotice) clearTimeout(this.workNotice);
+      work.applies_at = null;
+      return;
+    }
+    if (!work.confirmed && work.mode !== current) {
+      if (!work.applies_at) {
+        work.applies_at = Date.now() + WORK_NOTICE;
+        this.workNotice = setTimeout(() => void this.checkWork(), WORK_NOTICE + 50);
+        this.workNotice.unref();
+      }
+      if (Date.now() < work.applies_at) return;
+    }
+    const base = this.state()?.base;
+    const applied = await ask("/apply", {
+      id: work.id,
+      mode: work.mode,
+      revision: base?.revision,
+      issued_at: base?.issued_at,
+    });
+    if (work.mode === "server" && Number.isFinite(applied.expires_at))
+      await this.exclusive(async () => {
+        const state = this.state();
+        if (!state || state.base.issued_at !== applied.issued_at) return;
+        state.base.expires_at = applied.expires_at;
+        this.save(state);
+      });
+    this.forgetWork();
+    if (work.mode !== current) this.onWorkMode?.(work.mode);
+  }
+  private forgetWork() {
+    if (this.workNotice) clearTimeout(this.workNotice);
+    this.work = null;
+  }
+  /** Lo que impide aplicar la orden ahora mismo, contado para el superadministrador. */
+  private async workBlocked(work: WorkOrder, current: WorkMode): Promise<string> {
+    if (process.env.GYMPASS_SERVER_URL) return "La conexión de este equipo está fijada por GYMPASS_SERVER_URL.";
+    if (!this.onWorkMode) return "Abre GymPASS desde su aplicación de Windows para cambiar de modo.";
+    if (work.confirmed || work.mode === "server" || current === "isolated") return "";
+    // Aislar una copia atrasada dejaría fuera del servidor cambios que nunca recibió.
+    await this.syncDone;
+    const status = await this.synchronize();
+    if (status.revoked) return "La vinculación de este equipo está suspendida.";
+    if (status.conflict) return "Hay un conflicto de sincronización por revisar: " + status.conflict;
+    if (status.error) return "No se pudo actualizar la copia: " + status.error;
+    if (status.pending) return `Quedan ${status.pending} cambios por enviar al servidor.`;
+    return "";
+  }
+
   start() {
     if (this.stopped) {
       this.stopped = false;
       this.syncAbort = new AbortController();
     }
+    this.workTimer = setInterval(() => void this.checkWork(), WORK_INTERVAL);
+    this.workTimer.unref();
     if (this.isolated) return;
     this.timer = setInterval(() => void this.synchronize(), 10000);
     this.timer.unref();
@@ -629,7 +747,10 @@ export class ReplicaClient {
   async stop() {
     this.stopped = true;
     if (this.timer) clearInterval(this.timer);
+    if (this.workTimer) clearInterval(this.workTimer);
+    this.forgetWork();
     this.syncAbort.abort();
+    await this.checkingWork;
     await this.syncDone;
     await this.queue.catch(() => {});
   }

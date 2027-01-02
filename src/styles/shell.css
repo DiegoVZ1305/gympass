@@ -1379,3 +1379,20 @@ select:not([multiple]):not([size]) {
     min-width: 44px;
   }
 }
+
+/* Cambio de modo pedido por el superadministrador: se ve encima de todo, también de una ventana abierta. */
+.work-order-notice {
+  position: fixed;
+  z-index: 120;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: 50%;
+  width: min(560px, calc(100vw - 24px));
+  padding: 12px 16px;
+  transform: translateX(-50%);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--danger);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+  overflow-wrap: anywhere;
+}

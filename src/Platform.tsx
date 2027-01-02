@@ -12,6 +12,7 @@ import {
   Group,
   Fingerprint,
   LogOut,
+  Monitor,
   Palette,
   Megaphone,
   Plus,
@@ -54,6 +55,7 @@ const PlatformOverview = lazy(() => import('./PlatformOverview'));
 const PlatformAccounts = lazy(() => import('./PlatformAccounts'));
 const PlatformSessions = lazy(() => import('./PlatformSessions'));
 const PlatformHealth = lazy(() => import('./PlatformHealth'));
+const PlatformDevices = lazy(() => import('./PlatformDevices'));
 const PlatformGymBackups = lazy(() => import('./PlatformGymBackups'));
 const PlatformActivity = lazy(() => import('./PlatformActivity'));
 const Appearance = lazy(() => import('./Appearance'));
@@ -115,7 +117,7 @@ type Status = {
 type Selection = { gym: Gym; supportToken?: string; expiresAt?: number };
 type Editor =
   | { kind: 'create' | 'password' | 'security' }
-  | { kind: 'edit' | 'members' | 'support' | 'gym-backups' | 'terms' | 'purge'; gym: Gym }
+  | { kind: 'edit' | 'members' | 'support' | 'gym-backups' | 'devices' | 'terms' | 'purge'; gym: Gym }
   | { kind: 'billing'; gym: { id: string; name: string } };
 const statuses = { active: 'Activo', suspended: 'Suspendido', provisioning: 'En preparación' };
 
@@ -981,6 +983,10 @@ export default function Platform() {
                           <Users size={16} aria-hidden="true" />
                           <span>Usuarios</span>
                         </button>
+                        <button className="btn secondary fab" disabled={gym.status === 'provisioning'} onClick={() => setEditor({ kind: 'devices', gym })}>
+                          <Monitor size={16} aria-hidden="true" />
+                          <span>Equipos</span>
+                        </button>
                         <button
                           className="btn primary"
                           disabled={gym.status === 'provisioning' || gym.archived}
@@ -1242,6 +1248,11 @@ export default function Platform() {
       {editor?.kind === 'members' && (
         <Modal title={'Usuarios de ' + editor.gym.name} wide onClose={() => setEditor(null)}>
           <PlatformMembers gymId={editor.gym.id} superadmin currentUserId={status.user.id} />
+        </Modal>
+      )}
+      {editor?.kind === 'devices' && (
+        <Modal title={'Equipos de ' + editor.gym.name} wide onClose={() => { setEditor(null); void refresh(false); }}>
+          <PlatformDevices gymId={editor.gym.id} operable={editor.gym.status === 'active' && !editor.gym.archived} onChanged={() => void refresh(false)} />
         </Modal>
       )}
       {editor?.kind === 'gym-backups' && (

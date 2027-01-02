@@ -23,7 +23,7 @@ import MobileNavigation from './MobileNavigation';
 import Alerts from './Alerts';
 import Support from './Support';
 import BrandLogo from './BrandLogo';
-import ConnectionStatus from './ConnectionStatus';
+import ConnectionStatus, { type WorkOrder } from './ConnectionStatus';
 import ThemeToggle from './ThemeToggle';
 import ScopedImage from './ScopedImage';
 import { logoUrl } from './branding';
@@ -57,6 +57,7 @@ export default function AppShell({
   const [menu, setMenu] = useState(false),
     [busy, setBusy] = useState(false),
     [loggingOut, setLoggingOut] = useState(false);
+  const [workOrder, setWorkOrder] = useState<WorkOrder | null>(null);
   const logoutPending = useRef(false);
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -297,7 +298,7 @@ export default function AppShell({
             <kbd>Ctrl K</kbd>
           </button>
           <div className="topbar-right">
-            <ConnectionStatus platform={!!data.platform} replica={!!data.replica?.linked} />
+            <ConnectionStatus platform={!!data.platform} replica={!!data.replica?.linked} onWorkOrder={setWorkOrder} />
             <Alerts timezone={data.settings.timezone} />
             <Support />
             <ThemeToggle />
@@ -327,6 +328,15 @@ export default function AppShell({
           <span>Entradas y salidas del gimnasio</span>
         </footer>
       </div>
+      {workOrder && (workOrder.applies_at || workOrder.detail) && (
+        <div className="work-order-notice" role="alert">
+          <strong>
+            {workOrder.mode === 'isolated' ? 'Este equipo pasará a local independiente' : 'Este equipo volverá a trabajar con el servidor'}
+            {workOrder.applies_at ? ' a las ' + new Date(workOrder.applies_at).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}.
+          </strong>{' '}
+          {workOrder.applies_at ? 'GymPASS se reiniciará. Termina el cobro o la ficha que tengas abierta.' : workOrder.detail}
+        </div>
+      )}
       <MobileNavigation sections={sections} current={current} more={menu} onMore={() => setMenu((value) => !value)} />
     </div>
   );
